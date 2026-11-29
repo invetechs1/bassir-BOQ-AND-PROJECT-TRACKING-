@@ -2,7 +2,7 @@
 
 **Branch to deploy:** `claude/session-uqllzm`
 **Repo:** `invetechs1/bassir-BOQ-AND-PROJECT-TRACKING-`
-**Date:** 2026-11-25 · Bassir technical division
+**Date:** 2026-11-29 · Bassir technical division
 
 This is the single document to deploy all the work on the branch. Each feature was tested; details and per-feature notes are in the other files under `docs/`.
 
@@ -30,11 +30,11 @@ npm install                               # no new dependencies, safe to run
 
 | File | What |
 |---|---|
-| `expenses/index.js` | **New module** — Project Costs / Expenses + profitability + approval/payment + expense documents + material distribution; material expense can link to a warehouse material (`warehouseMaterialId`) |
-| `public/expenses.html` | **New page** — expenses UI (entry, approve/pay, charge-to, proof, 3 document slots, material distribution view); warehouse-material link on the material form; 📦 المستودع nav link |
+| `expenses/index.js` | **New module** — Project Costs / Expenses + profitability + **cumulative (incremental) approval & payment** + expense documents + material distribution; material expense can link to a warehouse material (`warehouseMaterialId`) |
+| `public/expenses.html` | **New page** — expenses UI (entry, incremental approve/pay, charge-to, proof, 3 document slots, material distribution view); warehouse-material link on the material form; embed mode |
 | `warehouse/index.js` | **New module** — Warehouse: materials, receipts (توريد), issues (صرف) per subcontractor/self, live stock, by-recipient, and invoice-vs-received reconciliation |
 | `public/warehouse.html` | **New page** — warehouse UI (stock, movement ledger, receive, issue, by-recipient, materials) |
-| `public/index.html` | Expenses menu entry; **📦 المستودع** menu entry; sub-certificate payments (edit/delete, dates, print); decimal prices; Finance role in user management; subcontractor contract + approval; **Gregorian date pickers** (all 9 date inputs) |
+| `public/index.html` | **Expenses & Warehouse embedded as in-app tabs** (iframe, no longer external pages); **dual Hijri+Gregorian certificate dates**; sub-certificate payments (edit/delete, dates, print); decimal prices; Finance role in user management; subcontractor contract + approval; Gregorian date pickers (all 9 date inputs) |
 | `server.js` | Mounts the **Warehouse module**; owner-only guard for sub-certificate approve/pay; new `finance` role; owner-only subcontractor approval |
 | `saas/index.js`, `saas/tap.js` | Tap recurring (merchant-initiated) hardening |
 | `public/saas/billing.html`, `public/saas/owner.html` | Gregorian (Miladi) dates |
@@ -125,6 +125,16 @@ A **🔀 حركة المواد** tab inside the warehouse page gives one row per
 ### 16. Gregorian (Miladi) date pickers across the app
 The pages are `lang="ar"`, so Chrome rendered the native `<input type="date">` **picker** in the **Umm al-Qura (Hijri)** calendar for Saudi users — even though the stored value was always Gregorian ISO (`yyyy-mm-dd`). Every date input now carries `lang="en-GB"`, which forces the picker to the **Gregorian** calendar for all users while the pages stay Arabic/RTL. Covered: the expenses page (expense date, invoice date, transfer date — each labelled «ميلادي»), the warehouse page (receive/issue dates — labelled «ميلادي»), and all **9** date inputs in the main app (`index.html`: certificate date, work-log, blocker since/expected, approval, payment, sub-payment, project-doc, sub-certificate). Verified every input resolves to the `gregory` calendar. **Stored values are unchanged**; this is a display-only fix for the native picker. (The subscription/billing pages were already pinned to Gregorian — feature 4.)
 
+### 17. Certificate date shown in both Hijri and Gregorian
+Certificate (مستخلص) dates are stored as Gregorian ISO but are commonly read in Hijri on site. A `dualDate()` helper renders a stored date as both calendars — **`YYYY-MM-DD م · YYYY/MM/DD هـ`** (Umm al-Qura via `Intl`) — on the printed client certificate, the printed subcontractor certificate, and both certificate list tables. Display only; stored values stay Gregorian ISO and the date pickers remain Gregorian.
+
+### 18. Cumulative (incremental) expense approval & payment
+Approvals and payments now **accumulate** instead of overwriting, so an owner can approve a large expense in stages. Example: an expense of 222,432 approved 25,000 earlier; today the owner approves **30,000 more** and the dialog shows **the amount now (30,000)** and **total approved after save (55,000 of 222,432)**. Each approval adds an increment to the running `approvedAmount` (recorded in an `approvals[]` audit list) and the status flips to `approved_full` once the cumulative reaches the total. Likewise each transfer adds to the running `paidAmount` (`payments[]` list) and can never exceed the approved total. Finance sees **المعتمد / سبق تحويله / المتاح للتحويل** and transfers against the newly approved amount. Server blocks over-approval and over-payment; existing absolute values remain valid as the starting cumulative.
+- Route unchanged: `POST /api/projects/:id/expenses/:expId/review` — now interprets `approvedAmount` / `paidAmount` as the **increment** to add.
+
+### 19. Expenses & Warehouse open inside the system (embedded tabs)
+The **💵 المصاريف** and **📦 المستودع** items were separate full pages reached by a redirect, which felt like leaving the app. They are now real in-app tabs: each shows a panel hosting its page in an `iframe` loaded with `?embed=1` and the current project; in embed mode the page hides its own standalone top bar, so the main system header + nav tabs stay in place like every other tab. The frame opens on the project the user is viewing and reloads automatically when the project is switched. Same-origin iframe shares the auth token (no re-login). The standalone `/expenses` and `/warehouse` URLs still work on their own.
+
 ---
 
 ## Post-deploy smoke test
@@ -143,6 +153,9 @@ The pages are `lang="ar"`, so Chrome rendered the native `<input type="date">` *
 12. **Warehouse**: open **📦 المستودع** → under **🧾 الأصناف** add a material (e.g. دهان بلاستيك / لتر) → **📥 توريد** receive 200 → **📤 صرف** issue 120 to a subcontractor and 40 to ذاتي → the **📊 الرصيد الحالي** shows balance 40; try to issue 100 → it is **blocked** (not enough stock); **🏷 حسب الجهة** shows 120 under the sub and 40 under ذاتي.
 13. **Movement ledger + invoice gap**: in the expenses page, add a material expense, pick the **صنف المستودع** = دهان بلاستيك with a covered quantity of 250 → open the warehouse **🔀 حركة المواد** tab → the row shows المشتراة (فواتير) 250, الوارد للمستودع 200, and **فرق الشراء = ⚠ 50 لم يدخل**; a material with no linked invoice shows **—** in those columns.
 14. **Gregorian date pickers**: open any date field (expense date, certificate date, payment date, warehouse receive/issue date, …) → the calendar popup shows the **Gregorian (ميلادي)** months, not Hijri; the field value is `yyyy-mm-dd`. Check on a browser whose language/region is Saudi Arabia, where the Hijri picker used to appear.
+15. **Dual certificate date**: open/print any certificate → "تاريخ المستخلص" shows both calendars, e.g. `2026-11-25 م · 1448/06/15 هـ`; the certificate list columns show both too.
+16. **Cumulative approval**: as owner, open an expense and approve a partial amount (e.g. 25,000) → re-open it, choose "اعتماد مبلغ الآن" and enter 30,000 → the dialog previews "إجمالي المعتمد بعد الحفظ: 55,000"; save → the list shows "معتمد جزئي 55,000 من …". As finance, open it → "المتاح للتحويل" equals approved − paid; a transfer over that is rejected, and an approval beyond the expense total is rejected.
+17. **Embedded tabs**: click **💵 المصاريف** then **📦 المستودع** → each opens **inside** the system (same header + nav tabs, no second top bar), on the project you are viewing; switch the project from the top selector while on the tab → the embedded page reloads on the new project.
 
 ---
 

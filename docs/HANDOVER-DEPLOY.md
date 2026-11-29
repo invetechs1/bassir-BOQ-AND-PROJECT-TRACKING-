@@ -147,6 +147,9 @@ A new page + analysis module that answers "is any subcontractor or self crew con
 ### 22. Material issue tagged with the villa/unit
 Just like the daily-productivity form, the warehouse **issue (صرف)** form now has an **optional unit selector** to record which villa/building the materials went to. The warehouse API returns the project's `villas` and `unitLabel`; the issue stores `villaNo`; the صرف log gains a column showing a 🏠 chip with the unit number (or — when unspecified), and the field/column label follows the project's unit type (فيلا/مبنى/وحدة). Backward-safe: older issues show — and are unaffected.
 
+### 23. Per-villa waste analysis (Materials-vs-Productivity by unit)
+The waste agent (21) can now be scoped **per villa/unit**, since both inputs carry the unit — productivity from `workLogs.villaNo` and material from `issues.villaNo`. `GET material-vs-productivity` accepts `?villa=<no>` to scope the whole analysis to one unit, and the response adds `villaStats` (number of over-limit cases per unit, computed in one pass) plus `unitLabel` and the active `villaFilter`. The page shows a **"تصفية حسب <unit>"** dropdown and a clickable chip row (🏠 <no> · N⚠ / ✅) that reveals which units concentrate the waste and filters the analysis to one; the verdict shows the active-unit scope. Example: filtering villa 455 shows a painter at 0.40 L/m² vs a 0.25 standard → 🔴 +60%, 60 L excess, while villa 403 is clean.
+
 ---
 
 ## Post-deploy smoke test
@@ -171,6 +174,7 @@ Just like the daily-productivity form, the warehouse **issue (صرف)** form now
 18. **Finance alert**: as owner, approve an expense (partial or full); open the expenses page as a payer → a green banner shows "🔔 لديك N مصروف معتمد بانتظار التحويل"; approving another expense while the page stays open raises a toast within ~25s; the banner button filters the list to the awaiting-transfer expenses.
 19. **Materials vs Productivity**: open **📊 المواد مقابل الإنتاجية** → it lists each subcontractor/self with their productivity (from daily logs) and the material they pulled (from warehouse issues linked to a BOQ item); set a standard rate for an item+material → a recipient whose actual rate exceeds it beyond the tolerance is flagged 🔴/🟠/🟡 with the excess quantity and appears in the agent report; one within tolerance shows ✅.
 20. **Issue to a villa/unit**: in the warehouse **📤 صرف** form, pick a unit in the "فيلا/وحدة (اختياري)" selector and issue → the صرف log shows the 🏠 unit chip on that row; leaving it empty shows —; the label matches the project's unit type.
+21. **Per-villa waste**: on **📊 المواد مقابل الإنتاجية**, issue the same material to two units with different productivity, set a standard rate → the chip row shows each unit as 🏠 <no> · N⚠ or ✅; click a flagged unit (or pick it in "تصفية حسب <unit>") → the whole analysis and verdict scope to that unit.
 
 ---
 

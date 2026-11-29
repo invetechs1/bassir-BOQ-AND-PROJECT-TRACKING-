@@ -33,7 +33,7 @@ npm install                               # no new dependencies, safe to run
 | `expenses/index.js` | **New module** — Project Costs / Expenses + profitability + **cumulative (incremental) approval & payment** + expense documents + material distribution; material expense can link to a warehouse material (`warehouseMaterialId`) |
 | `public/expenses.html` | **New page** — expenses UI (entry, incremental approve/pay, charge-to, proof, 3 document slots, material distribution view); warehouse-material link on the material form; embed mode |
 | `warehouse/index.js` | **New module** — Warehouse: materials, receipts (توريد), issues (صرف) per subcontractor/self, live stock, by-recipient, and invoice-vs-received reconciliation |
-| `public/warehouse.html` | **New page** — warehouse UI (stock, movement ledger, receive, issue, by-recipient, materials) |
+| `public/warehouse.html` | **New page** — warehouse UI (stock, movement ledger, receive, issue, by-recipient, materials); optional villa/unit on each issue |
 | `matprod/index.js` | **New module** — Materials-vs-Productivity waste/theft analysis agent (workLogs productivity vs warehouse issues, standard rate per item+material, tolerance) |
 | `public/matprod.html` | **New page** — المواد مقابل الإنتاجية UI (agent verdict + findings, per-recipient tables, standard-rate editing) |
 | `public/index.html` | **Expenses & Warehouse embedded as in-app tabs** (iframe, no longer external pages); **dual Hijri+Gregorian certificate dates**; sub-certificate payments (edit/delete, dates, print); decimal prices; Finance role in user management; subcontractor contract + approval; Gregorian date pickers (all 9 date inputs) |
@@ -144,6 +144,9 @@ When the owner/admin approves an expense, the finance manager is alerted **while
 A new page + analysis module that answers "is any subcontractor or self crew consuming more material than their output justifies?". For each recipient it takes the **productivity** attributed to their name from the project **daily logs** (`workLogs` quantity per BOQ item, by `subId` / self) and the **material** they withdrew from the **warehouse issues** linked to that BOQ item, computes the **actual rate = material ÷ productivity**, and compares it to an editable **standard rate** per (item, material) within a configurable **tolerance %**. A rule-based agent prints a verdict and per-finding Arabic report with severity (🔴 ≥50% / 🟠 ≥20% / 🟡 over-tolerance), e.g. a painter using 0.32 L/m² against a 0.25 standard → **+28%, 70 L excess — waste indicator**. Rows with no standard, no productivity, or material not linked to a BOQ item are shown but not flagged. Standards/tolerance are stored in `data/matprod/<id>.json`; setting them is owner/management only. Added as an embedded in-app tab.
 - Routes: `GET /api/projects/:id/material-vs-productivity`, `POST …/matprod/std-rate`, `POST …/matprod/tolerance`.
 
+### 22. Material issue tagged with the villa/unit
+Just like the daily-productivity form, the warehouse **issue (صرف)** form now has an **optional unit selector** to record which villa/building the materials went to. The warehouse API returns the project's `villas` and `unitLabel`; the issue stores `villaNo`; the صرف log gains a column showing a 🏠 chip with the unit number (or — when unspecified), and the field/column label follows the project's unit type (فيلا/مبنى/وحدة). Backward-safe: older issues show — and are unaffected.
+
 ---
 
 ## Post-deploy smoke test
@@ -167,6 +170,7 @@ A new page + analysis module that answers "is any subcontractor or self crew con
 17. **Embedded tabs**: click **💵 المصاريف** then **📦 المستودع** → each opens **inside** the system (same header + nav tabs, no second top bar), on the project you are viewing; switch the project from the top selector while on the tab → the embedded page reloads on the new project.
 18. **Finance alert**: as owner, approve an expense (partial or full); open the expenses page as a payer → a green banner shows "🔔 لديك N مصروف معتمد بانتظار التحويل"; approving another expense while the page stays open raises a toast within ~25s; the banner button filters the list to the awaiting-transfer expenses.
 19. **Materials vs Productivity**: open **📊 المواد مقابل الإنتاجية** → it lists each subcontractor/self with their productivity (from daily logs) and the material they pulled (from warehouse issues linked to a BOQ item); set a standard rate for an item+material → a recipient whose actual rate exceeds it beyond the tolerance is flagged 🔴/🟠/🟡 with the excess quantity and appears in the agent report; one within tolerance shows ✅.
+20. **Issue to a villa/unit**: in the warehouse **📤 صرف** form, pick a unit in the "فيلا/وحدة (اختياري)" selector and issue → the صرف log shows the 🏠 unit chip on that row; leaving it empty shows —; the label matches the project's unit type.
 
 ---
 

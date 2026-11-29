@@ -47,6 +47,13 @@
       <button class="btn btn-primary" id="add-btn" style="align-self:flex-end" onclick="openAdd()">➕ إضافة مصروف</button>
     </div>
 
+    <!-- تنبيه المدير المالي: مصاريف معتمدة جاهزة للتحويل -->
+    <div id="pay-alert" class="hide" style="background:linear-gradient(90deg,#0d3b2b,#0e2436);border:1px solid #1c6b47;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:20px">🔔</span>
+      <div style="flex:1;min-width:200px"><strong id="pay-alert-txt" style="color:#43e0a0"></strong><div class="hint" id="pay-alert-sub"></div></div>
+      <button class="btn btn-primary btn-sm" onclick="showAwaiting()">عرض المصاريف الجاهزة للتحويل</button>
+    </div>
+
     <!-- تبديل العرض: المصاريف / توزيع المواد -->
     <div class="seg" id="view-seg" style="margin-bottom:14px">
       <button class="on" data-v="expenses" onclick="setView('expenses')">💵 المصاريف والربحية</button>
@@ -252,6 +259,7 @@ function boot(){
       var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
       PID=want; sel.value=String(want); loadProject();
     }
+    if(!window.__awaitPoll) window.__awaitPoll=setInterval(pollAwaiting,25000); // تنبيه المدير المالي أثناء فتح النظام
   });
 }
 function doLogin(){
@@ -264,10 +272,12 @@ function doLogin(){
 function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
 
 function loadProject(){
-  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  var newPid=Number(document.getElementById('proj-sel').value)||PID;
+  if(newPid!==PID) awaitSeen=null; // تبديل مشروع = إعادة ضبط المرجع (لا تنبيه لاعتمادات سابقة)
+  PID=newPid; if(!PID) return;
   api('GET','/api/projects/'+PID+'/expenses').then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; }
-    DATA=r.d; renderProfit(); renderList(); fillBoqItems();
+    DATA=r.d; renderProfit(); renderList(); fillBoqItems(); renderAwaiting();
     document.getElementById('add-btn').style.display=(CURVIEW==='expenses'&&DATA.canManage)?'':'none';
     if(CURVIEW==='materials') loadMaterialReport();
   });
@@ -347,7 +357,10 @@ function bd(l,v){return '<div class="bd"><div class="l">'+l+'</div><div class="v
 function setFilter(f){ FILTER=f; [].forEach.call(document.querySelectorAll('#filter-seg button'),function(b){b.classList.toggle('on',b.dataset.f===f)}); renderList(); }
 function typeLabel(t){return {material:['مواد','t-material'],salary:['رواتب','t-salary'],other:['أخرى','t-other']}[t]||['—','t-other']}
 function renderList(){
-  var items=(DATA.items||[]).filter(function(e){return FILTER==='all'||e.type===FILTER}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+  var items=(DATA.items||[]).filter(function(e){
+    if(FILTER==='awaiting') return e.approvalStatus && e.approvalStatus!=='pending' && (Number(e.approvedAmount||0)-Number(e.paidAmount||0))>0.01;
+    return FILTER==='all'||e.type===FILTER;
+  }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
   document.getElementById('count-lbl').textContent=items.length+' بند · إجمالي '+money(items.reduce(function(s,e){return s+(e.total||e.amount||0)},0))+' ر.س';
   document.getElementById('exp-body').innerHTML=items.map(function(e){
     var tl=typeLabel(e.type);
@@ -364,6 +377,34 @@ function renderList(){
     var paid=paidCell(e);
     return '<tr><td><span class="typechip '+tl[1]+'">'+tl[0]+'</span></td><td>'+esc(e.date)+'</td><td>'+esc(e.description||'—')+(e.category?(' <span class="hint">· '+esc(e.category)+'</span>'):'')+'</td><td>'+esc(who)+(e.taxInvoiceNo?(' <span class="hint">· '+esc(e.taxInvoiceNo)+'</span>'):'')+'</td><td>'+bearer+'</td><td class="amount">'+money(e.amount)+'</td><td class="amount" style="color:var(--text3)">'+money(e.vat)+'</td><td class="amount">'+money(e.total)+'</td><td>'+paid+'</td><td>'+doc+'</td><td>'+manage+'</td></tr>';
   }).join('')||'<tr><td colspan="11" class="muted center">لا مصاريف</td></tr>';
+}
+// ===== تنبيه المدير المالي: مصاريف معتمدة جاهزة للتحويل =====
+var awaitSeen=null; // Set أثناء الجلسة: ما شوهد من اعتمادات (لتنبيه الجديد فقط)
+function awaitKey(x){ return x.id+':'+x.approvedAmount; }
+function renderAwaiting(){
+  var ap=(DATA&&DATA.awaitingPayment)||{count:0,total:0,items:[]};
+  var canPay=DATA&&DATA.canPay, box=document.getElementById('pay-alert');
+  var show=canPay && ap.count>0;
+  box.classList[show?'remove':'add']('hide');
+  if(show){
+    document.getElementById('pay-alert-txt').textContent='🔔 لديك '+ap.count+' مصروف معتمد بانتظار التحويل — الإجمالي '+money(ap.total)+' ر.س';
+    var last=ap.items[0];
+    document.getElementById('pay-alert-sub').textContent=last?('أحدثها: «'+(last.description||typeLabel(last.type)[0])+'» بمبلغ '+money(last.available)+' ر.س'+(last.approvedBy?(' — اعتمده '+last.approvedBy):'')+(last.approvedAt?(' · '+last.approvedAt):'')):'';
+  }
+  // تنبيه منبثق للمستجدّ فقط (أثناء فتح النظام)
+  if(canPay){
+    var keys=(ap.items||[]).map(awaitKey);
+    if(awaitSeen===null){ awaitSeen=new Set(keys); } // أول تحميل = مرجع، بلا تنبيه
+    else { (ap.items||[]).forEach(function(x){ if(!awaitSeen.has(awaitKey(x))) toast('🔔 اعتمد '+(x.approvedBy||'الإدارة')+' مصروف «'+(x.description||typeLabel(x.type)[0])+'» بمبلغ '+money(x.available)+' ر.س — جاهز للتحويل'); }); awaitSeen=new Set(keys); }
+  }
+}
+function showAwaiting(){ setView('expenses'); setFilter('awaiting'); }
+// استطلاع دوري أثناء فتح الصفحة لالتقاط اعتمادات الإدارة فوراً
+function pollAwaiting(){
+  if(!PID || document.hidden || !TOKEN) return;
+  api('GET','/api/projects/'+PID+'/expenses').then(function(r){
+    if(r.ok && DATA){ DATA.awaitingPayment=r.d.awaitingPayment; DATA.canPay=r.d.canPay; renderAwaiting(); }
+  });
 }
 function subName(id){var s=(DATA&&DATA.subs||[]).find(function(x){return x.id===id});return s?s.name:('#'+id)}
 function docLinks(e){

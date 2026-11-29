@@ -239,6 +239,20 @@ module.exports = function initExpenses(ctx) {
     return exp.subId && (p.subcontractors || []).some(s => s.id === exp.subId);
   }
 
+  // المصاريف المعتمدة الجاهزة للتحويل (معتمدة ولها رصيد غير مدفوع) — تنبيه المدير المالي
+  function awaitingPayment(items) {
+    const list = (items || [])
+      .filter(e => e.approvalStatus && e.approvalStatus !== 'pending' && round2((e.approvedAmount || 0) - (e.paidAmount || 0)) > 0.01)
+      .map(e => ({
+        id: e.id, description: e.description || '', supplier: e.supplier || '', type: e.type,
+        approvedAmount: round2(e.approvedAmount || 0), paidAmount: round2(e.paidAmount || 0),
+        available: round2((e.approvedAmount || 0) - (e.paidAmount || 0)),
+        approvedBy: e.approvedBy || '', approvedAt: e.approvedAt || ''
+      }))
+      .sort((a, b) => (b.approvedAt || '').localeCompare(a.approvedAt || ''));
+    return { count: list.length, total: round2(list.reduce((s, x) => s + x.available, 0)), items: list };
+  }
+
   // قائمة المصاريف + ملخص الربحية + مقاولو الباطن + المصاريف المحمّلة عليهم
   app.get('/api/projects/:id/expenses', auth, (req, res) => {
     const p = getProjectOr(req, res); if (!p) return;
@@ -250,12 +264,20 @@ module.exports = function initExpenses(ctx) {
       boqItems: (p.boqItems || []).map(it => ({ id: it.id, desc: it.desc, unit: it.unit, executedQty: Number(it.executedQty) || 0, unitRate: Number(it.unitRate) || 0 })),
       materialTargets: db.materialTargets || {},
       subCharges: outstandingSubCharges(db.items),
+      awaitingPayment: awaitingPayment(db.items),
       canManage: canWrite(req.user, p),
       canApprove: canApprove(req.user, p),
       canPay: canPay(req.user, p),
       role: req.user.role,
       integrationEnabled: !!(companyIntegration && (companyIntegration(p.companyId) || {}).enabled)
     });
+  });
+
+  // نقطة خفيفة لاستطلاع المدير المالي: عدد وإجمالي المصاريف المعتمدة الجاهزة للتحويل
+  app.get('/api/projects/:id/expenses/awaiting-payment', auth, (req, res) => {
+    const p = getProjectOr(req, res); if (!p) return;
+    const ap = awaitingPayment(loadExpenses(p.id).items);
+    res.json({ count: ap.count, total: ap.total, canPay: canPay(req.user, p) });
   });
 
   // تقرير توزيع المواد ومراقبة التكلفة (المواد راحت وين + تكلفة الوحدة مقابل المستهدف)

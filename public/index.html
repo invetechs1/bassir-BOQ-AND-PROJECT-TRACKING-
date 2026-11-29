@@ -357,12 +357,16 @@
   <div class="nav-tab" data-tab="prod" onclick="switchTab('prod')"><span data-i18n="👷 الإنتاجية">👷 الإنتاجية</span> <span class="tab-count" id="tc-prod">0</span><span class="tab-count" id="tc-prod-req" style="display:none;background:var(--red);color:#fff">0</span></div>
   <div class="nav-tab" data-tab="pricedb" onclick="switchTab('pricedb')"><span data-i18n="💲 قاعدة الأسعار">💲 قاعدة الأسعار</span> <span class="tab-count" id="tc-pricedb">0</span></div>
   <div class="nav-tab" data-tab="subs" onclick="switchTab('subs')"><span data-i18n="🧱 مقاولو الباطن">🧱 مقاولو الباطن</span> <span class="tab-count" id="tc-subs">0</span><span class="tab-count" id="tc-subs-alert" style="display:none;background:var(--red);color:#fff">0</span></div>
-  <div class="nav-tab" onclick="location.href='/expenses'+((window.state&&state.currentProjectId)?('?project='+state.currentProjectId):'')" title="المصاريف وربحية المشروع"><span data-i18n="💵 المصاريف والربحية">💵 المصاريف والربحية</span></div>
-  <div class="nav-tab" onclick="location.href='/warehouse'+((window.state&&state.currentProjectId)?('?project='+state.currentProjectId):'')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
+  <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')" title="المصاريف وربحية المشروع"><span data-i18n="💵 المصاريف والربحية">💵 المصاريف والربحية</span></div>
+  <div class="nav-tab" data-tab="warehouse" onclick="switchTab('warehouse')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
   <div class="nav-tab" data-tab="archive" onclick="switchTab('archive')"><span data-i18n="📁 الأرشيف والمستندات">📁 الأرشيف والمستندات</span> <span class="tab-count" id="tc-archive">0</span></div>
 </div>
 
 <div class="main">
+
+  <!-- ===================== المصاريف / المستودع (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-expenses" style="padding:0"><iframe id="expenses-frame" title="المصاريف والربحية" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
+  <div class="tab-panel" id="tab-warehouse" style="padding:0"><iframe id="warehouse-frame" title="المستودع" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
 
   <!-- ===================== PROJECTS ===================== -->
   <div class="tab-panel" id="tab-projects">
@@ -1841,6 +1845,7 @@ function switchProject(id){
   if (changed) mbSel = {};
   closeVillaDetail();
   renderAll();
+  refreshModuleFrames();
 }
 
 // ---- الدخول والخروج ----
@@ -2779,6 +2784,23 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
+  if (id === 'expenses' || id === 'warehouse') loadModuleFrame(id);
+}
+// تحميل صفحتَي المصاريف/المستودع داخل النظام عبر iframe (وضع embed يخفي الشريط العلوي المستقل)
+function loadModuleFrame(id){
+  const fr = $(id + '-frame'); if (!fr) return;
+  const pid = (typeof state !== 'undefined' && state && state.currentProjectId) ? state.currentProjectId : (localStorage.getItem('azoom_proj') || '');
+  if (fr.dataset.loadedFor !== String(pid)) {
+    fr.src = '/' + id + '?embed=1' + (pid ? '&project=' + encodeURIComponent(pid) : '');
+    fr.dataset.loadedFor = String(pid);
+  }
+}
+// عند تبديل المشروع: أعد تحميل إطار الوحدة المفتوحة (المصاريف/المستودع) على المشروع الجديد
+function refreshModuleFrames(){
+  ['expenses','warehouse'].forEach(function(id){
+    const fr = $(id + '-frame'); if (fr) fr.dataset.loadedFor = '';
+    if ($('tab-' + id) && $('tab-' + id).classList.contains('active')) loadModuleFrame(id);
+  });
 }
 
 // ============================================================

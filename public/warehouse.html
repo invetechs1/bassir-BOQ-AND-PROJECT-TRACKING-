@@ -6,6 +6,9 @@
 <title>المستودع — نظام بصير</title>
 <link rel="stylesheet" href="/saas/saas.css">
 <style>
+  /* وضع embed: الصفحة مضمّنة داخل النظام عبر iframe — نُخفي شريطها العلوي المستقل */
+  body.embed .topbar{display:none !important}
+  body.embed .wrap{padding-top:12px !important}
   .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
   .seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap}
   .seg button{background:transparent;border:0;color:var(--text3);font-weight:700;padding:7px 13px;border-radius:7px;cursor:pointer;font-family:var(--font);font-size:13px}
@@ -168,6 +171,7 @@ function show(el,on){document.getElementById(el).classList[on?'remove':'add']('h
 function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
 
 function boot(){
+  try{ if(new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed'); }catch(e){}
   if(!TOKEN){ show('login-gate',true); show('content',false); return; }
   api('GET','/api/state').then(function(r){
     if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }

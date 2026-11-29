@@ -190,19 +190,22 @@
 
   <div id="rev-appr-section" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--surface)">
     <div style="font-weight:800;font-size:13px;margin-bottom:8px">١) الاعتماد</div>
+    <div class="hint" id="rev-appr-info" style="margin-bottom:8px"></div>
     <div class="row" style="gap:16px">
-      <label class="hint" style="display:flex;gap:7px;align-items:center"><input type="radio" name="rev-appr" id="rev-full" value="approved_full" style="width:auto" onchange="revApprChanged()"> اعتماد كلي (كامل المبلغ)</label>
-      <label class="hint" style="display:flex;gap:7px;align-items:center"><input type="radio" name="rev-appr" id="rev-partial" value="approved_partial" style="width:auto" onchange="revApprChanged()"> اعتماد جزئي</label>
+      <label class="hint" style="display:flex;gap:7px;align-items:center"><input type="radio" name="rev-appr" id="rev-full" value="approved_full" style="width:auto" onchange="revApprChanged()"> اعتماد كامل المتبقٍ</label>
+      <label class="hint" style="display:flex;gap:7px;align-items:center"><input type="radio" name="rev-appr" id="rev-partial" value="approved_partial" style="width:auto" onchange="revApprChanged()"> اعتماد مبلغ الآن (جزئي)</label>
     </div>
-    <div class="field" id="rev-partial-f" style="display:none;margin-top:8px"><label>المبلغ المعتمد</label><input type="number" id="rev-appr-amount" min="0" step="0.01" placeholder="المبلغ المعتمد للصرف"></div>
+    <div class="field" id="rev-partial-f" style="display:none;margin-top:8px"><label>المبلغ المعتمد الآن (زيادة)</label><input type="number" id="rev-appr-amount" min="0" step="0.01" placeholder="مثال: 30000" oninput="revApprPreview()"></div>
+    <div id="rev-appr-preview" style="font-size:12.5px;font-weight:700;margin-top:6px"></div>
   </div>
   <!-- حالة الاعتماد للقراءة فقط (تظهر لموظف الماليّة) -->
   <div id="rev-appr-readonly" class="note note-info" style="display:none;font-size:12.5px"></div>
 
   <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--surface)" id="rev-pay-box">
     <div style="font-weight:800;font-size:13px;margin-bottom:8px" id="rev-pay-title">٢) الدفع ورفع سند الدفع <span class="hint" style="font-weight:400">(بعد اعتماد المالك)</span></div>
+    <div class="hint" id="rev-pay-info" style="margin-bottom:8px"></div>
     <div class="row">
-      <div class="field" style="flex:1"><label>المبلغ المدفوع</label><input type="number" id="rev-paid-amount" min="0" step="0.01" placeholder="المبلغ المحوّل فعلاً"></div>
+      <div class="field" style="flex:1"><label>المبلغ المحوّل الآن (زيادة)</label><input type="number" id="rev-paid-amount" min="0" step="0.01" placeholder="المبلغ المحوّل في هذه الدفعة" oninput="revPayPreview()"></div>
       <div class="field" style="flex:1"><label>تاريخ التحويل <span class="hint">(ميلادي)</span></label><input type="date" id="rev-paid-date" lang="en-GB"></div>
     </div>
     <div class="field"><label>مرجع التحويل (اختياري)</label><input id="rev-pay-ref" placeholder="رقم العملية / البنك / آخر 4 أرقام"></div>
@@ -373,7 +376,7 @@ function paidCell(e){
   // سطر الاعتماد
   var appr;
   if(st==='approved_full') appr='<span style="color:var(--green);font-weight:700" title="اعتمده '+esc(e.approvedBy||'')+(e.approvedAt?(' · '+e.approvedAt):'')+'">معتمد كلي ✓</span>';
-  else if(st==='approved_partial') appr='<span style="color:#7ab8ff;font-weight:700" title="اعتمده '+esc(e.approvedBy||'')+(e.approvedAt?(' · '+e.approvedAt):'')+'">معتمد جزئي '+money(e.approvedAmount)+'</span>';
+  else if(st==='approved_partial') appr='<span style="color:#7ab8ff;font-weight:700" title="اعتمده '+esc(e.approvedBy||'')+(e.approvedAt?(' · '+e.approvedAt):'')+((e.approvals&&e.approvals.length>1)?(' · '+e.approvals.length+' دفعات اعتماد'):'')+'">معتمد جزئي '+money(e.approvedAmount)+' من '+money(tot)+'</span>';
   else appr='<span style="color:#ffd27a;font-weight:700">⏳ بانتظار الاعتماد</span>';
   // سطر الدفع
   var pay='';
@@ -513,51 +516,95 @@ function openReview(id){
     '<div style="margin-top:6px">المستندات: '+docLinks(REV)+'</div>';
   document.querySelector('#rev-ov h2').textContent = appr ? 'اعتماد المصروف وتسجيل الدفع' : 'تسجيل الدفع ورفع سند الدفع';
   document.getElementById('rev-save').textContent = appr ? '💾 حفظ الاعتماد والدفع' : '💾 حفظ الدفع ورفع السند';
+  var prevAppr=Number(REV.approvedAmount||0), remainAppr=Math.max(0,tot-prevAppr);
   var apprSec=document.getElementById('rev-appr-section'), apprRO=document.getElementById('rev-appr-readonly');
   if(appr){
     apprSec.style.display=''; apprRO.style.display='none';
-    document.getElementById('rev-full').checked=(st==='approved_full');
-    document.getElementById('rev-partial').checked=(st==='approved_partial');
-    document.getElementById('rev-appr-amount').value=(st==='approved_partial')?(REV.approvedAmount||''):'';
+    // كل فتح = زيادة جديدة: نبدأ بلا اختيار وبحقل فارغ
+    document.getElementById('rev-full').checked=false;
+    document.getElementById('rev-partial').checked=false;
+    document.getElementById('rev-appr-amount').value='';
+    document.getElementById('rev-appr-info').innerHTML='إجمالي المصروف: <strong>'+money(tot)+'</strong> · سبق اعتماده: <strong style="color:#7ab8ff">'+money(prevAppr)+'</strong> · المتبقٍ للاعتماد: <strong style="color:var(--amber)">'+money(remainAppr)+'</strong>'+(remainAppr<=0.01?' — ✅ معتمد بالكامل':'');
   } else {
     apprSec.style.display='none'; apprRO.style.display='';
     apprRO.innerHTML = (st==='pending')
       ? '⏳ <strong>بانتظار اعتماد المالك</strong> — لا يمكن تسجيل الدفع قبل الاعتماد.'
-      : ((st==='approved_partial' ? '✅ معتمد جزئي: <strong>'+money(REV.approvedAmount)+' ر.س</strong>' : '✅ معتمد كلي: <strong>'+money(tot)+' ر.س</strong>') + (REV.approvedBy?(' · اعتمده: '+esc(REV.approvedBy)):''));
+      : ((st==='approved_partial' ? '✅ معتمد جزئي: <strong>'+money(prevAppr)+' من '+money(tot)+' ر.س</strong>' : '✅ معتمد كلي: <strong>'+money(prevAppr||tot)+' ر.س</strong>') + (REV.approvedBy?(' · اعتمده: '+esc(REV.approvedBy)):''));
   }
-  document.getElementById('rev-paid-amount').value=REV.paidAmount||'';
-  document.getElementById('rev-paid-date').value=REV.paidAt||new Date().toISOString().slice(0,10);
-  document.getElementById('rev-pay-ref').value=REV.paymentRef||'';
+  // الدفع تراكمي: الحقل يبدأ فارغاً (دفعة جديدة) لا بإجمالي المدفوع
+  document.getElementById('rev-paid-amount').value='';
+  document.getElementById('rev-paid-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('rev-pay-ref').value='';
   renderPayFiles();
+  revApprPreview(); revPayPreview();
   if(appr) revApprChanged(); else setPayEnabled(st!=='pending');
   document.getElementById('rev-ov').classList.add('open');
 }
 function closeReview(){ document.getElementById('rev-ov').classList.remove('open'); REV=null; payPending=[]; }
 function revApprChanged(){
-  var partial=document.getElementById('rev-partial').checked;
+  var partial=document.getElementById('rev-partial').checked, full=document.getElementById('rev-full').checked;
   document.getElementById('rev-partial-f').style.display=partial?'':'none';
-  setPayEnabled(document.getElementById('rev-full').checked||partial);
+  // الدفع متاح متى كان المصروف معتمداً أصلاً أو يُعتمد الآن
+  setPayEnabled(full || partial || (REV && (REV.approvalStatus||'pending')!=='pending'));
+  revApprPreview(); revPayPreview();
+}
+// إجمالي المعتمد المتوقع بعد الحفظ (السابق + الزيادة المختارة الآن)
+function revEffApproved(){
+  if(!REV) return 0; var prev=Number(REV.approvedAmount||0), tot=Number(REV.total||REV.amount||0);
+  if(document.getElementById('rev-full').checked) return tot;
+  if(document.getElementById('rev-partial').checked) return Math.min(tot, prev+(Number(document.getElementById('rev-appr-amount').value)||0));
+  return prev;
+}
+function revApprPreview(){
+  var el=document.getElementById('rev-appr-preview'); if(!el||!REV) return;
+  var prev=Number(REV.approvedAmount||0), tot=Number(REV.total||REV.amount||0);
+  var full=document.getElementById('rev-full').checked, partial=document.getElementById('rev-partial').checked;
+  if(!full && !partial){ el.innerHTML=''; return; }
+  var inc=full?Math.max(0,tot-prev):(Number(document.getElementById('rev-appr-amount').value)||0);
+  var nt=prev+inc;
+  if(inc<=0){ el.innerHTML='<span style="color:var(--amber)">أدخل مبلغاً أكبر من صفر</span>'; return; }
+  if(nt>tot+0.01){ el.innerHTML='<span style="color:var(--red)">⚠ الإجمالي ('+money(nt)+') يتجاوز المصروف ('+money(tot)+')</span>'; return; }
+  el.innerHTML='المعتمد الآن: <strong style="color:var(--green)">'+money(inc)+'</strong> · إجمالي المعتمد بعد الحفظ: <strong style="color:#7ab8ff">'+money(nt)+'</strong> من '+money(tot);
+}
+function revPayPreview(){
+  var el=document.getElementById('rev-pay-info'); if(!el||!REV) return;
+  var effAppr=revEffApproved(), paid=Number(REV.paidAmount||0), avail=Math.max(0,effAppr-paid);
+  var inc=Number(document.getElementById('rev-paid-amount').value)||0;
+  var base='المعتمد: <strong>'+money(effAppr)+'</strong> · سبق تحويله: <strong>'+money(paid)+'</strong> · المتاح للتحويل: <strong style="color:var(--green)">'+money(avail)+'</strong>';
+  if(inc>0){
+    if(inc>avail+0.01) base+='<br><span style="color:var(--red)">⚠ الدفعة ('+money(inc)+') تتجاوز المتاح ('+money(avail)+')</span>';
+    else base+='<br>بعد هذه الدفعة: مُحوّل <strong style="color:var(--green)">'+money(paid+inc)+'</strong> · متبقٍ <strong>'+money(avail-inc)+'</strong>';
+  }
+  el.innerHTML=base;
 }
 async function saveReview(){
   if(!REV) return; var err=document.getElementById('rev-err'); err.classList.add('hide');
-  var appr=isApprover(), tot=Number(REV.total||REV.amount||0), body={};
+  var appr=isApprover(), tot=Number(REV.total||REV.amount||0), prevAppr=Number(REV.approvedAmount||0), st=REV.approvalStatus||'pending', body={};
   if(appr){
     var full=document.getElementById('rev-full').checked, partial=document.getElementById('rev-partial').checked;
-    if(!full && !partial){ err.textContent='اختر نوع الاعتماد: كلي أو جزئي'; err.classList.remove('hide'); return; }
     var apprAmt=Number(document.getElementById('rev-appr-amount').value)||0;
-    if(partial && (apprAmt<=0 || apprAmt>tot+0.01)){ err.textContent='المبلغ المعتمد يجب أن يكون أكبر من صفر ولا يتجاوز '+money(tot); err.classList.remove('hide'); return; }
-    body.approvalStatus = full?'approved_full':'approved_partial'; body.approvedAmount = partial?apprAmt:tot;
+    if(full || partial){
+      if(partial){
+        if(apprAmt<=0){ err.textContent='أدخل مبلغ الاعتماد الآن (أكبر من صفر)'; err.classList.remove('hide'); return; }
+        if(prevAppr+apprAmt>tot+0.01){ err.textContent='إجمالي المعتمد ('+money(prevAppr+apprAmt)+') يتجاوز إجمالي المصروف ('+money(tot)+')'; err.classList.remove('hide'); return; }
+      } else if(tot-prevAppr<=0.01){ err.textContent='المصروف معتمد بالكامل مسبقاً'; err.classList.remove('hide'); return; }
+      body.approvalStatus = full?'approved_full':'approved_partial'; if(partial) body.approvedAmount = apprAmt; // زيادة
+    } else if(st==='pending'){ err.textContent='اعتمد المصروف أولاً (كامل المتبقٍ أو مبلغاً جزئياً)'; err.classList.remove('hide'); return; }
   } else {
-    // موظف الماليّة: الدفع فقط ويشترط أن يكون معتمداً
-    if((REV.approvalStatus||'pending')==='pending'){ err.textContent='بانتظار اعتماد المالك — لا يمكن تسجيل الدفع'; err.classList.remove('hide'); return; }
+    if(st==='pending'){ err.textContent='بانتظار اعتماد المالك — لا يمكن تسجيل الدفع'; err.classList.remove('hide'); return; }
   }
   var paidAmt=Number(document.getElementById('rev-paid-amount').value)||0;
-  if(!appr && !payPending.length && paidAmt<=0){ err.textContent='أرفق سند الدفع / صورة الحوالة أو أدخل المبلغ المدفوع'; err.classList.remove('hide'); return; }
+  // المتاح للتحويل = (المعتمد المتوقع بعد الحفظ) − سبق تحويله
+  var effAppr=revEffApproved(), availPay=Math.max(0,effAppr-Number(REV.paidAmount||0));
+  if(paidAmt>availPay+0.01){ err.textContent='الدفعة ('+money(paidAmt)+') تتجاوز المتاح للتحويل ('+money(availPay)+')'; err.classList.remove('hide'); return; }
+  if(!appr && !payPending.length && paidAmt<=0){ err.textContent='أرفق سند الدفع / صورة الحوالة أو أدخل المبلغ المحوّل'; err.classList.remove('hide'); return; }
   var btn=document.getElementById('rev-save'), btnTxt=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> جارٍ…';
   var payDocs=[];
   try{ payDocs=await uploadBuf(payPending); }
   catch(e){ btn.disabled=false; btn.textContent=btnTxt; err.textContent=e.message; err.classList.remove('hide'); return; }
-  body.paidAmount=paidAmt; body.paidAt=document.getElementById('rev-paid-date').value; body.paymentRef=document.getElementById('rev-pay-ref').value; body.paymentDocs=payDocs;
+  // لا نرسل حقول الدفع إلا عند وجود دفعة فعلية (مبلغ أو سند جديد) حتى لا يُمحى مرجع/تاريخ سابق عند الاعتماد وحده
+  if(paidAmt>0){ body.paidAmount=paidAmt; body.paidAt=document.getElementById('rev-paid-date').value; body.paymentRef=document.getElementById('rev-pay-ref').value; }
+  if(paidAmt>0 || payDocs.length!==(REV.paymentDocs||[]).length){ body.paymentDocs=payDocs; }
   var res=await api('POST','/api/projects/'+PID+'/expenses/'+REV.id+'/review',body);
   btn.disabled=false; btn.textContent=btnTxt;
   if(!res.ok){ err.textContent=res.d.error||'تعذّر الحفظ'; err.classList.remove('hide'); return; }

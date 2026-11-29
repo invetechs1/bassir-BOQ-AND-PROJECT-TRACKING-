@@ -83,6 +83,9 @@ module.exports = function initExpenses(ctx) {
       paidAt: String(body.paidAt || '').slice(0, 10),
       paymentRef: String(body.paymentRef || '').trim(),
       paymentDocs: cleanDocs(body.paymentDocs),
+      // سجلات تراكمية: كل اعتماد جزئي وكل تحويل يُضاف كزيادة (approvedAmount/paidAmount = الإجمالي التراكمي)
+      approvals: Array.isArray(body.approvals) ? body.approvals : [],
+      payments: Array.isArray(body.payments) ? body.payments : [],
       // مستندات المصروف (يرفعها مدير المشروع): عرض السعر عند الإدخال، والفاتورة وكشف الاستلام بعد التحويل
       quoteDocs: cleanDocs(body.quoteDocs),        // عرض السعر (Quotation)
       invoiceDocs: cleanDocs(body.invoiceDocs),    // فاتورة المصروف (Invoice)
@@ -308,6 +311,7 @@ module.exports = function initExpenses(ctx) {
     // مصروف جديد = بانتظار اعتماد المالك دائماً؛ لا اعتماد/دفع عند الإدخال (خطوة منفصلة للمالك)
     exp.approvalStatus = 'pending'; exp.approvedAmount = 0; exp.approvedBy = ''; exp.approvedAt = '';
     exp.paidAmount = 0; exp.paidAt = ''; exp.paymentRef = ''; exp.paymentDocs = [];
+    exp.approvals = []; exp.payments = [];
     exp.id = nextExpId(); exp.by = req.user.name; exp.createdAt = now(); exp.updatedAt = now(); exp.erpSyncedAt = null; exp.erpStatus = '';
     const db = loadExpenses(p.id); db.items.push(exp); saveExpenses(p.id, db);
     // دفع اختياري للـ ERP إن طُلب والتكامل مُفعّل
@@ -334,6 +338,7 @@ module.exports = function initExpenses(ctx) {
     exp.approvalStatus = prev.approvalStatus || 'pending'; exp.approvedAmount = prev.approvedAmount || 0;
     exp.approvedBy = prev.approvedBy || ''; exp.approvedAt = prev.approvedAt || '';
     exp.paidAmount = prev.paidAmount || 0; exp.paidAt = prev.paidAt || ''; exp.paymentRef = prev.paymentRef || ''; exp.paymentDocs = prev.paymentDocs || [];
+    exp.approvals = prev.approvals || []; exp.payments = prev.payments || [];
     exp.id = prev.id; exp.by = prev.by; exp.createdAt = prev.createdAt; exp.updatedAt = now();
     exp.erpSyncedAt = prev.erpSyncedAt || null; exp.erpStatus = prev.erpStatus || '';
     db.items[i] = exp; saveExpenses(p.id, db);
@@ -353,27 +358,44 @@ module.exports = function initExpenses(ctx) {
     if (i < 0) return res.status(404).json({ error: 'المصروف غير موجود' });
     const e = db.items[i];
     const total = round2(e.total || e.amount || 0);
-    // ---- الاعتماد ----
+    e.approvals = Array.isArray(e.approvals) ? e.approvals : [];
+    e.payments = Array.isArray(e.payments) ? e.payments : [];
+    // ---- الاعتماد (تراكمي: كل اعتماد يُضاف كزيادة على إجمالي المعتمد السابق) ----
     if (b.approvalStatus !== undefined) {
-      if (b.approvalStatus === 'approved_full') {
-        e.approvalStatus = 'approved_full'; e.approvedAmount = total;
-      } else if (b.approvalStatus === 'approved_partial') {
-        const amt = round2(b.approvedAmount);
-        if (!(amt > 0) || amt > total + 0.01) return res.status(400).json({ error: 'مبلغ الاعتماد الجزئي يجب أن يكون أكبر من صفر ولا يتجاوز إجمالي المصروف' });
-        e.approvalStatus = 'approved_partial'; e.approvedAmount = amt;
-      } else if (b.approvalStatus === 'pending') {
-        e.approvalStatus = 'pending'; e.approvedAmount = 0; e.approvedBy = ''; e.approvedAt = '';
+      const prevApproved = round2(e.approvedAmount || 0);
+      if (b.approvalStatus === 'pending') {
+        // إلغاء الاعتماد بالكامل (إرجاع المصروف للانتظار)
+        e.approvalStatus = 'pending'; e.approvedAmount = 0; e.approvedBy = ''; e.approvedAt = ''; e.approvals = [];
+      } else if (b.approvalStatus === 'approved_full' || b.approvalStatus === 'approved_partial') {
+        // الزيادة المعتمدة الآن: «كلي» = اعتماد كامل المتبقٍ؛ «جزئي» = مبلغ محدّد يُضاف
+        const inc = b.approvalStatus === 'approved_full' ? round2(total - prevApproved) : round2(b.approvedAmount);
+        if (!(inc > 0)) return res.status(400).json({ error: 'المبلغ المعتمد الآن يجب أن يكون أكبر من صفر' + (prevApproved >= total ? ' — المصروف معتمد بالكامل مسبقاً' : '') });
+        const newTotal = round2(prevApproved + inc);
+        if (newTotal > total + 0.01) return res.status(400).json({ error: 'إجمالي المعتمد (' + newTotal + ') يتجاوز إجمالي المصروف (' + total + ')' });
+        e.approvedAmount = newTotal;
+        e.approvalStatus = (newTotal >= total - 0.01) ? 'approved_full' : 'approved_partial';
+        e.approvedBy = req.user.name; e.approvedAt = now().slice(0, 10);
+        e.approvals.push({ amount: inc, by: req.user.name, at: e.approvedAt });
       } else {
         return res.status(400).json({ error: 'حالة اعتماد غير صحيحة' });
       }
-      if (e.approvalStatus !== 'pending') { e.approvedBy = req.user.name; e.approvedAt = now().slice(0, 10); }
     }
-    // ---- الدفع (كشف التحويل يُرفع بعد الاعتماد) ----
+    // ---- الدفع (تراكمي: كل تحويل يُضاف كزيادة؛ لا يتجاوز إجمالي المعتمد) ----
     if (b.paidAmount !== undefined || b.paymentDocs !== undefined || b.paidAt !== undefined || b.paymentRef !== undefined) {
       if (e.approvalStatus === 'pending') return res.status(400).json({ error: 'لا يمكن تسجيل الدفع قبل اعتماد المصروف' });
-      if (b.paidAmount !== undefined) e.paidAmount = round2(b.paidAmount);
-      if (b.paidAt !== undefined) e.paidAt = String(b.paidAt || '').slice(0, 10);
-      if (b.paymentRef !== undefined) e.paymentRef = String(b.paymentRef || '').trim();
+      const inc = b.paidAmount !== undefined ? round2(b.paidAmount) : 0;
+      if (inc > 0) {
+        const newPaid = round2((e.paidAmount || 0) + inc);
+        if (newPaid > round2(e.approvedAmount) + 0.01) return res.status(400).json({ error: 'إجمالي المحوّل (' + newPaid + ') يتجاوز المبلغ المعتمد (' + round2(e.approvedAmount) + ')' });
+        e.paidAmount = newPaid;
+        e.paidAt = String(b.paidAt || '').slice(0, 10) || now().slice(0, 10);
+        if (b.paymentRef !== undefined) e.paymentRef = String(b.paymentRef || '').trim();
+        e.payments.push({ amount: inc, by: req.user.name, at: e.paidAt, ref: String(b.paymentRef || '').trim() });
+      } else {
+        // لا زيادة في المبلغ — تحديث التاريخ/المرجع أو رفع السند فقط
+        if (b.paidAt !== undefined) e.paidAt = String(b.paidAt || '').slice(0, 10);
+        if (b.paymentRef !== undefined) e.paymentRef = String(b.paymentRef || '').trim();
+      }
       if (b.paymentDocs !== undefined) e.paymentDocs = cleanDocs(b.paymentDocs);
     }
     e.updatedAt = now();

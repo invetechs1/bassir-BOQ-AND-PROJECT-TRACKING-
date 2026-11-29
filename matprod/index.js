@@ -38,8 +38,40 @@ module.exports = function initMatProd(ctx) {
   const recipKey = (bearer, subId) => (bearer === 'sub' && subId) ? ('sub:' + subId) : 'own';
   const stdKey = (itemId, materialId) => itemId + '::' + materialId;
 
+  // عدد حالات الهدر لكل فيلا/وحدة (نظرة سريعة تُظهر أين يتركّز الهدر)
+  function perVillaFlags(project, wh, mp) {
+    const boqById = new Map((project.boqItems || []).map(it => [it.id, it]));
+    const tol = Number(mp.tolerance) || 0;
+    const vprod = {}; // villa|recip|item -> qty
+    (project.workLogs || []).forEach(l => {
+      if (!l.villaNo || !l.itemId) return;
+      const rk = recipKey(l.subId ? 'sub' : 'own', l.subId || null);
+      const k = l.villaNo + '|' + rk + '|' + l.itemId;
+      vprod[k] = round2((vprod[k] || 0) + (Number(l.qty) || 0));
+    });
+    const vmat = {}; // villa|recip|item|material -> qty
+    (wh.issues || []).forEach(x => {
+      if (!x.villaNo || !x.boqItemId || !boqById.has(x.boqItemId)) return;
+      const rk = recipKey(x.bearer, x.subId);
+      const k = x.villaNo + '|' + rk + '|' + x.boqItemId + '|' + x.materialId;
+      vmat[k] = round2((vmat[k] || 0) + (Number(x.qty) || 0));
+    });
+    const flags = {};
+    Object.keys(vmat).forEach(k => {
+      const parts = k.split('|'); const villa = parts[0], rk = parts[1], item = parts[2], material = parts[3];
+      const std = mp.stdRates[stdKey(item, material)]; if (std == null || Number(std) <= 0) return;
+      const Q = vprod[villa + '|' + rk + '|' + item] || 0; if (Q <= 0) return;
+      if (vmat[k] > Q * Number(std) * (1 + tol / 100) + 0.0001) flags[villa] = (flags[villa] || 0) + 1;
+    });
+    const villaSheet = new Map((project.villas || []).map(v => [String(v.no), v.sheet]));
+    const withIssues = new Set(); (wh.issues || []).forEach(x => { if (x.villaNo) withIssues.add(String(x.villaNo)); });
+    return Array.from(withIssues).map(v => ({ villaNo: v, sheet: villaSheet.get(v) || '', flagged: flags[v] || 0 }))
+      .sort((a, b) => b.flagged - a.flagged || String(a.villaNo).localeCompare(String(b.villaNo)));
+  }
+
   // ============ التحليل الأساسي ============
-  function analyze(project, wh, mp) {
+  function analyze(project, wh, mp, villaFilter) {
+    villaFilter = villaFilter ? String(villaFilter) : '';
     const subName = id => { const s = (project.subcontractors || []).find(x => x.id === id); return s ? s.name : ('#' + id); };
     const boq = project.boqItems || [];
     const boqById = new Map(boq.map(it => [it.id, it]));
@@ -49,6 +81,7 @@ module.exports = function initMatProd(ctx) {
     // 1) الإنتاجية لكل جهة لكل بند (من اليوميات): qty منسوبة لـ subId أو ذاتي
     const prod = {}; // recipKey -> itemId -> qty
     (project.workLogs || []).forEach(l => {
+      if (villaFilter && String(l.villaNo || '') !== villaFilter) return;
       const k = recipKey(l.subId ? 'sub' : 'own', l.subId || null);
       const iid = l.itemId; if (!iid) return;
       (prod[k] = prod[k] || {});
@@ -59,6 +92,7 @@ module.exports = function initMatProd(ctx) {
     const mat = {};       // recipKey -> itemId -> materialId -> qty
     const matNoItem = {}; // recipKey -> materialId -> qty (صرف غير مربوط ببند)
     (wh.issues || []).forEach(x => {
+      if (villaFilter && String(x.villaNo || '') !== villaFilter) return;
       const k = recipKey(x.bearer, x.subId);
       if (x.boqItemId && boqById.has(x.boqItemId)) {
         (mat[k] = mat[k] || {}); (mat[k][x.boqItemId] = mat[k][x.boqItemId] || {});
@@ -137,6 +171,9 @@ module.exports = function initMatProd(ctx) {
 
     return {
       recipients, findings, verdict, tolerance: tol,
+      villaFilter: villaFilter || '',
+      unitLabel: (project.info && project.info.unitLabel) || 'وحدة',
+      villaStats: perVillaFlags(project, wh, mp),
       summary: { recipients: recipients.length, rows: rowsTotal, flagged: flaggedTotal },
       stdRates: mp.stdRates,
       boqItems: boq.map(it => ({ id: it.id, desc: it.desc, unit: it.unit })),
@@ -150,7 +187,7 @@ module.exports = function initMatProd(ctx) {
 
   app.get('/api/projects/:id/material-vs-productivity', auth, (req, res) => {
     const p = getProjectOr(req, res); if (!p) return;
-    const out = analyze(p, loadWh(p.id), loadMp(p.id));
+    const out = analyze(p, loadWh(p.id), loadMp(p.id), req.query.villa || '');
     out.canSetStd = canSetStd(req.user, p);
     res.json(out);
   });

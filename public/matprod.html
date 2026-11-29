@@ -43,9 +43,11 @@
 
   <div id="content" class="hide">
     <div class="pbar">
-      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="flex:1;min-width:200px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="PVILLA='';loadProject()"></select></div>
+      <div style="min-width:180px"><label style="margin-bottom:4px" id="villa-flabel">الوحدة</label><select id="villa-filter" onchange="onVillaFilter()"></select></div>
       <div id="tol-box" style="align-self:flex-end"><label style="margin-bottom:4px" class="hint">التفاوت المسموح %</label><input type="number" id="tol" min="0" max="100" step="1" class="stdin" style="width:80px" onchange="saveTol()"></div>
     </div>
+    <div id="villa-chips" style="margin-bottom:12px"></div>
 
     <div class="grid g4" style="margin-bottom:12px">
       <div class="kpi"><div class="k-label">👥 جهات التحليل</div><div class="k-val" id="k-recip">—</div></div>
@@ -72,7 +74,7 @@
 <div class="toast" id="toast"><span></span></div>
 
 <script>
-var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, A=null;
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, A=null, PVILLA='';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2800)}
@@ -105,10 +107,26 @@ function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
 
 function loadProject(){
   PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
-  api('GET','/api/projects/'+PID+'/material-vs-productivity').then(function(r){
+  api('GET','/api/projects/'+PID+'/material-vs-productivity'+(PVILLA?('?villa='+encodeURIComponent(PVILLA)):'')).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; }
     A=r.d; renderAll();
   });
+}
+function onVillaFilter(){ PVILLA=document.getElementById('villa-filter').value||''; loadProject(); }
+function pickVilla(v){ PVILLA=String(v||''); loadProject(); }
+function fillVillaFilter(){
+  var ul=A.unitLabel||'وحدة';
+  document.getElementById('villa-flabel').textContent='تصفية حسب '+ul;
+  var sel=document.getElementById('villa-filter');
+  var opts='<option value="">كل '+esc(ul)+'ات (المشروع كامل)</option>'+(A.villaStats||[]).map(function(v){return '<option value="'+esc(v.villaNo)+'">'+esc(v.villaNo)+(v.sheet?(' ('+esc(v.sheet)+')'):'')+(v.flagged?(' — '+v.flagged+' هدر'):'')+'</option>';}).join('');
+  sel.innerHTML=opts; sel.value=PVILLA;
+  // شرائح: الفلل الأكثر هدراً
+  var chips=(A.villaStats||[]);
+  document.getElementById('villa-chips').innerHTML = chips.length
+    ? '<div class="hint" style="margin-bottom:5px">🏠 الهدر حسب '+esc(ul)+' (اضغط للتصفية):</div>'+
+      '<span class="chip '+(PVILLA===''?'s-ok':'s-na')+'" style="cursor:pointer;margin:2px" onclick="pickVilla(\'\')">الكل</span>'+
+      chips.map(function(v){var c=v.flagged>0?'s-high':'s-ok';return '<span class="chip '+c+(String(v.villaNo)===PVILLA?' ':'')+'" style="cursor:pointer;margin:2px;'+(String(v.villaNo)===PVILLA?'outline:2px solid #fff':'')+'" onclick="pickVilla(\''+esc(v.villaNo)+'\')">🏠 '+esc(v.villaNo)+(v.flagged?(' · '+v.flagged+' ⚠'):' · ✅')+'</span>';}).join('')
+    : '';
 }
 function statusCell(row){
   if(row.status==='over'){ var cls=row.overPct>=50?'s-high':row.overPct>=20?'s-med':'s-low'; var ic=row.overPct>=50?'🔴':row.overPct>=20?'🟠':'🟡'; return '<span class="chip '+cls+'">'+ic+' هدر +'+num(row.overPct)+'%</span>'; }
@@ -124,8 +142,10 @@ function renderAll(){
   document.getElementById('k-tol').textContent=num(A.tolerance)+'%';
   document.getElementById('tol').value=A.tolerance;
   document.getElementById('tol-box').style.display=A.canSetStd?'':'none';
+  fillVillaFilter();
   // الحكم
-  document.getElementById('verdict').innerHTML=esc(A.verdict);
+  var scope=A.villaFilter?('<span class="chip s-na" style="margin-inline-start:8px">🏠 '+(A.unitLabel||'وحدة')+' '+esc(A.villaFilter)+'</span>'):'';
+  document.getElementById('verdict').innerHTML=esc(A.verdict)+scope;
   document.getElementById('findings').innerHTML=(A.findings||[]).length
     ? (A.findings||[]).map(function(f){var c=f.severity==='high'?'high':f.severity==='medium'?'medium':'low';return '<div class="find '+c+'">'+esc(f.text)+'</div>';}).join('')
     : '<div class="hint">لا ملاحظات — لا تجاوزات مرصودة.</div>';
@@ -154,14 +174,14 @@ function setStd(itemId,materialId,val){
   if(!itemId){ toast('هذه المادة غير مربوطة ببند'); return; }
   api('POST','/api/projects/'+PID+'/matprod/std-rate',{itemId:itemId,materialId:materialId,rate:(val===''?null:Number(val))}).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    A=r.d.analysis; renderAll(); toast('✅ حُدّث المعدل');
+    toast('✅ حُدّث المعدل'); loadProject();
   });
 }
 function saveTol(){
   var t=Number(document.getElementById('tol').value);
   api('POST','/api/projects/'+PID+'/matprod/tolerance',{tolerance:t}).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    A=r.d.analysis; renderAll(); toast('✅ حُدّث التفاوت');
+    toast('✅ حُدّث التفاوت'); loadProject();
   });
 }
 boot();

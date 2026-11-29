@@ -34,8 +34,10 @@ npm install                               # no new dependencies, safe to run
 | `public/expenses.html` | **New page** — expenses UI (entry, incremental approve/pay, charge-to, proof, 3 document slots, material distribution view); warehouse-material link on the material form; embed mode |
 | `warehouse/index.js` | **New module** — Warehouse: materials, receipts (توريد), issues (صرف) per subcontractor/self, live stock, by-recipient, and invoice-vs-received reconciliation |
 | `public/warehouse.html` | **New page** — warehouse UI (stock, movement ledger, receive, issue, by-recipient, materials) |
+| `matprod/index.js` | **New module** — Materials-vs-Productivity waste/theft analysis agent (workLogs productivity vs warehouse issues, standard rate per item+material, tolerance) |
+| `public/matprod.html` | **New page** — المواد مقابل الإنتاجية UI (agent verdict + findings, per-recipient tables, standard-rate editing) |
 | `public/index.html` | **Expenses & Warehouse embedded as in-app tabs** (iframe, no longer external pages); **dual Hijri+Gregorian certificate dates**; sub-certificate payments (edit/delete, dates, print); decimal prices; Finance role in user management; subcontractor contract + approval; Gregorian date pickers (all 9 date inputs) |
-| `server.js` | Mounts the **Warehouse module**; owner-only guard for sub-certificate approve/pay; new `finance` role; owner-only subcontractor approval |
+| `server.js` | Mounts the **Warehouse** and **Materials-vs-Productivity** modules; owner-only guard for sub-certificate approve/pay; new `finance` role; owner-only subcontractor approval |
 | `saas/index.js`, `saas/tap.js` | Tap recurring (merchant-initiated) hardening |
 | `public/saas/billing.html`, `public/saas/owner.html` | Gregorian (Miladi) dates |
 | `docs/…` | Handover docs + a demo video |
@@ -135,6 +137,13 @@ Approvals and payments now **accumulate** instead of overwriting, so an owner ca
 ### 19. Expenses & Warehouse open inside the system (embedded tabs)
 The **💵 المصاريف** and **📦 المستودع** items were separate full pages reached by a redirect, which felt like leaving the app. They are now real in-app tabs: each shows a panel hosting its page in an `iframe` loaded with `?embed=1` and the current project; in embed mode the page hides its own standalone top bar, so the main system header + nav tabs stay in place like every other tab. The frame opens on the project the user is viewing and reloads automatically when the project is switched. Same-origin iframe shares the auth token (no re-login). The standalone `/expenses` and `/warehouse` URLs still work on their own.
 
+### 20. In-app finance alert when an expense is approved
+When the owner/admin approves an expense, the finance manager is alerted **while the system is open**. The expenses API returns an `awaitingPayment` summary (expenses approved with a remaining unpaid balance) plus a light `GET …/expenses/awaiting-payment` endpoint. The expenses page shows payers a banner — **"🔔 لديك N مصروف معتمد بانتظار التحويل — الإجمالي X"** — with the latest approval and a button that filters the list to those expenses, and polls every 25s so a fresh approval raises a toast (**"🔔 اعتمد <approver> مصروف «…» بمبلغ X — جاهز للتحويل"**) without a reload. Combined with feature 18, finance sees exactly the newly approved amount to transfer.
+
+### 21. Materials-vs-Productivity waste/theft agent (المواد مقابل الإنتاجية)
+A new page + analysis module that answers "is any subcontractor or self crew consuming more material than their output justifies?". For each recipient it takes the **productivity** attributed to their name from the project **daily logs** (`workLogs` quantity per BOQ item, by `subId` / self) and the **material** they withdrew from the **warehouse issues** linked to that BOQ item, computes the **actual rate = material ÷ productivity**, and compares it to an editable **standard rate** per (item, material) within a configurable **tolerance %**. A rule-based agent prints a verdict and per-finding Arabic report with severity (🔴 ≥50% / 🟠 ≥20% / 🟡 over-tolerance), e.g. a painter using 0.32 L/m² against a 0.25 standard → **+28%, 70 L excess — waste indicator**. Rows with no standard, no productivity, or material not linked to a BOQ item are shown but not flagged. Standards/tolerance are stored in `data/matprod/<id>.json`; setting them is owner/management only. Added as an embedded in-app tab.
+- Routes: `GET /api/projects/:id/material-vs-productivity`, `POST …/matprod/std-rate`, `POST …/matprod/tolerance`.
+
 ---
 
 ## Post-deploy smoke test
@@ -156,6 +165,8 @@ The **💵 المصاريف** and **📦 المستودع** items were separate 
 15. **Dual certificate date**: open/print any certificate → "تاريخ المستخلص" shows both calendars, e.g. `2026-11-25 م · 1448/06/15 هـ`; the certificate list columns show both too.
 16. **Cumulative approval**: as owner, open an expense and approve a partial amount (e.g. 25,000) → re-open it, choose "اعتماد مبلغ الآن" and enter 30,000 → the dialog previews "إجمالي المعتمد بعد الحفظ: 55,000"; save → the list shows "معتمد جزئي 55,000 من …". As finance, open it → "المتاح للتحويل" equals approved − paid; a transfer over that is rejected, and an approval beyond the expense total is rejected.
 17. **Embedded tabs**: click **💵 المصاريف** then **📦 المستودع** → each opens **inside** the system (same header + nav tabs, no second top bar), on the project you are viewing; switch the project from the top selector while on the tab → the embedded page reloads on the new project.
+18. **Finance alert**: as owner, approve an expense (partial or full); open the expenses page as a payer → a green banner shows "🔔 لديك N مصروف معتمد بانتظار التحويل"; approving another expense while the page stays open raises a toast within ~25s; the banner button filters the list to the awaiting-transfer expenses.
+19. **Materials vs Productivity**: open **📊 المواد مقابل الإنتاجية** → it lists each subcontractor/self with their productivity (from daily logs) and the material they pulled (from warehouse issues linked to a BOQ item); set a standard rate for an item+material → a recipient whose actual rate exceeds it beyond the tolerance is flagged 🔴/🟠/🟡 with the excess quantity and appears in the agent report; one within tolerance shows ✅.
 
 ---
 

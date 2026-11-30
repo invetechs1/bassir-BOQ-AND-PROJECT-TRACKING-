@@ -221,6 +221,19 @@ module.exports = function initExpenses(ctx) {
       docs: cleanDocs(body.docs)                   // مرفقات قديمة (توافق رجعي)
     };
   }
+  // المصاريف المعتمدة (كلياً أو جزئياً) وبقي منها رصيد لم يُحوَّل بعد — لتنبيه الماليّة فور الاعتماد
+  function awaitingPaymentList(items) {
+    return (items || [])
+      .filter(e => ['approved', 'partially_approved'].includes(e.status) && round2((e.approvedAmount || 0) - (e.paidAmount || 0)) > 0.01)
+      .map(e => ({
+        id: e.id, description: e.description, type: e.type,
+        approvedAmount: e.approvedAmount, paidAmount: round2(e.paidAmount || 0),
+        remaining: round2((e.approvedAmount || 0) - (e.paidAmount || 0)),
+        approvedBy: e.approvedBy, approvedAt: e.approvedAt
+      }))
+      .sort((a, b) => (b.approvedAt || '').localeCompare(a.approvedAt || ''));
+  }
+
   // المصاريف المحمّلة على مقاولي الباطن وغير المخصومة بعد (لكل مقاول) — يستدعيها بنّاء مستخلص الباطن
   function outstandingSubCharges(items) {
     const bySub = {};
@@ -241,6 +254,7 @@ module.exports = function initExpenses(ctx) {
   app.get('/api/projects/:id/expenses', auth, (req, res) => {
     const project = loadProjectOr404(req, res); if (!project) return;
     const store = loadExpenses(project.id);
+    const awaiting = awaitingPaymentList(store.items || []);
     res.json({
       items: store.items || [],
       profitability: profitability(project, store.items || []),
@@ -249,6 +263,8 @@ module.exports = function initExpenses(ctx) {
       boqItems: (project.boqItems || []).map(it => ({ id: it.id, desc: it.desc, unit: it.unit, executedQty: Number(it.executedQty) || 0, unitRate: Number(it.unitRate) || 0 })),
       materialTargets: store.materialTargets || {},
       subCharges: outstandingSubCharges(store.items || []),
+      // ملخّص «بانتظار التحويل» لتنبيه الماليّة داخل التطبيق فور اعتماد المالك (القائمة الكاملة عبر /awaiting-payment)
+      awaitingPayment: { count: awaiting.length, total: round2(awaiting.reduce((s, x) => s + x.remaining, 0)), latest: awaiting[0] || null },
       canManage: canManage(req.user),
       canDelete: req.user.role !== 'finance', // أي دور عدا الماليّة (انظر تعليق DELETE أدناه)
       canApprove: canApprove(req.user),
@@ -256,6 +272,13 @@ module.exports = function initExpenses(ctx) {
       role: req.user.role,
       integrationEnabled: !!companyIntegration(project.companyId).enabled
     });
+  });
+
+  // ---------- GET: قائمة المصاريف المعتمدة وبانتظار التحويل (يستدعيها بانر/استطلاع الماليّة) ----------
+  app.get('/api/projects/:id/expenses/awaiting-payment', auth, (req, res) => {
+    const project = loadProjectOr404(req, res); if (!project) return;
+    const store = loadExpenses(project.id);
+    res.json({ items: awaitingPaymentList(store.items || []) });
   });
 
   // ---------- GET: تقرير توزيع المواد ومراقبة التكلفة (المواد راحت وين + تكلفة الوحدة مقابل المستهدف) ----------
@@ -319,9 +342,9 @@ module.exports = function initExpenses(ctx) {
     const store = loadExpenses(project.id);
     const exp = {
       id: genId(), ...buildExpenseFields(req.body || {}), by: req.user.name, createdAt: now(), updatedAt: now(), erpSyncedAt: null, erpStatus: '',
-      status: 'pending', approvedAmount: 0, approvedBy: null, approvedAt: null, rejectReason: '',
+      status: 'pending', approvedAmount: 0, approvedBy: null, approvedAt: null, rejectReason: '', approvals: [],
       settledMusNo: null, settledAt: null, // تُخصَّص فقط عبر /sub-charges/settle بعد بناء مستخلص الباطن
-      paidAmount: 0, paidAt: null, paymentRef: '', paymentDocs: [] // تُخصَّص فقط عبر /pay بعد الاعتماد
+      paidAmount: 0, paidAt: null, paymentRef: '', paymentDocs: [], payments: [] // تُخصَّص فقط عبر /review بعد الاعتماد
     };
     store.items = store.items || []; store.items.push(exp); store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
@@ -398,20 +421,57 @@ module.exports = function initExpenses(ctx) {
     res.json({ ok: true });
   });
 
-  // ---------- POST: اعتماد مصروف — كاملاً أو جزئياً (مبلغ الاعتماد <= مبلغ المصروف قبل الضريبة) ----------
-  app.post('/api/projects/:id/expenses/:expId/approve', auth, (req, res) => {
+  // ---------- POST: اعتماد و/أو دفع مصروف — تراكمي (incremental): كل استدعاء يضيف مبلغاً للمعتمد/المدفوع
+  // التراكمي، لا يستبدله. يسمح للمالك باعتماد مبلغ كبير على دفعات (اعتمد 25,000 اليوم ثم 30,000 لاحقاً
+  // فيصبح الإجمالي 55,000)، وبالمثل تحويلات الماليّة تتراكم ولا تتجاوز المعتمد. سجلّ تدقيق كامل في
+  // approvals[]/payments[]. القيم المطلَقة المخزَّنة من النسخة السابقة (قبل هذا التحديث) تبقى صالحة
+  // كنقطة بداية تراكمية — لا تُفقَد ولا تُعاد تهيئتها.
+  app.post('/api/projects/:id/expenses/:expId/review', auth, (req, res) => {
     const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canApprove(req.user)) return res.status(403).json({ error: 'اعتماد المصاريف صلاحية العميل أو أدمن النظام' });
     const store = loadExpenses(project.id);
     const exp = (store.items || []).find(x => x.id === req.params.expId);
     if (!exp) return res.status(404).json({ error: 'المصروف غير موجود' });
-    const amount = round2(Number((req.body || {}).amount));
-    if (!(amount > 0) || amount > exp.amount + 0.01) return res.status(400).json({ error: 'مبلغ الاعتماد يجب أن يكون أكبر من صفر ولا يتجاوز مبلغ المصروف' });
-    // لا يصح إنزال الاعتماد تحت ما دُفع بالفعل
-    if (amount < (exp.paidAmount || 0) - 0.01) return res.status(400).json({ error: 'تم دفع ' + exp.paidAmount + ' بالفعل — لا يمكن اعتماد مبلغ أقل من المدفوع' });
-    exp.approvedAmount = Math.min(amount, exp.amount);
-    exp.status = exp.approvedAmount >= exp.amount - 0.01 ? 'approved' : 'partially_approved';
-    exp.approvedBy = req.user.name; exp.approvedAt = now(); exp.rejectReason = '';
+    const b = req.body || {};
+    const wantsApproval = b.approveNow !== undefined && b.approveNow !== null && b.approveNow !== '';
+    const wantsPayment = b.paidNow !== undefined && b.paidNow !== null && b.paidNow !== '';
+    if (!wantsApproval && !wantsPayment) return res.status(400).json({ error: 'لا يوجد تغيير' });
+
+    if (wantsApproval) {
+      if (!canApprove(req.user)) return res.status(403).json({ error: 'اعتماد المصاريف صلاحية العميل أو أدمن النظام' });
+      const inc = round2(Number(b.approveNow));
+      if (!(inc > 0)) return res.status(400).json({ error: 'مبلغ الاعتماد الآن يجب أن يكون أكبر من صفر' });
+      const newTotal = round2((exp.approvedAmount || 0) + inc);
+      if (newTotal > exp.amount + 0.01) {
+        return res.status(400).json({ error: 'إجمالي المعتمد بعد هذه الدفعة (' + newTotal + ') يتجاوز مبلغ المصروف (' + exp.amount + ') — الحد المتاح للاعتماد الآن ' + round2(Math.max(0, exp.amount - (exp.approvedAmount || 0))) });
+      }
+      exp.approvals = exp.approvals || [];
+      exp.approvals.push({ amount: inc, by: req.user.name, at: now() });
+      exp.approvedAmount = newTotal;
+      exp.status = exp.approvedAmount >= exp.amount - 0.01 ? 'approved' : 'partially_approved';
+      exp.approvedBy = req.user.name; exp.approvedAt = now(); exp.rejectReason = '';
+    }
+
+    if (wantsPayment) {
+      if (!canPay(req.user)) return res.status(403).json({ error: 'تسجيل الدفع صلاحية العميل أو الماليّة أو أدمن النظام' });
+      if (exp.status === 'pending' || exp.status === 'rejected') return res.status(400).json({ error: 'لا يمكن تسجيل الدفع قبل اعتماد المصروف' });
+      const inc = round2(Number(b.paidNow));
+      if (!(inc > 0)) return res.status(400).json({ error: 'مبلغ التحويل الآن يجب أن يكون أكبر من صفر' });
+      const newPaid = round2((exp.paidAmount || 0) + inc);
+      if (newPaid > (exp.approvedAmount || 0) + 0.01) {
+        return res.status(400).json({ error: 'إجمالي المحوَّل بعد هذه الدفعة (' + newPaid + ') يتجاوز المعتمد (' + exp.approvedAmount + ') — المتاح للتحويل الآن ' + round2(Math.max(0, (exp.approvedAmount || 0) - (exp.paidAmount || 0))) });
+      }
+      const docs = cleanDocs(b.paymentDocs);
+      if (!docs.length) return res.status(400).json({ error: 'إرفاق كشف التحويل البنكي / سند الدفع إلزامي لتسجيل الدفع' });
+      const paidAt = String(b.paidAt || '').slice(0, 10) || now().slice(0, 10);
+      const ref = String(b.paymentRef || '').trim();
+      exp.payments = exp.payments || [];
+      exp.payments.push({ amount: inc, at: paidAt, ref, docs, by: req.user.name });
+      exp.paidAmount = newPaid;
+      // مرآة لآخر دفعة — توافقاً مع أي استهلاك قديم لهذه الحقول المفردة؛ السجل الكامل في payments[]
+      exp.paidAt = paidAt; exp.paymentRef = ref; exp.paymentDocs = docs;
+    }
+
+    exp.updatedAt = now();
     store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
     res.json({ ok: true, item: exp });
@@ -428,31 +488,6 @@ module.exports = function initExpenses(ctx) {
     exp.status = 'rejected'; exp.approvedAmount = 0;
     exp.rejectReason = String((req.body || {}).reason || '').trim();
     exp.approvedBy = req.user.name; exp.approvedAt = now();
-    store.version = (store.version || 0) + 1;
-    saveExpenses(project.id, store);
-    res.json({ ok: true, item: exp });
-  });
-
-  // ---------- POST: تسجيل دفع مصروف معتمد (كلياً أو جزئياً) + رفع كشف التحويل البنكي كإثبات ----------
-  // لا يجوز الدفع قبل الاعتماد، ولا يتجاوز المدفوع المبلغ المعتمد — خطوة منفصلة تماماً عن الاعتماد نفسه.
-  app.post('/api/projects/:id/expenses/:expId/pay', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canPay(req.user)) return res.status(403).json({ error: 'تسجيل الدفع صلاحية العميل أو الماليّة أو أدمن النظام' });
-    const store = loadExpenses(project.id);
-    const exp = (store.items || []).find(x => x.id === req.params.expId);
-    if (!exp) return res.status(404).json({ error: 'المصروف غير موجود' });
-    if (exp.status === 'pending' || exp.status === 'rejected') return res.status(400).json({ error: 'لا يمكن تسجيل الدفع قبل اعتماد المصروف' });
-    const body = req.body || {};
-    const paidAmount = round2(Number(body.paidAmount));
-    const cap = exp.status === 'approved' ? exp.amount : exp.approvedAmount;
-    if (!(paidAmount > 0) || paidAmount > cap + 0.01) return res.status(400).json({ error: 'مبلغ الدفع يجب أن يكون أكبر من صفر ولا يتجاوز المبلغ المعتمد (' + cap + ')' });
-    const docs = cleanDocs(body.paymentDocs);
-    if (!docs.length) return res.status(400).json({ error: 'إرفاق كشف التحويل البنكي إلزامي لتسجيل الدفع' });
-    exp.paidAmount = paidAmount;
-    exp.paidAt = String(body.paidAt || '').slice(0, 10) || now().slice(0, 10);
-    exp.paymentRef = String(body.paymentRef || '').trim();
-    exp.paymentDocs = docs;
-    exp.updatedAt = now();
     store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
     res.json({ ok: true, item: exp });

@@ -88,6 +88,8 @@ module.exports = function initWarehouse(ctx) {
       byRecipient: byRecipient(db, p),
       subs: (p.subcontractors || []).map(s => ({ id: s.id, name: s.name })),
       boqItems: (p.boqItems || []).map(it => ({ id: it.id, desc: it.desc, unit: it.unit })),
+      villas: (p.villas || []).map(v => ({ no: v.no, sheet: v.sheet })),
+      unitLabel: (p.info && p.info.unitLabel) || 'وحدة',
       canManage: canManage(req.user, p)
     });
   });
@@ -127,7 +129,9 @@ module.exports = function initWarehouse(ctx) {
     if (bearer === 'sub' && !((p.subcontractors || []).some(s => s.id === subId))) return res.status(400).json({ error: 'اختر مقاول باطن صحيحاً' });
     const st = stockOf(db).find(s => s.materialId === mat.id); const bal = st ? st.balance : 0;
     if (qty > bal + 0.001) return res.status(400).json({ error: 'الكمية المطلوبة (' + qty + ') أكبر من الرصيد المتاح (' + bal + ' ' + (mat.unit || '') + ') — ورّد المادة أولاً' });
-    const iss = { id: genId('is'), materialId: mat.id, qty, bearer, subId, boqItemId: b.boqItemId || null, date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
+    // الوحدة/الفيلا المستفيدة (اختياري) — نفس اتفاقية villaNo المستخدمة في يوميات الإنتاجية (workLogs)
+    const villaNo = b.villaNo != null && String(b.villaNo).trim() ? String(b.villaNo).trim() : null;
+    const iss = { id: genId('is'), materialId: mat.id, qty, bearer, subId, boqItemId: b.boqItemId || null, villaNo, date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
     db.issues.push(iss); saveWh(p.id, db);
     res.json({ ok: true, issue: iss, stock: stockOf(db) });
   });

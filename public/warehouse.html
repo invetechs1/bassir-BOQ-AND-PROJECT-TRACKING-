@@ -114,6 +114,7 @@
           </div>
           <div class="field" id="is-sub-f" style="display:none"><label>أي مقاول باطن؟</label><select id="is-sub"></select></div>
           <div class="field"><label>البند (اختياري)</label><select id="is-boq"></select></div>
+          <div class="field"><label id="is-villa-label">الوحدة (اختياري)</label><select id="is-villa"></select></div>
           <div class="field"><label>التاريخ <span class="hint">(ميلادي)</span></label><input type="date" id="is-date" lang="en-GB"></div>
           <div class="field full"><label>ملاحظات (اختياري)</label><input id="is-note" placeholder="أمر صرف / مستلم"></div>
         </div>
@@ -122,7 +123,7 @@
       <div class="panel">
         <div class="spread" style="margin-bottom:8px"><strong>سجل الصرف</strong><span class="hint" id="is-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>التاريخ</th><th>المادة</th><th>الكمية</th><th>صُرفت إلى</th><th>البند</th><th>بواسطة</th><th></th></tr></thead>
+          <thead><tr><th>التاريخ</th><th>المادة</th><th>الكمية</th><th>صُرفت إلى</th><th>البند</th><th id="is-villa-th">الوحدة</th><th>بواسطة</th><th></th></tr></thead>
           <tbody id="is-body"></tbody>
         </table></div>
       </div>
@@ -161,6 +162,15 @@
 
 <script>
 var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VIEW='stock';
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){
+    document.getElementById('proj-sel').value=id; loadProject();
+  }
+});
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2600)}
@@ -208,6 +218,10 @@ function fillMaterialSelects(){
   if(rc) rc.innerHTML=opts; if(is) is.innerHTML=opts;
   var sub=document.getElementById('is-sub'); if(sub) sub.innerHTML=(DATA.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||'<option value="">لا مقاولون</option>';
   var boq=document.getElementById('is-boq'); if(boq) boq.innerHTML='<option value="">— بدون بند —</option>'+(DATA.boqItems||[]).map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.id)+' — '+esc((it.desc||'').slice(0,40))+'</option>'}).join('');
+  var ul=DATA.unitLabel||'وحدة';
+  var vlab=document.getElementById('is-villa-label'); if(vlab) vlab.textContent='ال'+ul+' (اختياري)';
+  var vth=document.getElementById('is-villa-th'); if(vth) vth.textContent=ul;
+  var villa=document.getElementById('is-villa'); if(villa) villa.innerHTML='<option value="">— بدون '+ul+' محددة —</option>'+(DATA.villas||[]).map(function(v){return '<option value="'+esc(v.no)+'">'+esc(v.no)+(v.sheet?(' ('+esc(v.sheet)+')'):'')+'</option>'}).join('');
 }
 function renderAll(){
   var cm=DATA.canManage;
@@ -262,8 +276,8 @@ function renderAll(){
   document.getElementById('is-count').textContent=(DATA.issues||[]).length+' حركة';
   document.getElementById('is-body').innerHTML=(DATA.issues||[]).length?(DATA.issues||[]).map(function(x){
     var chip=x.bearer==='sub'?('<span class="chip c-sub">🧱 '+esc(x.recipient)+'</span>'):('<span class="chip c-own">🏢 ذاتي</span>');
-    return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.materialName)+'</td><td class="amount" style="color:var(--red);font-weight:700">−'+num(x.qty)+'</td><td>'+chip+'</td><td class="hint">'+esc(x.boqItemId||'—')+'</td><td class="hint">'+esc(x.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'issues\',\''+x.id+'\')">🗑</button>':'')+'</td></tr>';
-  }).join(''):'<tr><td colspan="7" class="muted center">لا حركات صرف</td></tr>';
+    return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.materialName)+'</td><td class="amount" style="color:var(--red);font-weight:700">−'+num(x.qty)+'</td><td>'+chip+'</td><td class="hint">'+esc(x.boqItemId||'—')+'</td><td>'+(x.villaNo?('<span class="chip c-own">🏠 '+esc(x.villaNo)+'</span>'):'<span class="hint">—</span>')+'</td><td class="hint">'+esc(x.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'issues\',\''+x.id+'\')">🗑</button>':'')+'</td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted center">لا حركات صرف</td></tr>';
   // حسب الجهة
   document.getElementById('recipient-box').innerHTML=(DATA.byRecipient||[]).length?(DATA.byRecipient||[]).map(function(s){
     var rows=s.materials.map(function(m){return '<div class="spread" style="font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)"><span>'+esc(m.name)+'</span><strong>'+num(m.qty)+' '+esc(m.unit||'')+'</strong></div>'}).join('');
@@ -303,9 +317,9 @@ function addIssue(){
   if(!mat){ toast('اختر المادة'); return; } if(qty<=0){ toast('أدخل كمية'); return; }
   var bearer=document.getElementById('is-bearer').value, subId=Number(document.getElementById('is-sub').value)||null;
   if(bearer==='sub' && !subId){ toast('اختر مقاول الباطن'); return; }
-  api('POST','/api/projects/'+PID+'/warehouse/issues',{materialId:mat,qty:qty,bearer:bearer,subId:subId,boqItemId:document.getElementById('is-boq').value||null,date:document.getElementById('is-date').value,note:document.getElementById('is-note').value}).then(function(r){
+  api('POST','/api/projects/'+PID+'/warehouse/issues',{materialId:mat,qty:qty,bearer:bearer,subId:subId,boqItemId:document.getElementById('is-boq').value||null,villaNo:document.getElementById('is-villa').value||null,date:document.getElementById('is-date').value,note:document.getElementById('is-note').value}).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر الصرف'); return; }
-    document.getElementById('is-qty').value=''; document.getElementById('is-note').value=''; toast('✅ تم الصرف'); loadProject();
+    document.getElementById('is-qty').value=''; document.getElementById('is-note').value=''; document.getElementById('is-villa').value=''; toast('✅ تم الصرف'); loadProject();
   });
 }
 function delItem(kind,id){ if(!confirm('حذف هذه الحركة؟')) return; api('DELETE','/api/projects/'+PID+'/warehouse/'+kind+'/'+id).then(function(r){ if(r.ok){toast('حُذف');loadProject();}else toast(r.d.error||'تعذّر'); }); }

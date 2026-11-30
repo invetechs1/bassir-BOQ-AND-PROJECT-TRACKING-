@@ -359,8 +359,9 @@
   <div class="nav-tab" data-tab="pricedb" onclick="switchTab('pricedb')"><span data-i18n="💲 قاعدة الأسعار">💲 قاعدة الأسعار</span> <span class="tab-count" id="tc-pricedb">0</span></div>
   <div class="nav-tab" data-tab="subs" onclick="switchTab('subs')"><span data-i18n="🧱 مقاولو الباطن">🧱 مقاولو الباطن</span> <span class="tab-count" id="tc-subs">0</span><span class="tab-count" id="tc-subs-alert" style="display:none;background:var(--red);color:#fff">0</span></div>
   <div class="nav-tab" data-tab="archive" onclick="switchTab('archive')"><span data-i18n="📁 الأرشيف والمستندات">📁 الأرشيف والمستندات</span> <span class="tab-count" id="tc-archive">0</span></div>
-  <div class="nav-tab" onclick="openExpensesModule()" title="مصاريف وربحية المشروع"><span data-i18n="💰 المصاريف والربحية">💰 المصاريف والربحية</span></div>
-  <div class="nav-tab" onclick="openWarehouseModule()" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
+  <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')" title="مصاريف وربحية المشروع"><span data-i18n="💰 المصاريف والربحية">💰 المصاريف والربحية</span></div>
+  <div class="nav-tab" data-tab="warehouse" onclick="switchTab('warehouse')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
+  <div class="nav-tab" onclick="openMatprodModule()" title="المواد مقابل الإنتاجية"><span data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</span></div>
 </div>
 
 <div class="main">
@@ -606,7 +607,7 @@
               <option value="week" data-i18n="أسبوعي">أسبوعي</option>
               <option value="month" data-i18n="شهري">شهري</option>
             </select>
-            <input type="date" id="wl-filter-week" style="display:none" onchange="renderProd()" data-tip="اختر أي يوم ضمن الأسبوع المطلوب" data-i18n-tip="اختر أي يوم ضمن الأسبوع المطلوب">
+            <input type="date" id="wl-filter-week" lang="en-GB" style="display:none" onchange="renderProd()" data-tip="اختر أي يوم ضمن الأسبوع المطلوب" data-i18n-tip="اختر أي يوم ضمن الأسبوع المطلوب">
             <input type="month" id="wl-filter-month" style="display:none" onchange="renderProd()">
             <button class="mini-btn" onclick="printProdReport()">🖨 <span data-i18n="طباعة">طباعة</span></button>
             <button class="mini-btn" onclick="exportLogsCSV()">⬇ Excel</button>
@@ -740,6 +741,16 @@
         </table>
       </div>
     </div>
+  </div>
+
+  <!-- ===================== المصاريف والربحية (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-expenses">
+    <iframe id="expenses-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== المستودع (مضمّن داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-warehouse">
+    <iframe id="warehouse-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
 </div><!-- /main -->
@@ -1281,10 +1292,10 @@
             </select>
           </div>
           <div class="f-field"><label data-i18n="تاريخ المستخلص">تاريخ المستخلص</label><input type="date" lang="en-GB" id="sd-date"></div>
-          <div class="f-field"><label data-i18n="الفترة من">الفترة من</label><input type="date" id="sd-period-from"></div>
-          <div class="f-field"><label data-i18n="الفترة إلى">الفترة إلى</label><input type="date" id="sd-period-to"></div>
+          <div class="f-field"><label data-i18n="الفترة من">الفترة من</label><input type="date" lang="en-GB" id="sd-period-from"></div>
+          <div class="f-field"><label data-i18n="الفترة إلى">الفترة إلى</label><input type="date" lang="en-GB" id="sd-period-to"></div>
           <div class="f-field"><label data-i18n="رقم الفاتورة الضريبية (اختياري)">رقم الفاتورة الضريبية (اختياري)</label><input type="text" id="sd-invoice-no" placeholder="INV-..."></div>
-          <div class="f-field"><label data-i18n="تاريخ الفاتورة الضريبية">تاريخ الفاتورة الضريبية</label><input type="date" id="sd-invoice-date"></div>
+          <div class="f-field"><label data-i18n="تاريخ الفاتورة الضريبية">تاريخ الفاتورة الضريبية</label><input type="date" lang="en-GB" id="sd-invoice-date"></div>
         </div>
         <div class="divider"></div>
         <div class="card-title" style="font-size:13px" data-i18n="الإضافات">الإضافات</div>
@@ -1780,6 +1791,19 @@ const fmtQ = n => Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1})
 // سعر الوحدة تحديداً: يُعرض بدقة كسور — تقريب fmtN لأقرب رقم صحيح يُخفي هللات قد تُربك عند تقسيم السعر لاحقاً
 const fmtRate = n => Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money = n => fmtN(n) + (LANG === 'en' ? ' SAR' : ' ر.س');
+// تاريخ مزدوج (ميلادي · هجري) لعرض تواريخ المستخلصات المطبوعة وجداولها — القيمة المخزَّنة تبقى
+// ميلادية ISO دوماً (حقول الإدخال ميلادية أصلاً)؛ هذا عرض إضافي فقط عبر Intl (تقويم أم القرى).
+function dualDate(iso){
+  if (!iso) return '—';
+  const greg = String(iso).slice(0,10);
+  try {
+    const d = new Date(greg + 'T12:00:00'); // الظهر يتفادى انزياح اليوم الهجري حول منتصف الليل بفارق المنطقة الزمنية
+    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value || '';
+    const hijri = get('year') + '/' + get('month') + '/' + get('day');
+    return greg + ' م · ' + hijri + ' هـ';
+  } catch (e) { return greg; }
+}
 const todayStr = () => new Date().toISOString().slice(0,10);
 const daysAgo = k => { const d = new Date(); d.setDate(d.getDate()-k); return d.toISOString().slice(0,10); };
 const ageDays = d => { if (!d) return null; const n = Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000); return isNaN(n) ? null : Math.max(0, n); };
@@ -1960,6 +1984,11 @@ function switchProject(id){
   if (changed) mbSel = {};
   closeVillaDetail();
   renderAll();
+  if (changed) {
+    const activeTab = document.querySelector('.nav-tab.active');
+    const activeId = activeTab && activeTab.dataset.tab;
+    if (activeId === 'expenses' || activeId === 'warehouse') refreshEmbeddedIframe(activeId);
+  }
 }
 
 // ---- الدخول والخروج ----
@@ -2951,15 +2980,20 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
+  if (id === 'expenses' || id === 'warehouse') refreshEmbeddedIframe(id);
 }
 
-function openExpensesModule(){
+function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
-  window.open('/expenses?project=' + state.currentProjectId, '_blank');
+  const ifr = $(id + '-iframe');
+  if (!ifr) return;
+  const path = id === 'expenses' ? '/expenses' : '/warehouse';
+  ifr.src = path + '?embed=1&project=' + state.currentProjectId;
 }
-function openWarehouseModule(){
+
+function openMatprodModule(){
   if (!state || !state.currentProjectId) return;
-  window.open('/warehouse?project=' + state.currentProjectId, '_blank');
+  window.open('/matprod?project=' + state.currentProjectId, '_blank');
 }
 
 // ============================================================
@@ -4506,7 +4540,7 @@ function renderHistory(){
     const canDelete = canReviewMus() || ['submitted','rejected'].includes(m.status);
     return '<tr>' +
       '<td><span class="item-no">' + esc(m.no) + '</span>' + (nAtt ? '<br><span class="pill blue" style="font-size:9px" data-tip="' + T('مرفقات:') + ' ' + (m.attachments||[]).map(a=>esc(a.name||T('ملف'))).join(' · ') + '">📎 ' + nAtt + '</span>' : '') + '</td>' +
-      '<td style="font-family:var(--mono);font-size:12px">' + esc(m.date) + '</td>' +
+      '<td style="font-family:var(--mono);font-size:11px">' + dualDate(m.date) + '</td>' +
       '<td>' + m.lines.length + '</td>' +
       '<td class="amount">' + fmtN(m.gross) + '</td>' +
       '<td class="amount" style="color:var(--teal)">' + fmtN(cumMap[m.id]) + '</td>' +
@@ -4692,7 +4726,7 @@ function showDoc(m){
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;font-size:12px">' +
       '<div><span style="color:var(--text2)">' + T('المقاول الرئيسي:') + '</span> <strong>' + esc(p.client) + '</strong></div>' +
       '<div><span style="color:var(--text2)">' + T('الاستشاري:') + '</span> <strong>' + esc(p.consultant) + '</strong></div>' +
-      '<div><span style="color:var(--text2)">' + T('تاريخ المستخلص:') + '</span> <strong>' + esc(m.date) + '</strong></div>' +
+      '<div><span style="color:var(--text2)">' + T('تاريخ المستخلص:') + '</span> <strong>' + dualDate(m.date) + '</strong></div>' +
       '<div><span style="color:var(--text2)">' + T('عدد البنود:') + '</span> <strong>' + m.lines.length + '</strong></div>' +
       (m.by ? '<div><span style="color:var(--text2)">' + T('معد المستخلص:') + '</span> <strong>' + esc(m.by) + '</strong></div>' : '') +
       (m.status ? '<div><span style="color:var(--text2)">' + T('الحالة:') + '</span> <strong>' + (MUS_STATUS[m.status] ? musLbl(MUS_STATUS[m.status]) : m.status) + '</strong></div>' : '') +
@@ -6343,7 +6377,7 @@ function renderSubMusTable(){
     return '<tr>' +
       '<td><span class="item-no">' + esc(m.no) + '</span>' + (nAtt?'<br><span class="pill blue" style="font-size:9px">📎 ' + nAtt + '</span>':'') + '</td>' +
       '<td>' + esc(sub?sub.name:'—') + '</td>' +
-      '<td style="font-family:var(--mono);font-size:12px">' + esc(m.date) + '</td>' +
+      '<td style="font-family:var(--mono);font-size:11px">' + dualDate(m.date) + '</td>' +
       '<td>' + (m.lines||[]).length + '</td>' +
       '<td class="amount">' + fmtN(m.gross) + '</td>' +
       '<td class="amount muted">' + fmtN(round2((m.retention||0)+(m.dedTotal||0))) + '</td>' +
@@ -6985,7 +7019,7 @@ function subMusDocHtml(m){
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;font-size:12px">' +
       '<div><span style="color:var(--text2)">' + T('المقاول:') + '</span> <strong>' + esc(sub?sub.name:'—') + '</strong></div>' +
       '<div><span style="color:var(--text2)">' + T('نوع الشهادة') + ':</span> <strong>' + T(SUBMUS_TYPE_LABEL[m.type]||'Interim') + '</strong></div>' +
-      '<div><span style="color:var(--text2)">' + T('تاريخ المستخلص:') + '</span> <strong>' + esc(m.date) + '</strong></div>' +
+      '<div><span style="color:var(--text2)">' + T('تاريخ المستخلص:') + '</span> <strong>' + dualDate(m.date) + '</strong></div>' +
       (m.periodFrom || m.periodTo ? '<div><span style="color:var(--text2)">' + T('الفترة:') + '</span> <strong>' + esc(m.periodFrom||'—') + ' → ' + esc(m.periodTo||'—') + '</strong></div>' : '') +
       (m.taxInvoiceNo ? '<div><span style="color:var(--text2)">' + T('رقم الفاتورة الضريبية:') + '</span> <strong>' + esc(m.taxInvoiceNo) + (m.taxInvoiceDate?' · '+esc(m.taxInvoiceDate):'') + '</strong></div>' : '') +
       '<div><span style="color:var(--text2)">' + T('العملة:') + '</span> <strong>SAR</strong></div>' +

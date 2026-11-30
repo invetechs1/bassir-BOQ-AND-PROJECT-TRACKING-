@@ -36,7 +36,9 @@ function toggleLang(){
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
-function fmtDate(iso){ if(!iso) return '—'; try{return new Date(iso).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'short',day:'numeric'})}catch(e){return String(iso).slice(0,10)} }
+// ar-SA وحدها تستخدم التقويم الهجري افتراضياً في Chrome/V8 — u-nu-latn يضبط الأرقام فقط، لا التقويم.
+// u-ca-gregory إلزامي هنا لعرض التاريخ الميلادي (القيمة المخزَّنة ISO ميلادية أصلاً).
+function fmtDate(iso){ if(!iso) return '—'; try{return new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'short',day:'numeric'})}catch(e){return String(iso).slice(0,10)} }
 function toast(m){
   var t=document.getElementById('toast'); if(!t) return;
   t.querySelector('span').textContent=m; t.setAttribute('aria-live','polite');

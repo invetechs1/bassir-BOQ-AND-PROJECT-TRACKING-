@@ -1,0 +1,211 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المواد مقابل الإنتاجية — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .c-own{background:#1a2740;color:#9dc0ff;border:1px solid #27508c}
+  .c-sub{background:#0c3324;color:#7ff0bb;border:1px solid #1c6b47}
+  .sev-red{background:#3a1414;color:#ff9d9d;border:1px solid #7a2626}
+  .sev-orange{background:#3a2a07;color:#ffd27a;border:1px solid #7a5712}
+  .sev-yellow{background:#3a3407;color:#f0e07a;border:1px solid #7a7212}
+  .sev-ok{background:#0c3324;color:#7ff0bb;border:1px solid #1c6b47}
+  .sev-none{background:#1a2740;color:var(--text3);border:1px solid var(--line)}
+  .vchip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--surface)}
+  .vchip.active{border-color:var(--brand,#00C6A7);background:#0e2e3340}
+  .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}
+  tr.row-red{background:#2a1414}
+  tr.row-orange{background:#2a2007}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span>📊 المواد مقابل الإنتاجية</span></div>
+  <div class="row"><a class="btn btn-ghost btn-sm" href="/">→ النظام</a><a class="btn btn-ghost btn-sm" href="/warehouse">📦 المستودع</a><a class="btn btn-ghost btn-sm" href="/expenses">💵 المصاريف</a><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2>تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label>اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label>كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+    </div>
+
+    <div id="verdict" class="verdict-box">
+      <div><div id="verdict-title" style="font-size:20px;font-weight:800">—</div><div id="verdict-sub" class="hint" style="font-size:13px"></div></div>
+      <div id="verdict-amt" style="font-size:28px;font-weight:800">—</div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px" id="villa-panel">
+      <div class="spread" style="margin-bottom:8px"><strong id="villa-panel-title">🏠 حسب الوحدة</strong>
+        <div class="field" style="margin-bottom:0;min-width:160px"><select id="villa-sel" onchange="villaSelChanged()"><option value="">كل الوحدات</option></select></div>
+      </div>
+      <div id="villa-chips"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="spread" style="margin-bottom:8px">
+        <strong>⚙ المعدّل القياسي والتفاوت</strong>
+        <div class="row" style="align-items:center;gap:8px">
+          <span class="hint">هامش التفاوت المسموح %</span>
+          <input type="number" id="tol-input" min="0" max="100" step="1" style="width:80px" onchange="saveTolerance()">
+        </div>
+      </div>
+      <p class="hint" style="margin:0">عيّن معدّلاً قياسياً (وحدة مادة / وحدة إنتاجية) لكل بند+مادة في الجدول أدناه ليُحتسب التجاوز.</p>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong id="rows-title">📋 التفصيل حسب البند والجهة</strong><span class="hint" id="rows-count"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>البند</th><th>الجهة</th><th id="th-villa">الوحدة</th><th>الإنتاجية</th><th>المادة</th><th>الكمية المسحوبة</th><th>المعدّل الفعلي</th><th>المعدّل القياسي</th><th>الفرق</th><th>الحالة</th></tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+      <p class="hint" style="margin-top:8px" id="unassigned-note"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VILLA_FILTER='';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2600)}
+function show(el,on){document.getElementById(el).classList[on?'remove':'add']('hide')}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||('مشروع '+p.id))+'</option>'}).join('')||'<option value="">لا مشاريع</option>';
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||'فشل الدخول'; e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
+
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  VILLA_FILTER='';
+  fetchReport();
+}
+function fetchReport(){
+  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  api('GET','/api/projects/'+PID+'/material-vs-productivity'+q).then(function(r){
+    if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; }
+    DATA=r.d; renderAll();
+  });
+}
+function villaSelChanged(){ VILLA_FILTER=document.getElementById('villa-sel').value||''; fetchReport(); }
+function pickVilla(no){ VILLA_FILTER=(VILLA_FILTER===no)?'':no; document.getElementById('villa-sel').value=VILLA_FILTER; fetchReport(); }
+
+function sevLabel(s){ return {red:'🔴 تجاوز شديد',orange:'🟠 تجاوز',yellow:'🟡 فوق الهامش',ok:'✅ ضمن الهامش',none:'— لا يوجد معيار/إنتاجية'}[s]||'—'; }
+function sevClass(s){ return 'sev-'+(s||'none'); }
+
+function renderAll(){
+  var rep=DATA.report;
+  document.getElementById('tol-input').value=DATA.tolerancePct;
+
+  // بانر الحكم
+  var v=document.getElementById('verdict');
+  var map={clean:['✅ لا توجد مؤشرات هدر','#0c331f','#1c6b47','#7ff0bb'],warning:['🟡 مؤشرات تجاوز طفيفة','#2e2a07','#7a7212','#f0e07a'],severe:['🔴 مؤشرات هدر واضحة','#331414','#7a2626','#ff9d9d']};
+  var m=map[rep.verdict]||map.clean;
+  v.style.background=m[1]; v.style.borderColor=m[2];
+  document.getElementById('verdict-title').textContent=m[0]+(rep.villaFilter?(' — الوحدة '+rep.villaFilter):'');
+  document.getElementById('verdict-title').style.color=m[3];
+  document.getElementById('verdict-sub').textContent=rep.flaggedCount+' من '+rep.totalRows+' حالة متجاوزة أو قريبة من الحد';
+  document.getElementById('verdict-amt').textContent=rep.flaggedCount;
+  document.getElementById('verdict-amt').style.color=m[3];
+
+  // شريط الوحدات
+  var ul=DATA.unitLabel||'وحدة';
+  document.getElementById('villa-panel-title').textContent='🏠 حسب ال'+ul;
+  document.getElementById('th-villa').textContent=ul;
+  var vsel=document.getElementById('villa-sel');
+  var curVal=VILLA_FILTER;
+  var allNos=(rep.villaStats||[]).map(function(x){return x.no});
+  // اجمع كل أرقام الوحدات الظاهرة في الصفوف أيضاً (حتى التي بلا تجاوز) لعرضها في القائمة المنسدلة
+  (rep.rows||[]).forEach(function(r){ if(r.villaNo && allNos.indexOf(r.villaNo)===-1) allNos.push(r.villaNo); });
+  vsel.innerHTML='<option value="">كل ال'+ul+'ات</option>'+allNos.map(function(no){return '<option value="'+esc(no)+'">'+esc(no)+'</option>'}).join('');
+  vsel.value=curVal;
+  if(rep.villaStats && rep.villaStats.length){
+    document.getElementById('villa-chips').innerHTML=rep.villaStats.map(function(x){
+      return '<span class="vchip'+(VILLA_FILTER===x.no?' active':'')+'" onclick="pickVilla(\''+esc(x.no)+'\')">🏠 '+esc(x.no)+' · '+x.overCount+'⚠</span>';
+    }).join(' ');
+  } else if(!rep.villaFilter) {
+    document.getElementById('villa-chips').innerHTML='<span class="hint">لا توجد حالات متجاوزة بعد — لا شيء لعرضه حسب الوحدة</span>';
+  } else {
+    document.getElementById('villa-chips').innerHTML='';
+  }
+
+  // الجدول
+  document.getElementById('rows-count').textContent=rep.totalRows+' صف';
+  document.getElementById('rows-body').innerHTML=(rep.rows||[]).length?(rep.rows||[]).map(function(r){
+    var recipChip=r.recipientKey==='own'?('<span class="chip c-own">🏢 '+esc(r.recipientName)+'</span>'):('<span class="chip c-sub">🧱 '+esc(r.recipientName)+'</span>');
+    var stdCell=DATA.canManage
+      ? '<input type="number" min="0" step="0.001" value="'+(r.standardRate!=null?r.standardRate:'')+'" style="width:92px" placeholder="—" onchange="setStdRate(\''+esc(r.itemId)+'\',\''+esc(r.materialId)+'\',this.value)">'
+      : (r.standardRate!=null?num(r.standardRate):'—');
+    var diffCell = r.diffPct!=null ? ((r.diffPct>=0?'+':'')+r.diffPct+'%'+(r.excess!=null && r.excess>0?(' ('+num(r.excess)+' '+esc(r.materialUnit||'')+')'):'')) : '—';
+    var rowCls = r.severity==='red'?' class="row-red"':(r.severity==='orange'?' class="row-orange"':'');
+    return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
+      '<td>'+recipChip+'</td>'+
+      '<td>'+(r.villaNo?('🏠 '+esc(r.villaNo)):'<span class="hint">—</span>')+'</td>'+
+      '<td class="amount">'+(r.hasProductivity?(num(r.productivityQty)+' '+esc(r.itemUnit||'')):'<span class="hint">لا إنتاجية</span>')+'</td>'+
+      '<td>'+esc(r.materialName)+'</td>'+
+      '<td class="amount">'+num(r.materialQty)+' '+esc(r.materialUnit||'')+'</td>'+
+      '<td class="amount">'+(r.actualRate!=null?num(r.actualRate):'—')+'</td>'+
+      '<td class="amount">'+stdCell+'</td>'+
+      '<td class="amount">'+diffCell+'</td>'+
+      '<td><span class="chip '+sevClass(r.severity)+'">'+sevLabel(r.severity)+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="10" class="muted center">لا بيانات بعد — تحتاج إنتاجية مطبَّقة ومواد مصروفة مربوطة ببند</td></tr>';
+
+  document.getElementById('unassigned-note').textContent = rep.unassignedIssuesQty>0
+    ? ('⚠ يوجد '+num(rep.unassignedIssuesQty)+' كمية مواد صُرفت دون ربط ببند جدول الكميات — اربطها من صفحة المستودع ليدخل تحليلها.')
+    : '';
+}
+
+function setStdRate(itemId, materialId, val){
+  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  api('POST','/api/projects/'+PID+'/matprod/std-rate'+q,{itemId:itemId,materialId:materialId,rate:(val===''?null:Number(val))}).then(function(r){
+    if(!r.ok){ toast(r.d.error||'تعذّر الحفظ'); return; }
+    DATA.report=r.d.report; DATA.standards=r.d.standards; renderAll(); toast('✅ تم حفظ المعدّل القياسي');
+  });
+}
+function saveTolerance(){
+  var pct=Number(document.getElementById('tol-input').value);
+  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  api('POST','/api/projects/'+PID+'/matprod/tolerance'+q,{tolerancePct:pct}).then(function(r){
+    if(!r.ok){ toast(r.d.error||'تعذّر الحفظ'); return; }
+    DATA.tolerancePct=r.d.tolerancePct; DATA.report=r.d.report; renderAll(); toast('✅ تم حفظ هامش التفاوت');
+  });
+}
+boot();
+</script>
+</body>
+</html>

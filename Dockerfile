@@ -8,6 +8,8 @@ RUN npm ci --omit=dev
 COPY server.js ./
 COPY saas ./saas
 COPY expenses ./expenses
+COPY warehouse ./warehouse
+COPY matprod ./matprod
 COPY public ./public
 COPY seed-pricedb.json ./
 COPY seed-files ./seed-files

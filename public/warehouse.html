@@ -22,45 +22,50 @@
 </head>
 <body>
 <div class="topbar"><div class="wrap">
-  <div class="logo"><span class="mark">ب</span><span>📦 المستودع</span></div>
-  <div class="row"><a class="btn btn-ghost btn-sm" href="/">→ النظام</a><a class="btn btn-ghost btn-sm" href="/expenses">💵 المصاريف</a><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></div>
+  <div class="logo"><span class="mark">ب</span><span data-i18n="📦 المستودع">📦 المستودع</span></div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="btn btn-ghost btn-sm" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
+    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
 </div></div>
 
 <div class="wrap" style="padding:24px 20px">
   <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
-    <h2>تسجيل الدخول</h2>
+    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
     <div id="login-err" class="note note-err hide"></div>
-    <div class="field"><label>اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
-    <div class="field"><label>كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <button class="btn btn-primary btn-block" onclick="doLogin()">دخول</button>
+    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
   </div>
 
   <div id="content" class="hide">
     <div class="pbar">
-      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
     </div>
 
     <div class="grid g4" style="margin-bottom:12px">
-      <div class="kpi"><div class="k-label">🏷 أصناف المواد</div><div class="k-val" id="k-mats">—</div></div>
-      <div class="kpi"><div class="k-label">📥 حركات التوريد</div><div class="k-val" id="k-rc" style="color:var(--green)">—</div></div>
-      <div class="kpi"><div class="k-label">📤 حركات الصرف</div><div class="k-val" id="k-is" style="color:var(--teal)">—</div></div>
-      <div class="kpi"><div class="k-label">⚠ مواد بحاجة توريد</div><div class="k-val" id="k-low" style="color:var(--red)">—</div><div class="k-sub">رصيد صفر أو أقل</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="🏷 أصناف المواد">🏷 أصناف المواد</div><div class="k-val" id="k-mats">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="📥 حركات التوريد">📥 حركات التوريد</div><div class="k-val" id="k-rc" style="color:var(--green)">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="📤 حركات الصرف">📤 حركات الصرف</div><div class="k-val" id="k-is" style="color:var(--teal)">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="⚠ مواد بحاجة توريد">⚠ مواد بحاجة توريد</div><div class="k-val" id="k-low" style="color:var(--red)">—</div><div class="k-sub" data-i18n="رصيد صفر أو أقل">رصيد صفر أو أقل</div></div>
     </div>
 
     <div class="seg" id="view-seg" style="margin-bottom:14px">
-      <button class="on" data-v="stock" onclick="setView('stock')">📊 الرصيد الحالي</button>
-      <button data-v="movement" onclick="setView('movement')">🔀 حركة المواد</button>
-      <button data-v="receipts" onclick="setView('receipts')">📥 توريد للمستودع</button>
-      <button data-v="issues" onclick="setView('issues')">📤 صرف من المستودع</button>
-      <button data-v="recipient" onclick="setView('recipient')">🏷 حسب الجهة (من سحب)</button>
-      <button data-v="materials" onclick="setView('materials')">🧾 الأصناف</button>
+      <button class="on" data-v="stock" onclick="setView('stock')" data-i18n="📊 الرصيد الحالي">📊 الرصيد الحالي</button>
+      <button data-v="movement" onclick="setView('movement')" data-i18n="🔀 حركة المواد">🔀 حركة المواد</button>
+      <button data-v="receipts" onclick="setView('receipts')" data-i18n="📥 توريد للمستودع">📥 توريد للمستودع</button>
+      <button data-v="issues" onclick="setView('issues')" data-i18n="📤 صرف من المستودع">📤 صرف من المستودع</button>
+      <button data-v="recipient" onclick="setView('recipient')" data-i18n="🏷 حسب الجهة (من سحب)">🏷 حسب الجهة (من سحب)</button>
+      <button data-v="materials" onclick="setView('materials')" data-i18n="🧾 الأصناف">🧾 الأصناف</button>
     </div>
 
     <!-- الرصيد -->
     <div id="v-stock" class="panel">
-      <div class="spread" style="margin-bottom:8px"><strong>📊 رصيد المواد في المستودع</strong><span class="hint">الرصيد = الوارد − المنصرف</span></div>
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📊 رصيد المواد في المستودع">📊 رصيد المواد في المستودع</strong><span class="hint" data-i18n="الرصيد = الوارد − المنصرف">الرصيد = الوارد − المنصرف</span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th>المادة</th><th>الوحدة</th><th>وارد (توريد)</th><th>منصرف (صرف)</th><th>الرصيد المتاح</th></tr></thead>
+        <thead><tr><th data-i18n="المادة">المادة</th><th data-i18n="الوحدة">الوحدة</th><th data-i18n="وارد (توريد)">وارد (توريد)</th><th data-i18n="منصرف (صرف)">منصرف (صرف)</th><th data-i18n="الرصيد المتاح">الرصيد المتاح</th></tr></thead>
         <tbody id="stock-body"></tbody>
       </table></div>
     </div>
@@ -68,10 +73,10 @@
     <!-- حركة المواد -->
     <div id="v-movement" class="hide">
       <div class="panel">
-        <div class="spread" style="margin-bottom:6px"><strong>🔀 حركة المواد — من الشراء إلى الموقع</strong><span class="hint">المشتراة (فواتير) ← الوارد للمستودع ← المستودع + الموقع</span></div>
-        <div class="note" style="margin-bottom:10px;font-size:12px">كل مادة: كم اشتريت منها بالفواتير، كم دخل منها المستودع فعلاً، كم باقٍ، وكم خرج للموقع ومع أي مقاول أو ذاتي. عمود <strong>فرق الشراء</strong> يقارن المشتراة بالوارد — لو ظهر <span class="chip bal-neg" style="padding:1px 6px">فرق</span> فمعناه كمية دُفع عليها ولم تدخل المستودع (اربط فاتورة المادة بصنف المستودع من صفحة المصاريف لتظهر المشتراة).</div>
+        <div class="spread" style="margin-bottom:6px"><strong data-i18n="🔀 حركة المواد — من الشراء إلى الموقع">🔀 حركة المواد — من الشراء إلى الموقع</strong><span class="hint" data-i18n="المشتراة (فواتير) ← الوارد للمستودع ← المستودع + الموقع">المشتراة (فواتير) ← الوارد للمستودع ← المستودع + الموقع</span></div>
+        <div class="note" style="margin-bottom:10px;font-size:12px" id="mov-note"></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>المادة</th><th>الوحدة</th><th>المشتراة (فواتير)</th><th>الوارد للمستودع</th><th>في المستودع</th><th>في الموقع</th><th>مع مَن؟ (الجهات)</th><th>فرق الشراء</th></tr></thead>
+          <thead><tr><th data-i18n="المادة">المادة</th><th data-i18n="الوحدة">الوحدة</th><th data-i18n="المشتراة (فواتير)">المشتراة (فواتير)</th><th data-i18n="الوارد للمستودع">الوارد للمستودع</th><th data-i18n="في المستودع">في المستودع</th><th data-i18n="في الموقع">في الموقع</th><th data-i18n="مع مَن؟ (الجهات)">مع مَن؟ (الجهات)</th><th data-i18n="فرق الشراء">فرق الشراء</th></tr></thead>
           <tbody id="mov-body"></tbody>
         </table></div>
       </div>
@@ -80,20 +85,20 @@
     <!-- توريد -->
     <div id="v-receipts" class="hide">
       <div class="panel" id="rc-form-panel" style="margin-bottom:12px">
-        <div class="spread" style="margin-bottom:8px"><strong>📥 توريد مادة للمستودع</strong><span class="hint">بعد شراء المواد سجّل استلامها في المستودع</span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="📥 توريد مادة للمستودع">📥 توريد مادة للمستودع</strong><span class="hint" data-i18n="بعد شراء المواد سجّل استلامها في المستودع">بعد شراء المواد سجّل استلامها في المستودع</span></div>
         <div class="wform">
-          <div class="field"><label>المادة</label><select id="rc-mat"></select></div>
-          <div class="field"><label>الكمية الواردة</label><input type="number" id="rc-qty" min="0" step="0.01"></div>
-          <div class="field"><label>المورّد (اختياري)</label><input id="rc-supplier" placeholder="اسم المورّد"></div>
-          <div class="field"><label>التاريخ <span class="hint">(ميلادي)</span></label><input type="date" id="rc-date" lang="en-GB"></div>
-          <div class="field full"><label>ملاحظات (اختياري)</label><input id="rc-note" placeholder="رقم الفاتورة / تفاصيل"></div>
+          <div class="field"><label data-i18n="المادة">المادة</label><select id="rc-mat"></select></div>
+          <div class="field"><label data-i18n="الكمية الواردة">الكمية الواردة</label><input type="number" id="rc-qty" min="0" step="0.01"></div>
+          <div class="field"><label data-i18n="المورّد (اختياري)">المورّد (اختياري)</label><input id="rc-supplier" data-i18n-ph="اسم المورّد" placeholder="اسم المورّد"></div>
+          <div class="field"><label><span data-i18n="التاريخ">التاريخ</span> <span class="hint" data-i18n="(ميلادي)">(ميلادي)</span></label><input type="date" id="rc-date" lang="en-GB"></div>
+          <div class="field full"><label data-i18n="ملاحظات (اختياري)">ملاحظات (اختياري)</label><input id="rc-note" data-i18n-ph="رقم الفاتورة / تفاصيل" placeholder="رقم الفاتورة / تفاصيل"></div>
         </div>
-        <button class="btn btn-primary" style="margin-top:10px" onclick="addReceipt()">📥 توريد</button>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="addReceipt()" data-i18n="📥 توريد">📥 توريد</button>
       </div>
       <div class="panel">
-        <div class="spread" style="margin-bottom:8px"><strong>سجل التوريد</strong><span class="hint" id="rc-count"></span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="سجل التوريد">سجل التوريد</strong><span class="hint" id="rc-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>التاريخ</th><th>المادة</th><th>الكمية</th><th>المورّد</th><th>ملاحظات</th><th>بواسطة</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية">الكمية</th><th data-i18n="المورّد">المورّد</th><th data-i18n="ملاحظات">ملاحظات</th><th data-i18n="بواسطة">بواسطة</th><th></th></tr></thead>
           <tbody id="rc-body"></tbody>
         </table></div>
       </div>
@@ -102,28 +107,28 @@
     <!-- صرف -->
     <div id="v-issues" class="hide">
       <div class="panel" id="is-form-panel" style="margin-bottom:12px">
-        <div class="spread" style="margin-bottom:8px"><strong>📤 صرف مادة من المستودع</strong><span class="hint">حدّد الجهة (مقاول باطن أو ذاتي) والكمية المسحوبة</span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="📤 صرف مادة من المستودع">📤 صرف مادة من المستودع</strong><span class="hint" data-i18n="حدّد الجهة (مقاول باطن أو ذاتي) والكمية المسحوبة">حدّد الجهة (مقاول باطن أو ذاتي) والكمية المسحوبة</span></div>
         <div class="wform">
-          <div class="field"><label>المادة</label><select id="is-mat" onchange="isMatChanged()"></select><div class="hint" id="is-bal"></div></div>
-          <div class="field"><label>الكمية المصروفة</label><input type="number" id="is-qty" min="0" step="0.01"></div>
-          <div class="field"><label>الجهة المستلمة *</label>
+          <div class="field"><label data-i18n="المادة">المادة</label><select id="is-mat" onchange="isMatChanged()"></select><div class="hint" id="is-bal"></div></div>
+          <div class="field"><label data-i18n="الكمية المصروفة">الكمية المصروفة</label><input type="number" id="is-qty" min="0" step="0.01"></div>
+          <div class="field"><label data-i18n="الجهة المستلمة *">الجهة المستلمة *</label>
             <select id="is-bearer" onchange="isBearerChanged()">
-              <option value="own">🏢 ذاتي — على الشركة</option>
-              <option value="sub">🧱 مقاول باطن</option>
+              <option value="own" data-i18n="🏢 ذاتي — على الشركة">🏢 ذاتي — على الشركة</option>
+              <option value="sub" data-i18n="🧱 مقاول باطن">🧱 مقاول باطن</option>
             </select>
           </div>
-          <div class="field" id="is-sub-f" style="display:none"><label>أي مقاول باطن؟</label><select id="is-sub"></select></div>
-          <div class="field"><label>البند (اختياري)</label><select id="is-boq"></select></div>
+          <div class="field" id="is-sub-f" style="display:none"><label data-i18n="أي مقاول باطن؟">أي مقاول باطن؟</label><select id="is-sub"></select></div>
+          <div class="field"><label data-i18n="البند (اختياري)">البند (اختياري)</label><select id="is-boq"></select></div>
           <div class="field"><label id="is-villa-label">الوحدة (اختياري)</label><select id="is-villa"></select></div>
-          <div class="field"><label>التاريخ <span class="hint">(ميلادي)</span></label><input type="date" id="is-date" lang="en-GB"></div>
-          <div class="field full"><label>ملاحظات (اختياري)</label><input id="is-note" placeholder="أمر صرف / مستلم"></div>
+          <div class="field"><label><span data-i18n="التاريخ">التاريخ</span> <span class="hint" data-i18n="(ميلادي)">(ميلادي)</span></label><input type="date" id="is-date" lang="en-GB"></div>
+          <div class="field full"><label data-i18n="ملاحظات (اختياري)">ملاحظات (اختياري)</label><input id="is-note" data-i18n-ph="أمر صرف / مستلم" placeholder="أمر صرف / مستلم"></div>
         </div>
-        <button class="btn btn-primary" style="margin-top:10px" onclick="addIssue()">📤 صرف</button>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="addIssue()" data-i18n="📤 صرف">📤 صرف</button>
       </div>
       <div class="panel">
-        <div class="spread" style="margin-bottom:8px"><strong>سجل الصرف</strong><span class="hint" id="is-count"></span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="سجل الصرف">سجل الصرف</strong><span class="hint" id="is-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>التاريخ</th><th>المادة</th><th>الكمية</th><th>صُرفت إلى</th><th>البند</th><th id="is-villa-th">الوحدة</th><th>بواسطة</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية">الكمية</th><th data-i18n="صُرفت إلى">صُرفت إلى</th><th data-i18n="البند">البند</th><th id="is-villa-th">الوحدة</th><th data-i18n="بواسطة">بواسطة</th><th></th></tr></thead>
           <tbody id="is-body"></tbody>
         </table></div>
       </div>
@@ -132,7 +137,7 @@
     <!-- حسب الجهة -->
     <div id="v-recipient" class="hide">
       <div class="panel">
-        <div class="spread" style="margin-bottom:10px"><strong>🏷 المواد المسحوبة لكل جهة (من سحب كم؟)</strong></div>
+        <div class="spread" style="margin-bottom:10px"><strong data-i18n="🏷 المواد المسحوبة لكل جهة (من سحب كم؟)">🏷 المواد المسحوبة لكل جهة (من سحب كم؟)</strong></div>
         <div id="recipient-box"></div>
       </div>
     </div>
@@ -140,17 +145,17 @@
     <!-- الأصناف -->
     <div id="v-materials" class="hide">
       <div class="panel" id="mat-form-panel" style="margin-bottom:12px">
-        <div class="spread" style="margin-bottom:8px"><strong>🧾 إضافة صنف مادة</strong><span class="hint">أضف المادة مرة واحدة ثم ورّدها واصرفها</span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="🧾 إضافة صنف مادة">🧾 إضافة صنف مادة</strong><span class="hint" data-i18n="أضف المادة مرة واحدة ثم ورّدها واصرفها">أضف المادة مرة واحدة ثم ورّدها واصرفها</span></div>
         <div class="row">
-          <div class="field" style="flex:2"><label>اسم المادة</label><input id="mat-name" placeholder="مثال: دهان بلاستيك / إسمنت / حديد 12مم"></div>
-          <div class="field" style="flex:1"><label>الوحدة</label><input id="mat-unit" placeholder="كجم / لتر / م² / كيس"></div>
+          <div class="field" style="flex:2"><label data-i18n="اسم المادة">اسم المادة</label><input id="mat-name" data-i18n-ph="مثال: دهان بلاستيك / إسمنت / حديد 12مم" placeholder="مثال: دهان بلاستيك / إسمنت / حديد 12مم"></div>
+          <div class="field" style="flex:1"><label data-i18n="الوحدة">الوحدة</label><input id="mat-unit" data-i18n-ph="كجم / لتر / م² / كيس" placeholder="كجم / لتر / م² / كيس"></div>
         </div>
-        <button class="btn btn-primary" style="margin-top:10px" onclick="addMaterial()">➕ إضافة الصنف</button>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="addMaterial()" data-i18n="➕ إضافة الصنف">➕ إضافة الصنف</button>
       </div>
       <div class="panel">
-        <div class="spread" style="margin-bottom:8px"><strong>الأصناف المسجّلة</strong><span class="hint" id="mat-count"></span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="الأصناف المسجّلة">الأصناف المسجّلة</strong><span class="hint" id="mat-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>المادة</th><th>الوحدة</th><th>الرصيد</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="المادة">المادة</th><th data-i18n="الوحدة">الوحدة</th><th data-i18n="الرصيد">الرصيد</th><th></th></tr></thead>
           <tbody id="mat-body"></tbody>
         </table></div>
       </div>
@@ -160,6 +165,7 @@
 
 <div class="toast" id="toast"><span></span></div>
 
+<script src="/saas/shared.js"></script>
 <script>
 var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VIEW='stock';
 var EMBED = new URLSearchParams(location.search).get('embed')==='1';
@@ -171,10 +177,7 @@ window.addEventListener('message', function(ev){
     document.getElementById('proj-sel').value=id; loadProject();
   }
 });
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
-function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2600)}
-function show(el,on){document.getElementById(el).classList[on?'remove':'add']('hide')}
 function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
 
 function boot(){
@@ -183,7 +186,7 @@ function boot(){
     if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
     ST=r.d; show('login-gate',false); show('content',true);
     var sel=document.getElementById('proj-sel');
-    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||('مشروع '+p.id))+'</option>'}).join('')||'<option value="">لا مشاريع</option>';
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
     if((ST.projects||[]).length){
       var qp=new URLSearchParams(location.search).get('project');
       var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
@@ -194,16 +197,15 @@ function boot(){
 function doLogin(){
   var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
   fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
-    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||'فشل الدخول'; e.classList.remove('hide'); return; }
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
     TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
   });
 }
-function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
 
 function loadProject(){
   PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
   api('GET','/api/projects/'+PID+'/warehouse').then(function(r){
-    if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; }
+    if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
     DATA=r.d; renderAll();
   });
 }
@@ -213,15 +215,25 @@ function setView(v){
   ['stock','movement','receipts','issues','recipient','materials'].forEach(function(x){ document.getElementById('v-'+x).classList.toggle('hide', x!==v); });
 }
 function fillMaterialSelects(){
-  var opts='<option value="">— اختر المادة —</option>'+(DATA.materials||[]).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+(m.unit?(' ('+esc(m.unit)+')'):'')+'</option>'}).join('');
+  var opts='<option value="">'+T('— اختر المادة —')+'</option>'+(DATA.materials||[]).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+(m.unit?(' ('+esc(m.unit)+')'):'')+'</option>'}).join('');
   var rc=document.getElementById('rc-mat'), is=document.getElementById('is-mat');
   if(rc) rc.innerHTML=opts; if(is) is.innerHTML=opts;
-  var sub=document.getElementById('is-sub'); if(sub) sub.innerHTML=(DATA.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||'<option value="">لا مقاولون</option>';
-  var boq=document.getElementById('is-boq'); if(boq) boq.innerHTML='<option value="">— بدون بند —</option>'+(DATA.boqItems||[]).map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.id)+' — '+esc((it.desc||'').slice(0,40))+'</option>'}).join('');
-  var ul=DATA.unitLabel||'وحدة';
-  var vlab=document.getElementById('is-villa-label'); if(vlab) vlab.textContent='ال'+ul+' (اختياري)';
+  var sub=document.getElementById('is-sub'); if(sub) sub.innerHTML=(DATA.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||('<option value="">'+T('لا مقاولون')+'</option>');
+  var boq=document.getElementById('is-boq'); if(boq) boq.innerHTML='<option value="">'+T('— بدون بند —')+'</option>'+(DATA.boqItems||[]).map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.id)+' — '+esc((it.desc||'').slice(0,40))+'</option>'}).join('');
+  var ulAr=DATA.unitLabel||'وحدة', ul=T(ulAr);
+  var vlab=document.getElementById('is-villa-label'); if(vlab) vlab.textContent = LANG==='en' ? (ul+' (optional)') : ('ال'+ulAr+' (اختياري)');
   var vth=document.getElementById('is-villa-th'); if(vth) vth.textContent=ul;
-  var villa=document.getElementById('is-villa'); if(villa) villa.innerHTML='<option value="">— بدون '+ul+' محددة —</option>'+(DATA.villas||[]).map(function(v){return '<option value="'+esc(v.no)+'">'+esc(v.no)+(v.sheet?(' ('+esc(v.sheet)+')'):'')+'</option>'}).join('');
+  var villa=document.getElementById('is-villa'); if(villa){
+    var noneOpt = LANG==='en' ? ('— No '+ul+' specified —') : ('— بدون '+ulAr+' محددة —');
+    villa.innerHTML='<option value="">'+noneOpt+'</option>'+(DATA.villas||[]).map(function(v){return '<option value="'+esc(v.no)+'">'+esc(v.no)+(v.sheet?(' ('+esc(v.sheet)+')'):'')+'</option>'}).join('');
+  }
+}
+function renderMovNote(){
+  var el=document.getElementById('mov-note'); if(!el) return;
+  el.innerHTML = T('كل مادة: كم اشتريت منها بالفواتير، كم دخل منها المستودع فعلاً، كم باقٍ، وكم خرج للموقع ومع أي مقاول أو ذاتي. عمود') +
+    ' <strong>'+T('فرق الشراء')+'</strong> '+T('يقارن المشتراة بالوارد — لو ظهر')+
+    ' <span class="chip bal-neg" style="padding:1px 6px">'+T('فرق')+'</span> '+
+    T('فمعناه كمية دُفع عليها ولم تدخل المستودع (اربط فاتورة المادة بصنف المستودع من صفحة المصاريف لتظهر المشتراة).');
 }
 function renderAll(){
   var cm=DATA.canManage;
@@ -230,99 +242,149 @@ function renderAll(){
   document.getElementById('k-is').textContent=(DATA.issues||[]).length;
   document.getElementById('k-low').textContent=(DATA.stock||[]).filter(function(s){return s.balance<=0 && (s.received>0||s.issued>0)}).length;
   ['rc-form-panel','is-form-panel','mat-form-panel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=cm?'':'none';});
-  fillMaterialSelects(); isBearerChanged();
+  fillMaterialSelects(); isBearerChanged(); renderMovNote();
   if(!document.getElementById('rc-date').value) document.getElementById('rc-date').value=new Date().toISOString().slice(0,10);
   if(!document.getElementById('is-date').value) document.getElementById('is-date').value=new Date().toISOString().slice(0,10);
   // الرصيد
   document.getElementById('stock-body').innerHTML=(DATA.stock||[]).length?(DATA.stock||[]).map(function(s){
     var bal=s.balance; var cls=bal<=0?'bal-neg':(bal<5?'':'bal-ok');
     return '<tr><td><strong>'+esc(s.name)+'</strong></td><td>'+esc(s.unit||'—')+'</td><td class="amount" style="color:var(--green)">'+num(s.received)+'</td><td class="amount" style="color:var(--teal)">'+num(s.issued)+'</td><td class="amount '+cls+'">'+num(bal)+'</td></tr>';
-  }).join(''):'<tr><td colspan="5" class="muted center">لا مواد بعد — أضف صنفاً ثم ورّده</td></tr>';
+  }).join(''):('<tr><td colspan="5" class="muted center">'+T('لا مواد بعد — أضف صنفاً ثم ورّده')+'</td></tr>');
   // حركة المواد
   var movByMat={};
   (DATA.issues||[]).forEach(function(x){
     var key=x.bearer==='own'?'own':('sub:'+x.subId);
     var m=movByMat[x.materialId]||(movByMat[x.materialId]={});
-    if(!m[key]) m[key]={bearer:x.bearer,name:x.bearer==='own'?'ذاتي':x.recipient,qty:0};
+    if(!m[key]) m[key]={bearer:x.bearer,name:x.bearer==='own'?T('ذاتي'):x.recipient,qty:0};
     m[key].qty+=Number(x.qty)||0;
   });
   var pbm=DATA.purchasedByMaterial||{};
   document.getElementById('mov-body').innerHTML=(DATA.stock||[]).length?(DATA.stock||[]).map(function(s){
     var parts=movByMat[s.materialId]||{};
-    var chips=Object.keys(parts).map(function(k){var p=parts[k];return '<span class="chip '+(p.bearer==='own'?'c-own':'c-sub')+'" style="margin:2px 3px 2px 0;display:inline-block">'+(p.bearer==='own'?'🏢 ':'🧱 ')+esc(p.name)+': '+num(p.qty)+' '+esc(s.unit||'')+'</span>';}).join('')||'<span class="hint">لم تُصرف بعد</span>';
+    var chips=Object.keys(parts).map(function(k){var p=parts[k];return '<span class="chip '+(p.bearer==='own'?'c-own':'c-sub')+'" style="margin:2px 3px 2px 0;display:inline-block">'+(p.bearer==='own'?'🏢 ':'🧱 ')+esc(p.name)+': '+num(p.qty)+' '+esc(s.unit||'')+'</span>';}).join('')||('<span class="hint">'+T('لم تُصرف بعد')+'</span>');
     var bal=s.balance, cls=bal<=0?'bal-neg':(bal<5?'':'bal-ok');
     var pur=pbm[s.materialId];
     var purCell, gapCell;
     if(pur && (pur.qty>0 || pur.count>0)){
       purCell='<span class="amount" style="color:var(--amber,#e0a800);font-weight:700">'+num(pur.qty)+'</span>';
       var gap=Number((pur.qty-s.received).toFixed(2));
-      if(gap>0.5) gapCell='<span class="chip bal-neg" style="padding:1px 7px">⚠ '+num(gap)+' لم يدخل</span>';
-      else if(gap<-0.5) gapCell='<span class="chip c-own" style="padding:1px 7px">وارد أكثر بـ '+num(-gap)+'</span>';
-      else gapCell='<span class="chip bal-ok" style="padding:1px 7px">✓ مطابق</span>';
-    } else { purCell='<span class="hint">— غير مربوط</span>'; gapCell='<span class="hint">—</span>'; }
+      if(gap>0.5) gapCell='<span class="chip bal-neg" style="padding:1px 7px">⚠ '+num(gap)+' '+T('لم يدخل')+'</span>';
+      else if(gap<-0.5) gapCell='<span class="chip c-own" style="padding:1px 7px">'+T('وارد أكثر بـ')+' '+num(-gap)+'</span>';
+      else gapCell='<span class="chip bal-ok" style="padding:1px 7px">✓ '+T('مطابق')+'</span>';
+    } else { purCell='<span class="hint">'+T('— غير مربوط')+'</span>'; gapCell='<span class="hint">—</span>'; }
     return '<tr><td><strong>'+esc(s.name)+'</strong></td><td>'+esc(s.unit||'—')+'</td>'+
       '<td class="amount">'+purCell+'</td>'+
       '<td class="amount" style="color:var(--green);font-weight:700">'+num(s.received)+'</td>'+
       '<td class="amount '+cls+'">'+num(bal)+'</td>'+
       '<td class="amount" style="color:var(--teal);font-weight:700">'+num(s.issued)+'</td>'+
       '<td style="line-height:2">'+chips+'</td><td>'+gapCell+'</td></tr>';
-  }).join(''):'<tr><td colspan="8" class="muted center">لا مواد بعد — أضف صنفاً ثم ورّده</td></tr>';
+  }).join(''):('<tr><td colspan="8" class="muted center">'+T('لا مواد بعد — أضف صنفاً ثم ورّده')+'</td></tr>');
   // التوريد
-  document.getElementById('rc-count').textContent=(DATA.receipts||[]).length+' حركة';
+  document.getElementById('rc-count').textContent=(DATA.receipts||[]).length+' '+T('حركة');
   document.getElementById('rc-body').innerHTML=(DATA.receipts||[]).length?(DATA.receipts||[]).map(function(r){
     return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.materialName)+'</td><td class="amount" style="color:var(--green);font-weight:700">+'+num(r.qty)+'</td><td>'+esc(r.supplier||'—')+'</td><td>'+esc(r.note||'—')+'</td><td class="hint">'+esc(r.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'receipts\',\''+r.id+'\')">🗑</button>':'')+'</td></tr>';
-  }).join(''):'<tr><td colspan="7" class="muted center">لا حركات توريد</td></tr>';
+  }).join(''):('<tr><td colspan="7" class="muted center">'+T('لا حركات توريد')+'</td></tr>');
   // الصرف
-  document.getElementById('is-count').textContent=(DATA.issues||[]).length+' حركة';
+  document.getElementById('is-count').textContent=(DATA.issues||[]).length+' '+T('حركة');
   document.getElementById('is-body').innerHTML=(DATA.issues||[]).length?(DATA.issues||[]).map(function(x){
-    var chip=x.bearer==='sub'?('<span class="chip c-sub">🧱 '+esc(x.recipient)+'</span>'):('<span class="chip c-own">🏢 ذاتي</span>');
+    var chip=x.bearer==='sub'?('<span class="chip c-sub">🧱 '+esc(x.recipient)+'</span>'):('<span class="chip c-own">🏢 '+T('ذاتي')+'</span>');
     return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.materialName)+'</td><td class="amount" style="color:var(--red);font-weight:700">−'+num(x.qty)+'</td><td>'+chip+'</td><td class="hint">'+esc(x.boqItemId||'—')+'</td><td>'+(x.villaNo?('<span class="chip c-own">🏠 '+esc(x.villaNo)+'</span>'):'<span class="hint">—</span>')+'</td><td class="hint">'+esc(x.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'issues\',\''+x.id+'\')">🗑</button>':'')+'</td></tr>';
-  }).join(''):'<tr><td colspan="8" class="muted center">لا حركات صرف</td></tr>';
+  }).join(''):('<tr><td colspan="8" class="muted center">'+T('لا حركات صرف')+'</td></tr>');
   // حسب الجهة
   document.getElementById('recipient-box').innerHTML=(DATA.byRecipient||[]).length?(DATA.byRecipient||[]).map(function(s){
+    var name=s.key==='own'?T('ذاتي'):s.name;
     var rows=s.materials.map(function(m){return '<div class="spread" style="font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)"><span>'+esc(m.name)+'</span><strong>'+num(m.qty)+' '+esc(m.unit||'')+'</strong></div>'}).join('');
-    return '<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)"><div style="font-weight:800;margin-bottom:6px">'+(s.key==='own'?'🏢 ':'🧱 ')+esc(s.name)+'</div>'+(rows||'<span class="hint">—</span>')+'</div>';
-  }).join(''):'<div class="hint">لا توجد مسحوبات بعد</div>';
+    return '<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)"><div style="font-weight:800;margin-bottom:6px">'+(s.key==='own'?'🏢 ':'🧱 ')+esc(name)+'</div>'+(rows||'<span class="hint">—</span>')+'</div>';
+  }).join(''):('<div class="hint">'+T('لا توجد مسحوبات بعد')+'</div>');
   // الأصناف
-  document.getElementById('mat-count').textContent=(DATA.materials||[]).length+' صنف';
+  document.getElementById('mat-count').textContent=(DATA.materials||[]).length+' '+T('صنف');
   var balOf={}; (DATA.stock||[]).forEach(function(s){balOf[s.materialId]=s.balance});
   document.getElementById('mat-body').innerHTML=(DATA.materials||[]).length?(DATA.materials||[]).map(function(m){
     var b=balOf[m.id]||0;
     return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.unit||'—')+'</td><td class="amount '+(b<=0?'bal-neg':'bal-ok')+'">'+num(b)+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'materials\',\''+m.id+'\')">🗑</button>':'')+'</td></tr>';
-  }).join(''):'<tr><td colspan="4" class="muted center">لا أصناف بعد</td></tr>';
+  }).join(''):('<tr><td colspan="4" class="muted center">'+T('لا أصناف بعد')+'</td></tr>');
 }
 function isBearerChanged(){ var el=document.getElementById('is-sub-f'); if(el) el.style.display=document.getElementById('is-bearer').value==='sub'?'':'none'; }
 function isMatChanged(){
   var id=document.getElementById('is-mat').value; var s=(DATA.stock||[]).find(function(x){return x.materialId===id});
-  document.getElementById('is-bal').textContent = s?('الرصيد المتاح: '+num(s.balance)+' '+(s.unit||'')):'';
+  document.getElementById('is-bal').textContent = s?(T('الرصيد المتاح:')+' '+num(s.balance)+' '+(s.unit||'')):'';
 }
 function addMaterial(){
   var name=document.getElementById('mat-name').value.trim(), unit=document.getElementById('mat-unit').value.trim();
-  if(!name){ toast('اكتب اسم المادة'); return; }
+  if(!name){ toast(T('اكتب اسم المادة')); return; }
   api('POST','/api/projects/'+PID+'/warehouse/materials',{name:name,unit:unit}).then(function(r){
-    if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    document.getElementById('mat-name').value=''; document.getElementById('mat-unit').value=''; toast('✅ أُضيف الصنف'); loadProject();
+    if(!r.ok){ toast(r.d.error||T('تعذّر')); return; }
+    document.getElementById('mat-name').value=''; document.getElementById('mat-unit').value=''; toast('✅ '+T('أُضيف الصنف')); loadProject();
   });
 }
 function addReceipt(){
   var mat=document.getElementById('rc-mat').value, qty=Number(document.getElementById('rc-qty').value)||0;
-  if(!mat){ toast('اختر المادة'); return; } if(qty<=0){ toast('أدخل كمية'); return; }
+  if(!mat){ toast(T('اختر المادة')); return; } if(qty<=0){ toast(T('أدخل كمية')); return; }
   api('POST','/api/projects/'+PID+'/warehouse/receipts',{materialId:mat,qty:qty,supplier:document.getElementById('rc-supplier').value,date:document.getElementById('rc-date').value,note:document.getElementById('rc-note').value}).then(function(r){
-    if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    document.getElementById('rc-qty').value=''; document.getElementById('rc-supplier').value=''; document.getElementById('rc-note').value=''; toast('✅ تم التوريد'); loadProject();
+    if(!r.ok){ toast(r.d.error||T('تعذّر')); return; }
+    document.getElementById('rc-qty').value=''; document.getElementById('rc-supplier').value=''; document.getElementById('rc-note').value=''; toast('✅ '+T('تم التوريد')); loadProject();
   });
 }
 function addIssue(){
   var mat=document.getElementById('is-mat').value, qty=Number(document.getElementById('is-qty').value)||0;
-  if(!mat){ toast('اختر المادة'); return; } if(qty<=0){ toast('أدخل كمية'); return; }
+  if(!mat){ toast(T('اختر المادة')); return; } if(qty<=0){ toast(T('أدخل كمية')); return; }
   var bearer=document.getElementById('is-bearer').value, subId=Number(document.getElementById('is-sub').value)||null;
-  if(bearer==='sub' && !subId){ toast('اختر مقاول الباطن'); return; }
+  if(bearer==='sub' && !subId){ toast(T('اختر مقاول الباطن')); return; }
   api('POST','/api/projects/'+PID+'/warehouse/issues',{materialId:mat,qty:qty,bearer:bearer,subId:subId,boqItemId:document.getElementById('is-boq').value||null,villaNo:document.getElementById('is-villa').value||null,date:document.getElementById('is-date').value,note:document.getElementById('is-note').value}).then(function(r){
-    if(!r.ok){ toast(r.d.error||'تعذّر الصرف'); return; }
-    document.getElementById('is-qty').value=''; document.getElementById('is-note').value=''; document.getElementById('is-villa').value=''; toast('✅ تم الصرف'); loadProject();
+    if(!r.ok){ toast(r.d.error||T('تعذّر الصرف')); return; }
+    document.getElementById('is-qty').value=''; document.getElementById('is-note').value=''; document.getElementById('is-villa').value=''; toast('✅ '+T('تم الصرف')); loadProject();
   });
 }
-function delItem(kind,id){ if(!confirm('حذف هذه الحركة؟')) return; api('DELETE','/api/projects/'+PID+'/warehouse/'+kind+'/'+id).then(function(r){ if(r.ok){toast('حُذف');loadProject();}else toast(r.d.error||'تعذّر'); }); }
+function delItem(kind,id){ if(!confirm(T('حذف هذه الحركة؟'))) return; api('DELETE','/api/projects/'+PID+'/warehouse/'+kind+'/'+id).then(function(r){ if(r.ok){toast(T('حُذف'));loadProject();}else toast(r.d.error||T('تعذّر')); }); }
+Object.assign(I18N_EN, {
+  'المستودع — نظام بصير':'Warehouse — Bassir System',
+  '📦 المستودع':'📦 Warehouse', '→ النظام':'→ System', '💵 المصاريف':'💵 Expenses', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
+  'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project',
+  '🏷 أصناف المواد':'🏷 Material types', '📥 حركات التوريد':'📥 Receipt movements', '📤 حركات الصرف':'📤 Issue movements',
+  '⚠ مواد بحاجة توريد':'⚠ Materials needing supply', 'رصيد صفر أو أقل':'Zero balance or less',
+  '📊 الرصيد الحالي':'📊 Current balance', '🔀 حركة المواد':'🔀 Material movement',
+  '📥 توريد للمستودع':'📥 Supply to warehouse', '📤 صرف من المستودع':'📤 Issue from warehouse',
+  '🏷 حسب الجهة (من سحب)':'🏷 By party (who drew)', '🧾 الأصناف':'🧾 Materials',
+  '📊 رصيد المواد في المستودع':'📊 Warehouse material balance', 'الرصيد = الوارد − المنصرف':'Balance = received − issued',
+  'المادة':'Material', 'الوحدة':'Unit', 'وارد (توريد)':'Received (supply)', 'منصرف (صرف)':'Issued (dispensed)', 'الرصيد المتاح':'Available balance',
+  '🔀 حركة المواد — من الشراء إلى الموقع':'🔀 Material movement — from purchase to site',
+  'المشتراة (فواتير) ← الوارد للمستودع ← المستودع + الموقع':'Purchased (invoices) ← received into warehouse ← warehouse + site',
+  'كل مادة: كم اشتريت منها بالفواتير، كم دخل منها المستودع فعلاً، كم باقٍ، وكم خرج للموقع ومع أي مقاول أو ذاتي. عمود':'For each material: how much was purchased by invoice, how much actually entered the warehouse, how much remains, and how much went to site and with which subcontractor or self-executed. The',
+  'فرق الشراء':'Purchase gap',
+  'يقارن المشتراة بالوارد — لو ظهر':'column compares purchased vs. received — if a',
+  'فرق':'gap',
+  'فمعناه كمية دُفع عليها ولم تدخل المستودع (اربط فاتورة المادة بصنف المستودع من صفحة المصاريف لتظهر المشتراة).':'chip appears, it means a quantity was paid for but never entered the warehouse (link the material invoice to a warehouse item from the Expenses page for it to appear as purchased).',
+  'المشتراة (فواتير)':'Purchased (invoices)', 'الوارد للمستودع':'Received into warehouse',
+  'في المستودع':'In warehouse', 'في الموقع':'On site', 'مع مَن؟ (الجهات)':'With whom? (parties)',
+  '📥 توريد مادة للمستودع':'📥 Supply material to warehouse', 'بعد شراء المواد سجّل استلامها في المستودع':'After purchasing materials, record their receipt into the warehouse',
+  'الكمية الواردة':'Quantity received', 'المورّد (اختياري)':'Supplier (optional)', 'اسم المورّد':'Supplier name',
+  'التاريخ':'Date', '(ميلادي)':'(Gregorian)', 'ملاحظات (اختياري)':'Notes (optional)', 'رقم الفاتورة / تفاصيل':'Invoice number / details',
+  '📥 توريد':'📥 Supply', 'سجل التوريد':'Supply log', 'الكمية':'Quantity', 'المورّد':'Supplier', 'ملاحظات':'Notes', 'بواسطة':'By',
+  '📤 صرف مادة من المستودع':'📤 Issue material from warehouse', 'حدّد الجهة (مقاول باطن أو ذاتي) والكمية المسحوبة':'Specify the party (subcontractor or self) and the quantity drawn',
+  'الكمية المصروفة':'Quantity issued', 'الجهة المستلمة *':'Receiving party *',
+  '🏢 ذاتي — على الشركة':'🏢 Self — on the company', '🧱 مقاول باطن':'🧱 Subcontractor',
+  'أي مقاول باطن؟':'Which subcontractor?', 'البند (اختياري)':'Item (optional)', 'أمر صرف / مستلم':'Issue order / recipient',
+  '📤 صرف':'📤 Issue', 'سجل الصرف':'Issue log', 'صُرفت إلى':'Issued to', 'البند':'Item',
+  '🏷 المواد المسحوبة لكل جهة (من سحب كم؟)':'🏷 Materials drawn per party (who drew how much?)',
+  '🧾 إضافة صنف مادة':'🧾 Add material type', 'أضف المادة مرة واحدة ثم ورّدها واصرفها':'Add the material once, then supply and issue it',
+  'اسم المادة':'Material name', 'مثال: دهان بلاستيك / إسمنت / حديد 12مم':'e.g. Plastic paint / Cement / 12mm rebar',
+  'كجم / لتر / م² / كيس':'kg / liter / m² / bag', '➕ إضافة الصنف':'➕ Add item', 'الأصناف المسجّلة':'Registered materials', 'الرصيد':'Balance',
+  'لا مقاولون':'No subcontractors', '— اختر المادة —':'— Choose material —', '— بدون بند —':'— No item —',
+  'لا مواد بعد — أضف صنفاً ثم ورّده':'No materials yet — add a type then supply it',
+  'ذاتي':'Own', 'لم تُصرف بعد':'Not yet issued', 'لم يدخل':'not received', 'وارد أكثر بـ':'received more by',
+  'مطابق':'matches', '— غير مربوط':'— unlinked',
+  'حركة':'movement', 'لا حركات توريد':'No supply movements', 'لا حركات صرف':'No issue movements',
+  'لا توجد مسحوبات بعد':'No withdrawals yet', 'صنف':'item(s)', 'لا أصناف بعد':'No materials yet',
+  'الرصيد المتاح:':'Available balance:',
+  'اكتب اسم المادة':'Enter the material name', 'تعذّر':'Failed', 'أُضيف الصنف':'Material added',
+  'اختر المادة':'Choose a material', 'أدخل كمية':'Enter a quantity', 'تم التوريد':'Supply recorded',
+  'اختر مقاول الباطن':'Choose the subcontractor', 'تعذّر الصرف':'Failed to issue', 'تم الصرف':'Issue recorded',
+  'حذف هذه الحركة؟':'Delete this movement?', 'حُذف':'Deleted', 'فشل الدخول':'Login failed', 'تعذّر التحميل':'Failed to load',
+  'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange = function(){ if(DATA) renderAll(); };
 boot();
 </script>
 </body>

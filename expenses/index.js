@@ -46,13 +46,27 @@ module.exports = function initExpenses(ctx) {
   // من يسجّل الدفع ويرفع سند الدفع/كشف التحويل؟ المالك أو الأدمن أو موظف الماليّة (finance) —
   // موظف الماليّة يرفع سند الدفع فقط على مصروف معتمد سلفاً؛ لا يُدخل مصروفاً ولا يعتمد.
   const canPay = user => isAdmin(user) || ['client', 'finance'].includes(user.role);
+  // من يملك صلاحية التراجع عن سجل اعتماد (Redo)؟ أدمن النظام فقط — ليس العميل (مالك الشركة) ولا أي دور آخر.
+  // أضيق عمداً من canApprove: التراجع عن اعتماد سابق إجراء حسّاس يُترك لأدمن النظام وحده.
+  const canRedo = user => isAdmin(user);
   // المساهمة الفعلية للمصروف في إجمالي التكلفة/الربحية بعد الاعتماد:
-  // مرفوض = صفر، معتمد جزئياً = المبلغ المعتمد فقط، معتمد كامل أو لم يُراجَع بعد = كامل المبلغ
-  // (عدم تغيير سلوك المصاريف القديمة التي لا تحمل حالة اعتماد أصلاً — توافق خلفي).
+  // مرفوض أو تراجَع عن كل اعتماده = صفر، معتمد جزئياً = المبلغ المعتمد فقط،
+  // معتمد كامل أو لم يُراجَع بعد قط = كامل المبلغ (عدم تغيير سلوك المصاريف القديمة التي لا تحمل حالة اعتماد أصلاً — توافق خلفي).
+  // ملاحظة: 'not_approved' (نتيجة تراجع كامل عن الاعتماد عبر /approvals/reverse) تختلف عمداً عن 'pending'
+  // (لم يُراجَع بعد قط) رغم تشابه عرضهما — الأولى تعني "كان معتمداً ثم أُلغي" فلا تُحتسب تكلفتها بعد الآن.
   function approvedCost(i) {
-    if (i.status === 'rejected') return 0;
+    if (i.status === 'rejected' || i.status === 'not_approved') return 0;
     if (i.status === 'partially_approved') return round2(Number(i.approvedAmount) || 0);
     return round2(Number(i.amount) || 0);
+  }
+  // معرّف ثابت لكل سجل اعتماد: الجديد يُخزَّن له معرّف حقيقي عند الإنشاء، والقديم (قبل هذا التحديث)
+  // يُحسَب حتمياً من محتواه (لا يُخزَّن ولا يتغيّر طالما لم يتغيّر السجل) — بلا تلفيق لسجلات تاريخية غير موجودة.
+  function idOfApproval(a, idx) {
+    if (a.id) return a.id;
+    return 'legacy_' + idx + '_' + crypto.createHash('md5').update(String(a.amount) + '|' + String(a.by) + '|' + String(a.at)).digest('hex').slice(0, 8);
+  }
+  function shapeApprovalsForResponse(exp) {
+    return (exp.approvals || []).map((a, idx) => ({ ...a, id: idOfApproval(a, idx) }));
   }
 
   function loadProjectOr404(req, res) {
@@ -256,7 +270,7 @@ module.exports = function initExpenses(ctx) {
     const store = loadExpenses(project.id);
     const awaiting = awaitingPaymentList(store.items || []);
     res.json({
-      items: store.items || [],
+      items: (store.items || []).map(it => ({ ...it, approvals: shapeApprovalsForResponse(it) })),
       profitability: profitability(project, store.items || []),
       subs: (project.subcontractors || []).map(s => ({ id: s.id, name: s.name })),
       // لتقرير توزيع المواد (material-report) في الواجهة — نفس شكل البيانات المستخدم في وحدة المستودع
@@ -269,6 +283,7 @@ module.exports = function initExpenses(ctx) {
       canDelete: req.user.role !== 'finance', // أي دور عدا الماليّة (انظر تعليق DELETE أدناه)
       canApprove: canApprove(req.user),
       canPay: canPay(req.user),
+      canRedo: canRedo(req.user),
       role: req.user.role,
       integrationEnabled: !!companyIntegration(project.companyId).enabled
     });
@@ -382,13 +397,24 @@ module.exports = function initExpenses(ctx) {
       ['type', 'date', 'description', 'supplier', 'amount', 'vatRate', 'vat', 'total', 'taxInvoiceNo', 'taxInvoiceDate',
        'category', 'boqItemId', 'warehouseMaterialId', 'month', 'headcount', 'bearer', 'subId'].forEach(k => { fields[k] = exp[k]; });
     }
+    // تخفيض المبلغ الإجمالي إلى ما دون المعتمد الحالي يُعادل التراجع عن اعتماد (يُنقِص المعتمد ضمناً) —
+    // نفس صلاحية ↩️ التراجع عن الاعتماد (أدمن النظام فقط)، ونفس مبدأ عدم المساس بالمدفوع صامتاً إطلاقاً
+    // ولو كان المعدِّل أدمن النظام نفسه. فحص هذا قبل أي تعديل فعلي حتى لا يُترك أثر جزئي عند الرفض.
+    const curApprovedAmount = exp.approvedAmount || 0, curPaidAmount = exp.paidAmount || 0;
+    if (curApprovedAmount > Number(fields.amount)) {
+      if (!canRedo(req.user)) {
+        return res.status(400).json({ error: 'تخفيض المبلغ إلى ما دون المعتمد الحالي (' + curApprovedAmount + ') صلاحية أدمن النظام فقط — استخدم ↩️ التراجع عن الاعتماد بدل ذلك' });
+      }
+      const newApprovedAmount = round2(fields.amount);
+      if (newApprovedAmount < curPaidAmount - 0.01) {
+        return res.status(400).json({ error: 'لا يمكن تخفيض المبلغ إلى هذا الحد لأن المعتمد الناتج (' + newApprovedAmount + ') يقل عمّا دُفع بالفعل (' + round2(curPaidAmount) + ') — عدّل سجل الدفع أولاً' });
+      }
+    }
     Object.assign(exp, fields, { updatedAt: now() });
-    // توافق مع الاعتماد القائم: إن قلّ المبلغ المعدَّل عن اعتماد سابق (كامل أو جزئي)، نقصّ المعتمد ليطابق
-    // الواقع الجديد، ونُنزل الاعتماد الكامل إلى جزئي تلقائياً بدل ترك حالة غير متسقة (معتمد > المبلغ الفعلي).
     if ((exp.approvedAmount || 0) > exp.amount) exp.approvedAmount = exp.amount;
+    // نُنزل الاعتماد الكامل إلى جزئي تلقائياً إن أصبح المعتمد أقل من المبلغ الجديد (مثلاً بعد زيادة المبلغ)
+    // بدل ترك حالة غير متسقة (معتمد > المبلغ الفعلي) — لا يمسّ هذا المدفوع إطلاقاً (مفحوص أعلاه بالفعل).
     if (exp.status === 'approved' && (exp.approvedAmount || 0) < exp.amount - 0.01) exp.status = 'partially_approved';
-    // وبالمثل: لا يصح أن يبقى المدفوع أكبر من المعتمد بعد التعديل
-    if ((exp.paidAmount || 0) > (exp.approvedAmount || 0)) exp.paidAmount = exp.approvedAmount || 0;
     store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
     res.json({ ok: true, item: exp });
@@ -445,7 +471,7 @@ module.exports = function initExpenses(ctx) {
         return res.status(400).json({ error: 'إجمالي المعتمد بعد هذه الدفعة (' + newTotal + ') يتجاوز مبلغ المصروف (' + exp.amount + ') — الحد المتاح للاعتماد الآن ' + round2(Math.max(0, exp.amount - (exp.approvedAmount || 0))) });
       }
       exp.approvals = exp.approvals || [];
-      exp.approvals.push({ amount: inc, by: req.user.name, at: now() });
+      exp.approvals.push({ id: 'appr_' + crypto.randomBytes(6).toString('hex'), amount: inc, by: req.user.name, at: now(), reversed: false });
       exp.approvedAmount = newTotal;
       exp.status = exp.approvedAmount >= exp.amount - 0.01 ? 'approved' : 'partially_approved';
       exp.approvedBy = req.user.name; exp.approvedAt = now(); exp.rejectReason = '';
@@ -453,7 +479,7 @@ module.exports = function initExpenses(ctx) {
 
     if (wantsPayment) {
       if (!canPay(req.user)) return res.status(403).json({ error: 'تسجيل الدفع صلاحية العميل أو الماليّة أو أدمن النظام' });
-      if (exp.status === 'pending' || exp.status === 'rejected') return res.status(400).json({ error: 'لا يمكن تسجيل الدفع قبل اعتماد المصروف' });
+      if (['pending', 'rejected', 'not_approved'].includes(exp.status)) return res.status(400).json({ error: 'لا يمكن تسجيل الدفع قبل اعتماد المصروف' });
       const inc = round2(Number(b.paidNow));
       if (!(inc > 0)) return res.status(400).json({ error: 'مبلغ التحويل الآن يجب أن يكون أكبر من صفر' });
       const newPaid = round2((exp.paidAmount || 0) + inc);
@@ -475,6 +501,70 @@ module.exports = function initExpenses(ctx) {
     store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
     res.json({ ok: true, item: exp });
+  });
+
+  // ---------- POST: التراجع عن سجل/سجلات اعتماد محدَّدة (Redo) — نفس صلاحية الاعتماد، ولا يمسّ الدفعات إطلاقاً.
+  // يسمح باختيار أكثر من سجل دفعة واحدة؛ كل سجل يُعلَّم reversed=true ويبقى محفوظاً للتدقيق (لا يُحذف ولا يُعاد تخصيص
+  // سجل سبق التراجع عنه). يُمنع إنزال المعتمد تحت المدفوع فعلاً — فصل الاعتماد عن الدفع يبقى صارماً كما في /review.
+  app.post('/api/projects/:id/expenses/:expId/approvals/reverse', auth, (req, res) => {
+    const project = loadProjectOr404(req, res); if (!project) return;
+    if (!canRedo(req.user)) return res.status(403).json({ error: 'التراجع عن الاعتماد صلاحية أدمن النظام فقط' });
+    const store = loadExpenses(project.id);
+    const exp = (store.items || []).find(x => x.id === req.params.expId);
+    if (!exp) return res.status(404).json({ error: 'المصروف غير موجود' });
+    if (['pending', 'rejected', 'not_approved'].includes(exp.status)) {
+      return res.status(400).json({ error: 'لا يوجد اعتماد على هذا المصروف للتراجع عنه' });
+    }
+    const b = req.body || {};
+    const reason = String(b.reason || '').trim();
+    if (!reason) return res.status(400).json({ error: 'سبب التراجع إلزامي' });
+    const ids = Array.isArray(b.approvalIds) ? b.approvalIds.map(String).filter(Boolean) : [];
+    const includeLegacy = !!b.includeLegacy;
+    if (!ids.length && !includeLegacy) return res.status(400).json({ error: 'اختر سجل اعتماد واحداً على الأقل للتراجع عنه' });
+
+    exp.approvals = exp.approvals || [];
+    const idSet = new Set(ids);
+    const matched = [];
+    exp.approvals.forEach((a, idx) => { if (idSet.has(idOfApproval(a, idx))) matched.push({ a, aid: idOfApproval(a, idx) }); });
+    if (matched.length !== ids.length) return res.status(400).json({ error: 'أحد سجلات الاعتماد المحدَّدة غير موجود' });
+    if (matched.some(m => m.a.reversed)) return res.status(400).json({ error: 'أحد سجلات الاعتماد المحدَّدة تم التراجع عنه بالفعل' });
+
+    // الرصيد القديم غير المُتتبَّع بسجلات فردية (معتمدات سابقة على تفعيل هذا التتبع) — لا يُفبرَك له سجل تاريخي،
+    // بل يُنشأ سجل جديد الآن يمثّل هذا الإجراء نفسه (التراجع الحالي)، موسوماً بوضوح كرصيد قديم لا تفصيل له.
+    if (includeLegacy) {
+      const trackedUnreversed = round2(exp.approvals.filter(a => !a.reversed).reduce((s, a) => s + (Number(a.amount) || 0), 0));
+      const legacyAmount = round2((exp.approvedAmount || 0) - trackedUnreversed);
+      if (legacyAmount > 0.01) {
+        const legacyEntry = {
+          id: 'legacy_bulk_' + crypto.randomBytes(6).toString('hex'), amount: legacyAmount, by: null,
+          at: exp.approvedAt || exp.createdAt, reversed: false, legacy: true
+        };
+        exp.approvals.push(legacyEntry);
+        matched.push({ a: legacyEntry, aid: legacyEntry.id });
+      }
+    }
+    if (!matched.length) return res.status(400).json({ error: 'لا يوجد ما يُتراجع عنه' });
+
+    const sum = round2(matched.reduce((s, m) => s + (Number(m.a.amount) || 0), 0));
+    const newApproved = round2(Math.max(0, (exp.approvedAmount || 0) - sum));
+    if (newApproved < (exp.paidAmount || 0) - 0.01) {
+      return res.status(400).json({
+        error: 'لا يمكن التراجع عن هذا المبلغ (' + sum + ') لأن المعتمد الناتج (' + newApproved + ') يقل عمّا دُفع بالفعل (' + round2(exp.paidAmount || 0) + ') — عدّل سجل الدفع أولاً أو اختر سجلات أقل'
+      });
+    }
+
+    matched.forEach(m => {
+      m.a.id = m.aid; // يُثبَّت معرّف السجلات القديمة المحسوبة حتماً حتى يبقى ثابتاً بعد هذا الحفظ
+      m.a.reversed = true; m.a.reversedBy = req.user.name; m.a.reversedAt = now(); m.a.reverseReason = reason;
+    });
+    exp.approvedAmount = newApproved;
+    exp.status = newApproved <= 0.01 ? 'not_approved' : (newApproved >= exp.amount - 0.01 ? 'approved' : 'partially_approved');
+    exp.approvalReversals = exp.approvalReversals || [];
+    exp.approvalReversals.push({ id: 'rev_' + crypto.randomBytes(6).toString('hex'), approvalIds: matched.map(m => m.aid), amount: sum, by: req.user.name, at: now(), reason });
+    exp.updatedAt = now();
+    store.version = (store.version || 0) + 1;
+    saveExpenses(project.id, store);
+    res.json({ ok: true, item: { ...exp, approvals: shapeApprovalsForResponse(exp) } });
   });
 
   // ---------- POST: رفض مصروف ----------

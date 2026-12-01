@@ -269,6 +269,40 @@
   <button class="btn btn-primary btn-block" id="review-go" onclick="saveReview()" data-i18n="💾 حفظ">💾 حفظ</button>
 </div></div>
 
+<!-- التراجع عن اعتماد (Redo) — اختيار سجلات اعتماد محدَّدة للتراجع عنها، مع سبب إلزامي -->
+<div class="overlay" id="redo-ov"><div class="modal" style="max-width:560px">
+  <span class="modal-x" onclick="document.getElementById('redo-ov').classList.remove('open')">✕</span>
+  <h2 data-i18n="↩️ التراجع عن اعتماد المصروف">↩️ التراجع عن اعتماد المصروف</h2>
+  <div class="note note-info" id="redo-summary" style="font-size:12.5px"></div>
+  <div class="note note-warn hide" id="redo-legacy-note" style="font-size:12px;margin-top:8px"></div>
+
+  <div style="margin-top:12px">
+    <div class="spread" style="margin-bottom:6px">
+      <strong style="font-size:13px" data-i18n="سجلات الاعتماد">سجلات الاعتماد</strong>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:400;cursor:pointer;margin-bottom:0">
+        <input type="checkbox" id="redo-select-all" onchange="redoSelectAll(this.checked)" style="width:16px;height:16px;accent-color:var(--brand);cursor:pointer">
+        <span data-i18n="تحديد الكل">تحديد الكل</span>
+      </label>
+    </div>
+    <div style="overflow:auto;max-height:260px;border:1px solid var(--line);border-radius:10px">
+      <table style="width:100%">
+        <thead><tr><th style="width:36px"></th><th data-i18n="التاريخ">التاريخ</th><th data-i18n="بواسطة">بواسطة</th><th data-i18n="المبلغ">المبلغ</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <tbody id="redo-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note note-info" id="redo-preview" style="font-size:12.5px;margin-top:10px"></div>
+
+  <div class="field" style="margin-top:10px">
+    <label for="redo-reason" data-i18n="سبب التراجع *">سبب التراجع *</label>
+    <textarea id="redo-reason" rows="2" data-i18n-ph="اذكر سبب التراجع عن هذا الاعتماد…" placeholder="اذكر سبب التراجع عن هذا الاعتماد…" style="width:100%;resize:vertical;font-family:var(--font);background:var(--bg3);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px"></textarea>
+  </div>
+
+  <div class="note note-err hide" id="redo-err" role="alert"></div>
+  <button class="btn btn-danger btn-block" id="redo-go" onclick="saveRedo()" data-i18n="↩️ تأكيد التراجع">↩️ تأكيد التراجع</button>
+</div></div>
+
 <div class="toast" id="toast"><span></span></div>
 
 <script src="/saas/shared.js"></script>
@@ -349,6 +383,7 @@ Object.assign(I18N_EN, {
   'تم الاعتماد':'Approved', 'سبب الرفض (اختياري):':'Rejection reason (optional):', 'تم الرفض':'Rejected',
   'تسجيل الدفع':'Record payment', 'المبلغ المدفوع (ر.س) *':'Paid amount (SAR) *', 'تاريخ التحويل (ميلادي)':'Transfer date (Gregorian)',
   'مرجع التحويل (اختياري)':'Transfer reference (optional)', '📎 كشف التحويل البنكي *':'📎 Bank transfer statement *',
+  'رقم العملية / البنك / آخر 4 أرقام':'Transaction no. / bank / last 4 digits',
   'حفظ الدفع':'Save payment', 'المبلغ المعتمد:':'Approved amount:',
   'لا يمكن أن يتجاوز المبلغ المدفوع المبلغ المعتمد (':'Paid amount cannot exceed the approved amount (',
   'تم تسجيل الدفع':'Payment recorded', '💰 دُفع':'💰 Paid', 'لم يُدفع بعد':'Not paid yet', 'مرجع:':'Ref:',
@@ -366,14 +401,34 @@ Object.assign(I18N_EN, {
   'اعتماد ودفع':'Approve & pay', '١) الاعتماد':'1) Approval', '٢) الدفع ورفع سند الدفع':'2) Payment & voucher upload',
   'اعتماد مبلغ الآن (ر.س)':'Approve amount now (SAR)', 'تحويل مبلغ الآن (ر.س)':'Transfer amount now (SAR)',
   'الإجمالي:':'Total:', 'بانتظار اعتماد المالك':'Awaiting owner approval', 'لا يمكن تسجيل الدفع قبل الاعتماد.':'Payment cannot be recorded before approval.',
-  'معتمد جزئياً:':'Partially approved:', 'معتمد كلياً:':'Fully approved:',
+  'معتمد جزئياً:':'Partially approved:', 'معتمد كلياً:':'Fully approved:', 'اعتمده:':'Approved by:',
   'الحد المتاح للاعتماد الآن:':'Available to approve now:', 'إجمالي المعتمد بعد الحفظ:':'Total approved after save:',
   'إجمالي المحوَّل بعد الحفظ:':'Total transferred after save:', 'من المعتمد':'of the approved amount', 'من':'of',
   'المتاح للتحويل الآن:':'Available to transfer now:', '📎 سند الدفع / كشف التحويل':'📎 Payment voucher / transfer statement',
   '📎 إرفاق سند الدفع / كشف التحويل إلزامي':'📎 Attaching a payment voucher / transfer statement is mandatory',
   'أدخل مبلغاً للاعتماد أو للتحويل':'Enter an amount to approve or to transfer', '💾 حفظ':'💾 Save',
   'لديك':'You have', 'مصروف معتمد بانتظار التحويل — الإجمالي':'approved expense(s) awaiting transfer — total',
-  'عرض المصاريف بانتظار التحويل':'Show expenses awaiting transfer', 'اعتمد':'approved', 'مصروف':'expense', 'جاهز للتحويل':'ready to transfer'
+  'عرض المصاريف بانتظار التحويل':'Show expenses awaiting transfer', 'اعتمد':'approved', 'مصروف':'expense', 'جاهز للتحويل':'ready to transfer',
+  'بواسطة':'By', 'التراجع عن الاعتماد':'Reverse approval', 'غير معتمد':'Not approved',
+  'تم التراجع عن اعتماده بالكامل':'Its approval was fully reversed',
+  '↩️ التراجع عن اعتماد المصروف':'↩️ Reverse expense approval', 'سجلات الاعتماد':'Approval records', 'تحديد الكل':'Select all',
+  'سبب التراجع *':'Reason for reversal *', 'اذكر سبب التراجع عن هذا الاعتماد…':'State the reason for reversing this approval…',
+  '↩️ تأكيد التراجع':'↩️ Confirm reversal',
+  'المعتمد حالياً:':'Currently approved:', 'غير المعتمد بعد:':'Not yet approved:', 'المدفوع:':'Paid:', 'الحالة:':'Status:',
+  'يشمل المعتمد رصيداً سابقاً غير مُفصَّل بسجلات فردية:':'The approved amount includes an earlier balance not itemized into individual records:',
+  'غير قابل للتراجع الفردي عنه (فقط السجلات المذكورة أدناه قابلة للتراجع).':'not individually reversible (only the records listed below can be reversed).',
+  'تراجع عنه:':'Reversed by:', 'السبب:':'Reason:', 'تم التراجع عنه':'Reversed', 'قابل للتراجع':'Reversible',
+  'لا سجلات اعتماد فردية مخزّنة':'No individual approval records stored',
+  'اختر سجل اعتماد واحداً على الأقل لمعاينة الأثر.':'Select at least one approval record to preview the effect.',
+  'إجمالي المختار للتراجع عنه:':'Total selected to reverse:', 'المعتمد بعد التأكيد:':'Approved after confirming:', 'الحالة الناتجة:':'Resulting status:',
+  'هذا الاختيار يُنزل المعتمد تحت المدفوع بالفعل — سيُرفض عند التأكيد.':'This selection would bring the approved amount below what has already been paid — it will be rejected on confirmation.',
+  'اختر سجل اعتماد واحداً على الأقل':'Select at least one approval record', 'سبب التراجع إلزامي':'A reason for the reversal is required',
+  'تم التراجع':'Reversed',
+  'يشمل المعتمد رصيداً سابقاً من قبل تفعيل تتبّع السجلات الفردية:':'The approved amount includes an earlier balance from before individual-record tracking was enabled:',
+  'يمكن التراجع عنه كدفعة واحدة من آخر صف أدناه.':'it can be reversed as a single lump sum from the last row below.',
+  '(رصيد قديم)':'(earlier balance)', 'رصيد سابق (قبل التتبّع الفردي)':'Earlier balance (before individual tracking)',
+  'قابل للتراجع (دفعة واحدة)':'Reversible (lump sum)',
+  'سيُسجَّل كسجل جديد الآن يمثّل هذا الإجراء، دون تلفيق تاريخ سابق':'This will be recorded as a new record now representing this action — no past history is fabricated'
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(CUR){ renderBoqPicker(); if(EXP){ renderKpis(); renderList(); } if(CURVIEW==='materials'&&MREPORT) renderMaterialReport(MREPORT); } };
@@ -551,6 +606,7 @@ function renderList(){
       '<td style="white-space:normal;line-height:2">'+
         ((EXP.canApprove||EXP.canPay) && x.status!=='rejected'?('<button class="btn btn-ghost btn-icon" onclick="openReviewModal(\''+x.id+'\')" title="'+T('اعتماد ودفع')+'">💳</button> '):'')+
         (EXP.canApprove && x.status!=='rejected' && !(x.paidAmount>0)?('<button class="btn btn-ghost btn-icon" onclick="rejectExpense(\''+x.id+'\')" title="'+T('رفض')+'">❌</button> '):'')+
+        (hasReversibleApprovals(x)?('<button class="btn btn-ghost btn-icon" onclick="openRedoModal(\''+x.id+'\')" title="'+T('التراجع عن الاعتماد')+'">↩️</button> '):'')+
         (EXP.canManage?('<button class="btn btn-ghost btn-icon" onclick="openExpModal(\''+x.id+'\')" title="'+(lockedForMe(x)?T('رفع المستندات (معتمد — لا تعديل)'):T('تعديل'))+'">'+(lockedForMe(x)?'📎':'✎')+'</button> '):'')+
         (EXP.canDelete && !lockedForMe(x)?'<button class="btn btn-danger btn-icon" onclick="deleteExpense(\''+x.id+'\')" title="'+T('حذف')+'">🗑</button>':'')+'</td></tr>';
   }).join('') || '<tr><td colspan="12"><div class="empty-state"><div class="icon">🧾</div>'+T('لا مصاريف مسجّلة بعد')+'</div></td></tr>';
@@ -566,12 +622,27 @@ function bearerChip(x){
   var tip=settled?(T('سُوّي ضمن مستخلص:')+' '+x.settledMusNo+' — '+name):name;
   return '<span class="status-chip cell-ellipsis" style="background:#0c3324;color:#7ff0bb" title="'+esc(tip)+'">🧱 '+esc(name)+(settled?' ✓':'')+'</span>';
 }
+// يحصر الكسر الرقمي (معتمد/إجمالي) داخل اتجاه ثابت من اليسار لليمين — يمنع خوارزمية Bidi من عكس ترتيب الرقمين
+// بصرياً عند تضمينهما في جملة عربية (نفس الترتيب المنطقي يظهر دوماً: المعتمد أولاً ثم الإجمالي، كما في الإنجليزية)
+function ltrNum(s){ return '⁦'+s+'⁩'; }
 function statusChip(x){
   var st=x.status||'pending';
   if(st==='approved') return '<span class="status-chip status-approved">✅ '+T('معتمد')+'</span>';
-  if(st==='partially_approved') return '<span class="status-chip status-partially_approved" title="'+T('المعتمد:')+' '+money(x.approvedAmount)+' / '+money(x.amount)+' '+T('ر.س')+'">🟡 '+T('معتمد جزئياً')+' ('+money(x.approvedAmount)+'/'+money(x.amount)+')</span>';
+  if(st==='partially_approved') return '<span class="status-chip status-partially_approved" title="'+T('المعتمد:')+' '+ltrNum(money(x.approvedAmount)+' / '+money(x.amount))+' '+T('ر.س')+'">🟡 '+T('معتمد جزئياً')+' ('+ltrNum(money(x.approvedAmount)+'/'+money(x.amount))+')</span>';
   if(st==='rejected') return '<span class="status-chip status-rejected"'+(x.rejectReason?' title="'+esc(x.rejectReason)+'"':'')+'>❌ '+T('مرفوض')+'</span>';
+  if(st==='not_approved') return '<span class="status-chip status-rejected" title="'+T('تم التراجع عن اعتماده بالكامل')+'">↩️ '+T('غير معتمد')+'</span>';
   return '<span class="status-chip status-pending">⏳ '+T('بانتظار الاعتماد')+'</span>';
+}
+// الرصيد المعتمد غير المُغطَّى بأي سجل فردي متتبَّع (اعتمادات سابقة على تفعيل تتبّع السجلات الفردية)
+function legacyBalanceOf(x){
+  var tracked=round2((x.approvals||[]).filter(function(a){return !a.reversed}).reduce(function(s,a){return s+(Number(a.amount)||0)},0));
+  return round2((x.approvedAmount||0)-tracked);
+}
+// أهو مصروف فيه ما يمكن التراجع عنه؟ (سجل فردي لم يُتراجَع عنه، أو رصيد قديم غير مُفصَّل) — زر ↩️ التراجع يظهر لهذا فقط
+function hasReversibleApprovals(x){
+  if(!(EXP && EXP.canRedo && ['approved','partially_approved'].includes(x.status))) return false;
+  if((x.approvals||[]).some(function(a){return !a.reversed})) return true;
+  return legacyBalanceOf(x)>0.01;
 }
 function isImageUrl(url){ return /\.(png|jpe?g|webp|gif)$/i.test(String(url||'')); }
 // مستندات المصروف الثلاثة مجمّعة مع نوع كل مستند — المرفقات القديمة (docs) تُعامَل كفاتورة عند عدم وجود invoiceDocs
@@ -765,7 +836,7 @@ function syncExpense(id){
 }
 
 function paymentLine(x){
-  if(x.status==='pending' || x.status==='rejected') return '';
+  if(x.status==='pending' || x.status==='rejected' || x.status==='not_approved') return '';
   if(x.paidAmount>0){
     var tip=[]; if(x.paidAt) tip.push(x.paidAt); if(x.paymentRef) tip.push(T('مرجع:')+' '+x.paymentRef);
     var docs=x.paymentDocs||[];
@@ -799,7 +870,7 @@ function openReviewModal(id){
     document.getElementById('review-appr-amount').disabled = remApprove<=0.01;
   } else {
     apprSec.classList.add('hide'); apprRO.classList.remove('hide');
-    apprRO.innerHTML = (REVIEW.status==='pending')
+    apprRO.innerHTML = (['pending','not_approved'].includes(REVIEW.status))
       ? ('⏳ <strong>'+T('بانتظار اعتماد المالك')+'</strong> — '+T('لا يمكن تسجيل الدفع قبل الاعتماد.'))
       : ((REVIEW.status==='partially_approved' ? ('✅ '+T('معتمد جزئياً:')+' <strong>'+money(REVIEW.approvedAmount)+' '+T('ر.س')+'</strong>') : ('✅ '+T('معتمد كلياً:')+' <strong>'+money(REVIEW.approvedAmount)+' '+T('ر.س')+'</strong>')) + (REVIEW.approvedBy?(' · '+T('اعتمده:')+' '+esc(REVIEW.approvedBy)):''));
   }
@@ -808,7 +879,7 @@ function openReviewModal(id){
   document.getElementById('review-paid-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('review-pay-ref').value='';
   renderReviewPayDocs();
-  if(appr) reviewApprChanged(); else setReviewPayEnabled(REVIEW.status!=='pending' && remPay>0.01);
+  if(appr) reviewApprChanged(); else setReviewPayEnabled(!['pending','not_approved'].includes(REVIEW.status) && remPay>0.01);
   reviewPayChanged();
   document.getElementById('review-ov').classList.add('open');
 }
@@ -870,6 +941,111 @@ function saveReview(){
     if(!r.ok){ errEl.textContent=(r.d&&r.d.error)||T('تعذّر'); errEl.classList.remove('hide'); return; }
     document.getElementById('review-ov').classList.remove('open');
     toast('✅ '+T('تم الحفظ')); loadExpenses();
+  });
+}
+
+// ---------- التراجع عن اعتماد (Redo) — اختيار سجل/سجلات اعتماد فردية محدَّدة للتراجع عنها، بسبب إلزامي.
+// لا يمسّ الدفعات إطلاقاً — الخادم يرفض أي تراجع يُنزل المعتمد تحت المدفوع فعلاً (رسالة واضحة بدل تعديل صامت).
+var REDO=null, REDO_SELECTED={};
+function openRedoModal(id){
+  REDO=(EXP.items||[]).find(function(i){return i.id===id}); if(!REDO) return;
+  REDO_SELECTED={};
+  document.getElementById('redo-err').classList.add('hide');
+  document.getElementById('redo-reason').value='';
+  document.getElementById('redo-select-all').checked=false;
+  var remaining=round2(Math.max(0,(REDO.amount||0)-(REDO.approvedAmount||0)));
+  document.getElementById('redo-summary').innerHTML =
+    '<strong>'+esc(REDO.description||typeLabel(REDO.type))+'</strong>'+
+    '<div style="margin-top:6px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px">'+
+      '<span>'+T('الإجمالي:')+' <strong>'+money2(REDO.amount)+'</strong></span>'+
+      '<span>'+T('المعتمد حالياً:')+' <strong>'+money2(REDO.approvedAmount)+'</strong></span>'+
+      '<span>'+T('غير المعتمد بعد:')+' <strong>'+money2(remaining)+'</strong></span>'+
+      '<span>'+T('المدفوع:')+' <strong>'+money2(REDO.paidAmount||0)+'</strong></span>'+
+    '</div>'+
+    '<div style="margin-top:6px">'+T('الحالة:')+' '+statusChip(REDO)+'</div>';
+
+  var legacy=legacyBalanceOf(REDO);
+  var legacyNote=document.getElementById('redo-legacy-note');
+  if(legacy>0.01){
+    legacyNote.classList.remove('hide');
+    legacyNote.textContent='ℹ️ '+T('يشمل المعتمد رصيداً سابقاً من قبل تفعيل تتبّع السجلات الفردية:')+' '+money2(legacy)+' — '+T('يمكن التراجع عنه كدفعة واحدة من آخر صف أدناه.');
+  } else { legacyNote.classList.add('hide'); legacyNote.textContent=''; }
+
+  renderRedoRows();
+  redoRenderPreview();
+  document.getElementById('redo-ov').classList.add('open');
+}
+// قائمة كل المعرّفات القابلة للاختيار حالياً (سجلات فردية غير مُتراجَع عنها + الرصيد القديم إن وُجد)
+function redoSelectableIds(){
+  var ids=(REDO.approvals||[]).filter(function(a){return !a.reversed}).map(function(a){return a.id});
+  if(legacyBalanceOf(REDO)>0.01) ids.push('__legacy__');
+  return ids;
+}
+function renderRedoRows(){
+  var rows=(REDO.approvals||[]).slice().sort(function(a,b){return (b.at||'').localeCompare(a.at||'')});
+  var html = rows.map(function(a){
+    if(a.reversed){
+      var who=a.legacy?T('(رصيد قديم)'):esc(a.by||'');
+      var tip=T('تراجع عنه:')+' '+esc(a.reversedBy||'')+' · '+fmtDate(a.reversedAt)+(a.reverseReason?(' · '+T('السبب:')+' '+esc(a.reverseReason)):'');
+      return '<tr style="opacity:.55"><td></td><td>'+(a.legacy?'—':fmtDate(a.at))+'</td><td>'+who+'</td><td class="amount">'+money(a.amount)+'</td><td><span class="status-chip status-rejected" title="'+esc(tip)+'">↩️ '+T('تم التراجع عنه')+'</span></td></tr>';
+    }
+    var checked=REDO_SELECTED[a.id]?' checked':'';
+    return '<tr><td><input type="checkbox" data-aid="'+esc(a.id)+'" onchange="redoCheckboxChanged(this)"'+checked+' style="width:16px;height:16px;accent-color:var(--brand);cursor:pointer"></td>'+
+      '<td>'+fmtDate(a.at)+'</td><td>'+esc(a.by||'')+'</td><td class="amount">'+money(a.amount)+'</td>'+
+      '<td><span class="status-chip status-approved">✅ '+T('قابل للتراجع')+'</span></td></tr>';
+  }).join('');
+  var legacy=legacyBalanceOf(REDO);
+  if(legacy>0.01){
+    var lchecked=REDO_SELECTED['__legacy__']?' checked':'';
+    html += '<tr style="border-top:2px dashed var(--line)"><td><input type="checkbox" data-aid="__legacy__" onchange="redoCheckboxChanged(this)"'+lchecked+' style="width:16px;height:16px;accent-color:var(--brand);cursor:pointer"></td>'+
+      '<td>—</td><td><em>'+T('رصيد سابق (قبل التتبّع الفردي)')+'</em></td><td class="amount">'+money(legacy)+'</td>'+
+      '<td><span class="status-chip status-approved" title="'+T('سيُسجَّل كسجل جديد الآن يمثّل هذا الإجراء، دون تلفيق تاريخ سابق')+'">✅ '+T('قابل للتراجع (دفعة واحدة)')+'</span></td></tr>';
+  }
+  document.getElementById('redo-rows').innerHTML = html || ('<tr><td colspan="5" class="muted center">'+T('لا سجلات اعتماد فردية مخزّنة')+'</td></tr>');
+}
+function redoSelectAll(checked){
+  REDO_SELECTED={};
+  if(checked){ redoSelectableIds().forEach(function(id){ REDO_SELECTED[id]=true; }); }
+  renderRedoRows(); redoRenderPreview();
+}
+function redoCheckboxChanged(cb){
+  if(cb.checked) REDO_SELECTED[cb.dataset.aid]=true; else delete REDO_SELECTED[cb.dataset.aid];
+  var selectable=redoSelectableIds();
+  document.getElementById('redo-select-all').checked = selectable.length>0 && selectable.every(function(id){return REDO_SELECTED[id]});
+  redoRenderPreview();
+}
+function redoSelectedSum(selectedIds){
+  var sum=round2((REDO.approvals||[]).filter(function(a){return !a.legacy && selectedIds.indexOf(a.id)!==-1}).reduce(function(s,a){return s+(Number(a.amount)||0)},0));
+  if(selectedIds.indexOf('__legacy__')!==-1) sum=round2(sum+legacyBalanceOf(REDO));
+  return sum;
+}
+function redoRenderPreview(){
+  var selectedIds=Object.keys(REDO_SELECTED).filter(function(k){return REDO_SELECTED[k]});
+  var sum=redoSelectedSum(selectedIds);
+  var newApproved=round2(Math.max(0,(REDO.approvedAmount||0)-sum));
+  var newStatus = newApproved<=0.01 ? 'not_approved' : (newApproved>=REDO.amount-0.01 ? 'approved' : 'partially_approved');
+  var fakeForChip={status:newStatus, approvedAmount:newApproved, amount:REDO.amount};
+  var el=document.getElementById('redo-preview');
+  if(!selectedIds.length){ el.innerHTML=T('اختر سجل اعتماد واحداً على الأقل لمعاينة الأثر.'); return; }
+  el.innerHTML = T('إجمالي المختار للتراجع عنه:')+' <strong>'+money2(sum)+'</strong>'+
+    '<div style="margin-top:4px">'+T('المعتمد بعد التأكيد:')+' <strong>'+money2(newApproved)+'</strong> · '+T('الحالة الناتجة:')+' '+statusChip(fakeForChip)+'</div>'+
+    (newApproved < (REDO.paidAmount||0)-0.01 ? ('<div style="margin-top:6px;color:#ff9d9d">⚠ '+T('هذا الاختيار يُنزل المعتمد تحت المدفوع بالفعل — سيُرفض عند التأكيد.')+'</div>') : '');
+}
+function saveRedo(){
+  if(!REDO) return;
+  var errEl=document.getElementById('redo-err'); errEl.classList.add('hide');
+  var selected=Object.keys(REDO_SELECTED).filter(function(k){return REDO_SELECTED[k]});
+  if(!selected.length){ errEl.textContent=T('اختر سجل اعتماد واحداً على الأقل'); errEl.classList.remove('hide'); return; }
+  var includeLegacy = selected.indexOf('__legacy__')!==-1;
+  var ids = selected.filter(function(k){return k!=='__legacy__'});
+  var reason=document.getElementById('redo-reason').value.trim();
+  if(!reason){ errEl.textContent=T('سبب التراجع إلزامي'); errEl.classList.remove('hide'); return; }
+  var btn=document.getElementById('redo-go'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> '+T('جارٍ…');
+  api('POST','/api/projects/'+CUR.id+'/expenses/'+REDO.id+'/approvals/reverse',{approvalIds:ids,includeLegacy:includeLegacy,reason:reason}).then(function(r){
+    btn.disabled=false; btn.innerHTML=T('↩️ تأكيد التراجع');
+    if(!r.ok){ errEl.textContent=(r.d&&r.d.error)||T('تعذّر'); errEl.classList.remove('hide'); return; }
+    document.getElementById('redo-ov').classList.remove('open');
+    toast('✅ '+T('تم التراجع')); loadExpenses();
   });
 }
 

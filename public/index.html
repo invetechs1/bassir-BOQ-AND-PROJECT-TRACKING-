@@ -361,7 +361,7 @@
   <div class="nav-tab" data-tab="archive" onclick="switchTab('archive')"><span data-i18n="📁 الأرشيف والمستندات">📁 الأرشيف والمستندات</span> <span class="tab-count" id="tc-archive">0</span></div>
   <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')" title="مصاريف وربحية المشروع"><span data-i18n="💰 المصاريف والربحية">💰 المصاريف والربحية</span></div>
   <div class="nav-tab" data-tab="warehouse" onclick="switchTab('warehouse')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
-  <div class="nav-tab" onclick="openMatprodModule()" title="المواد مقابل الإنتاجية"><span data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</span></div>
+  <div class="nav-tab" data-tab="matprod" onclick="switchTab('matprod')" title="المواد مقابل الإنتاجية"><span data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</span></div>
 </div>
 
 <div class="main">
@@ -751,6 +751,11 @@
   <!-- ===================== المستودع (مضمّن داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-warehouse">
     <iframe id="warehouse-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== المواد مقابل الإنتاجية (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-matprod">
+    <iframe id="matprod-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
 </div><!-- /main -->
@@ -1520,6 +1525,8 @@ Object.assign(I18N_EN, {
   '🧱 مقاولو الباطن':'🧱 Subcontractors',
   '📁 الأرشيف والمستندات':'📁 Archive & Documents',
   '💰 المصاريف والربحية':'💰 Expenses & Profitability',
+  '📦 المستودع':'📦 Warehouse',
+  '📊 المواد والإنتاجية':'📊 Materials vs Productivity',
   '📷 ملفات التقارير اليومية':'📷 Daily report files',
   '🕵 مستندات اعتمادات الاستشاري':'🕵 Consultant approval documents',
   '💰 مرفقات المستخلصات':'💰 Claim attachments',
@@ -1615,6 +1622,8 @@ Object.assign(I18N_EN, {
   'أعمال إضافية خارج العقد (معتمدة، ر.س)':'Extra works outside contract (approved, SAR)',
   'إفراج محتجز ضمان (ختامي، ر.س)':'Retention release (final, SAR)',
   'إيجار معدات/عدد':'Equipment/tools rental', 'تكاليف نيابة عنه':'Back-charges / on-behalf costs',
+  'إيجار معدات/عدد (ر.س)':'Equipment/tools rental (SAR)', 'تكاليف نيابة عنه (ر.س)':'Back-charges / on-behalf costs (SAR)',
+  'تراكمي':'cumulative',
   'تطبيق ضريبة القيمة المضافة':'Apply VAT', 'نسبة الضريبة %':'VAT rate %',
   '⛔ صدرت شهادة ختامية لهذا المقاول مسبقاً — لا يمكن فتح شهادة دورية جديدة بعد الإقفال.':'⛔ A final certificate has already been issued for this subcontractor — no new interim certificate can be opened after closeout.',
   'ما سبق صرفه فعلياً':'Actually paid so far',
@@ -1685,6 +1694,10 @@ function toggleLang(){
   applyDir();
   translateStaticDOM();
   if (state) renderAll();
+  // الوحدات المضمّنة (iframe) لا تلتقط تبديل اللغة تلقائياً — تُحدَّث بإعادة تحميلها فقط إن كانت التبويبة الحالية نشطة
+  const activeTab = document.querySelector('.nav-tab.active');
+  const activeId = activeTab && activeTab.dataset.tab;
+  if (typeof EMBEDDED_TAB_PATHS !== 'undefined' && EMBEDDED_TAB_PATHS[activeId]) refreshEmbeddedIframe(activeId);
 }
 
 // رسائل أخطاء الخادم (يرسل الخادم كوداً ثابتاً، والترجمة هنا)
@@ -1987,7 +2000,7 @@ function switchProject(id){
   if (changed) {
     const activeTab = document.querySelector('.nav-tab.active');
     const activeId = activeTab && activeTab.dataset.tab;
-    if (activeId === 'expenses' || activeId === 'warehouse') refreshEmbeddedIframe(activeId);
+    if (EMBEDDED_TAB_PATHS[activeId]) refreshEmbeddedIframe(activeId);
   }
 }
 
@@ -2980,20 +2993,16 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
-  if (id === 'expenses' || id === 'warehouse') refreshEmbeddedIframe(id);
+  if (id === 'expenses' || id === 'warehouse' || id === 'matprod') refreshEmbeddedIframe(id);
 }
 
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');
-  if (!ifr) return;
-  const path = id === 'expenses' ? '/expenses' : '/warehouse';
+  const path = EMBEDDED_TAB_PATHS[id];
+  if (!ifr || !path) return;
   ifr.src = path + '?embed=1&project=' + state.currentProjectId;
-}
-
-function openMatprodModule(){
-  if (!state || !state.currentProjectId) return;
-  window.open('/matprod?project=' + state.currentProjectId, '_blank');
 }
 
 // ============================================================

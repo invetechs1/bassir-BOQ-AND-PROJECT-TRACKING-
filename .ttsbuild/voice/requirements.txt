@@ -1,0 +1,9 @@
+# Saudi male XTTS voice-over — pinned, working set (Python 3.13, CPU).
+# transformers MUST stay in the 4.57.x line: XTTS (coqui-tts 0.28) breaks on
+# transformers 5.x because of the changed generation/cache API.
+coqui-tts[codec]==0.28.0
+transformers==4.57.1
+torch
+torchaudio
+soundfile
+huggingface_hub

@@ -71,10 +71,13 @@ class SaudiVoice:
         self.model.cpu()
         self.gpt_latent, self.spk_emb = self.model.get_conditioning_latents(audio_path=[ref])
 
-    def say(self, text, speed=0.90, temperature=0.65):
+    def say(self, text, speed=0.95, temperature=0.80, top_p=0.88, top_k=50,
+            repetition_penalty=5.0):
+        # Defaults tuned for maximum naturalness (highest SQUIM-MOS in sweeps).
         out = self.model.inference(
             text, "ar", self.gpt_latent, self.spk_emb,
-            temperature=temperature, length_penalty=1.0, repetition_penalty=2.0,
+            temperature=temperature, length_penalty=1.0,
+            repetition_penalty=repetition_penalty, top_p=top_p, top_k=top_k,
             speed=speed, enable_text_splitting=True,
         )
         wav = np.asarray(out["wav"], dtype=np.float32)
@@ -95,7 +98,7 @@ def main():
     ap.add_argument("--out", default="out.wav", help="output wav (with --text)")
     ap.add_argument("--out-dir", help="output folder for s0.wav.. (with --file)")
     ap.add_argument("--ref", default=DEF_REF, help="speaker reference wav")
-    ap.add_argument("--speed", type=float, default=0.90)
+    ap.add_argument("--speed", type=float, default=0.95)
     a = ap.parse_args()
     if not a.text and not a.file:
         ap.error("provide --text or --file")

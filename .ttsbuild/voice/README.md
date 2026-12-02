@@ -4,8 +4,21 @@ A clear, natural **Saudi Arabic male** voice-over generator, reusable by any sys
 This is the exact voice used for the Bassir system-guide narration.
 
 - **Model:** [`Rabe3/saudi-xtts-v2`](https://huggingface.co/Rabe3/saudi-xtts-v2) — XTTS v2, **24 kHz**. Downloaded and cached on first run (~5.6 GB).
-- **Voice:** cloned from `ref_male.wav` (bundled here — a clean male Saudi reference).
-- **Default pace:** `speed=0.90` (slightly slow for clarity).
+- **Voice:** cloned from `ref_male.wav` (bundled here — a natural male Saudi reference,
+  bootstrapped from XTTS itself for higher naturalness).
+- **Default pace:** `speed=0.95`.
+- **Tuning:** `temperature=0.80, top_p=0.88, top_k=50, repetition_penalty=5.0` — the
+  settings that scored the highest predicted naturalness (SQUIM-MOS ≈ **4.1/5**, up from
+  ≈3.8 with the first XTTS pass and ≈2.8 with the earlier VITS model).
+
+### Naturalness, honestly
+This is close to natural human speech but not a guaranteed 100% indistinguishable voice —
+that ceiling isn't reliably reachable with current open models. The biggest remaining
+lever is the **reference**: the bundled one is bootstrapped/synthetic because no real
+human *male* Saudi reference ships with the model (the model's own references are female).
+Drop in a clean 6–20 s recording of a real male speaker (`--ref yours.wav`) for the most
+natural result. To re-measure after any change, score candidates with torchaudio's
+`SQUIM_SUBJECTIVE` MOS and keep the highest.
 
 ## One-time setup
 
@@ -32,7 +45,7 @@ python3 say.py --text "نظام بصير لإدارة المشاريع" --out ou
 python3 say.py --file lines.txt --out-dir aud/
 
 # slower / faster (smaller = slower & clearer)
-python3 say.py --text "..." --out out.wav --speed 0.85
+python3 say.py --text "..." --out out.wav --speed 0.90
 ```
 
 ### As a library

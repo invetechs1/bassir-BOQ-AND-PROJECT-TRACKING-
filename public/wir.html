@@ -1,0 +1,252 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقق والتأكد الآلي للمستخلصات — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  body.embed .topbar{display:none !important}
+  body.embed .wrap{padding-top:12px !important}
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap;margin-bottom:14px}
+  .seg button{background:transparent;border:0;color:var(--text3);font-weight:700;padding:7px 13px;border-radius:7px;cursor:pointer;font-family:var(--font);font-size:13px}
+  .seg button.on{background:#0e2e3340;color:var(--text)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .c-own{background:#1a2740;color:#9dc0ff;border:1px solid #27508c}
+  .c-sub{background:#0c3324;color:#7ff0bb;border:1px solid #1c6b47}
+  .s-high{background:#3a1420;color:#ff8ba3;border:1px solid #7a2238}
+  .s-ok{background:#0d3b2b;color:#43e0a0;border:1px solid #1c6b47}
+  .s-na{background:#1b2430;color:#9fb0c6;border:1px solid #2a3647}
+  .wform{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:760px){.wform{grid-template-columns:1fr}}
+  .find{border-radius:10px;padding:9px 12px;margin-bottom:7px;font-size:12.5px;line-height:1.6}
+  .find.high{background:#2a0f16;border:1px solid #7a2238}
+  .find.medium{background:#2a1f0c;border:1px solid #7a5a1c}
+  .val-green{color:#43e0a0;font-weight:800}
+  .val-amber{color:#ffcf8a;font-weight:800}
+  .big{font-size:26px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span>🛡️ التحقق الآلي للمستخلصات</span></div>
+  <div class="row"><a class="btn btn-ghost btn-sm" href="/">→ النظام</a><a class="btn btn-ghost btn-sm" href="/expenses">💵 المصاريف</a><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2>تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label>اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label>كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:12px">
+      <div class="kpi"><div class="k-label">📋 استلامات معتمدة</div><div class="k-val" id="k-acc">—</div></div>
+      <div class="kpi"><div class="k-label">⚠ حالات تحتاج مراجعة</div><div class="k-val" id="k-flag" style="color:var(--red)">—</div><div class="k-sub">تكرار/تجاوز</div></div>
+      <div class="kpi"><div class="k-label">🟢 قيمة أعمال الشهر المعتمدة</div><div class="k-val" id="k-month" style="color:#43e0a0">—</div><div class="k-sub">مستحقة للمطالبة</div></div>
+      <div class="kpi"><div class="k-label">💰 إجمالي المعتمد (كل المدة)</div><div class="k-val" id="k-total" style="color:var(--teal)">—</div></div>
+    </div>
+
+    <div class="seg" id="view-seg">
+      <button class="on" data-v="verify" onclick="setView('verify')">🛡️ التحقق والتأكد</button>
+      <button data-v="factory" onclick="setView('factory')">🏭 مصنع الإنتاجية (القيمة)</button>
+      <button data-v="acc" onclick="setView('acc')">📋 سجل الاستلامات</button>
+    </div>
+
+    <!-- التحقق -->
+    <div id="v-verify">
+      <div class="panel" style="margin-bottom:14px">
+        <div class="spread" style="margin-bottom:8px"><strong>🤖 وكيل التحقق والتأكد</strong><span class="hint">يطابق المطالَب مع ما اعتمده الاستشاري (WIR) ويكشف التكرار والتجاوز</span></div>
+        <div id="verdict" style="font-weight:800;font-size:14px;margin-bottom:10px"></div>
+        <div id="findings"></div>
+      </div>
+      <div class="panel">
+        <div class="spread" style="margin-bottom:8px"><strong>📊 المطابقة لكل بند — المطالَب مقابل المعتمد من الاستشاري</strong></div>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>البند</th><th>معتمد الاستشاري</th><th>مطالبة العميل</th><th>مطالبة الباطن</th><th>الحكم</th></tr></thead>
+          <tbody id="chk-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- مصنع الإنتاجية -->
+    <div id="v-factory" class="hide">
+      <div class="panel" style="margin-bottom:12px">
+        <div class="spread" style="margin-bottom:6px"><strong>🏭 قيمة الأعمال المعتمدة — المشروع كمصنع منتجاته جدول الكميات</strong></div>
+        <div class="note note-info" style="font-size:12px">كل استلام معتمد = الكمية × سعر الوحدة = قيمة مستحقة. يومياً تظهر قيمة الإنتاجية المعتمدة (أخضر)، وبنهاية الشهر إجماليها هو قيمة مستخلصنا من العميل.</div>
+        <div style="margin-top:10px">قيمة أعمال هذا الشهر المعتمدة: <span class="big val-green" id="f-month">0</span> <span class="hint">ر.س · مستحقة للمطالبة من العميل</span></div>
+      </div>
+      <div class="grid g2">
+        <div class="panel">
+          <div class="spread" style="margin-bottom:8px"><strong>📅 القيمة اليومية المعتمدة</strong><span class="hint">الأخضر = اعتمده الاستشاري</span></div>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>اليوم</th><th>عدد الاستلامات</th><th>القيمة المعتمدة</th><th>بانتظار الاعتماد</th></tr></thead>
+            <tbody id="daily-body"></tbody>
+          </table></div>
+        </div>
+        <div class="panel">
+          <div class="spread" style="margin-bottom:8px"><strong>🗓 الإجمالي الشهري</strong></div>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>الشهر</th><th>عدد الاستلامات</th><th>قيمة الأعمال المعتمدة</th></tr></thead>
+            <tbody id="monthly-body"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- سجل الاستلامات -->
+    <div id="v-acc" class="hide">
+      <div class="panel" id="acc-form-panel" style="margin-bottom:12px">
+        <div class="spread" style="margin-bottom:8px"><strong>➕ إضافة استلام معتمد (WIR)</strong><span class="hint">إرفاق ملف الاستشاري الأصلي إلزامي — هو مصدر الحقيقة</span></div>
+        <div class="wform">
+          <div class="field"><label>رقم WIR</label><input id="a-wir" placeholder="مثال: WIR-1245"></div>
+          <div class="field"><label>البند (من جدول الكميات)</label><select id="a-item" onchange="aItemChanged()"></select></div>
+          <div class="field"><label>الكمية المعتمدة</label><input type="number" id="a-qty" min="0" step="0.01"><div class="hint" id="a-val"></div></div>
+          <div class="field"><label>الجهة المنفّذة *</label>
+            <select id="a-bearer" onchange="aBearerChanged()"><option value="own">🏢 ذاتي — فريق الشركة</option><option value="sub">🧱 مقاول باطن</option></select>
+          </div>
+          <div class="field" id="a-sub-f" style="display:none"><label>أي مقاول باطن؟</label><select id="a-sub"></select></div>
+          <div class="field"><label id="a-villa-label">الوحدة (اختياري)</label><select id="a-villa"></select></div>
+          <div class="field"><label>تاريخ اعتماد الاستشاري <span class="hint">(ميلادي)</span></label><input type="date" id="a-date" lang="en-GB"></div>
+          <div class="field full"><label>📎 ملف الاستشاري الأصلي (WIR ممهور/موقّع) — صورة/PDF *</label>
+            <input type="file" id="a-file" accept="image/*,.pdf,application/pdf" onchange="aFilePicked(this)">
+            <div class="hint" id="a-file-name"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="addAcceptance()">➕ تسجيل الاستلام</button>
+      </div>
+      <div class="panel">
+        <div class="spread" style="margin-bottom:8px"><strong>سجل الاستلامات المعتمدة</strong><span class="hint" id="acc-count"></span></div>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>WIR</th><th>التاريخ</th><th>البند</th><th>الكمية</th><th>القيمة</th><th>المنفّذ</th><th>الوحدة</th><th>الأصل</th><th>مستهلك/متبقٍ</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="acc-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, A=null, VIEW='verify', PENDING_DOC=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function money(n){return num(n)+' ر.س'}
+function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2800)}
+function show(el,on){document.getElementById(el).classList[on?'remove':'add']('hide')}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  try{ if(new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed'); }catch(e){}
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||('مشروع '+p.id))+'</option>'}).join('')||'<option value="">لا مشاريع</option>';
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||'فشل الدخول'; e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
+function setView(v){ VIEW=v; [].forEach.call(document.querySelectorAll('#view-seg button'),function(b){b.classList.toggle('on',b.dataset.v===v)}); ['verify','factory','acc'].forEach(function(x){document.getElementById('v-'+x).classList.toggle('hide',x!==v)}); }
+
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  api('GET','/api/projects/'+PID+'/wir').then(function(r){ if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll(); });
+}
+function fillSelects(){
+  var it=document.getElementById('a-item'); if(it) it.innerHTML='<option value="">— اختر البند —</option>'+(A.boqItems||[]).map(function(x){return '<option value="'+esc(x.id)+'" data-rate="'+x.unitRate+'">'+esc(x.id)+' — '+esc((x.desc||'').slice(0,45))+' ('+num(x.unitRate)+' ر.س/'+esc(x.unit||'')+')</option>'}).join('');
+  var sub=document.getElementById('a-sub'); if(sub) sub.innerHTML=(A.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||'<option value="">لا مقاولون</option>';
+  var ul=A.unitLabel||'وحدة'; var vl=document.getElementById('a-villa-label'); if(vl) vl.textContent=ul+' (اختياري)';
+  var v=document.getElementById('a-villa'); if(v) v.innerHTML='<option value="">— بدون '+esc(ul)+' —</option>'+(A.villas||[]).map(function(x){return '<option value="'+esc(x.no)+'">'+esc(x.no)+(x.sheet?(' ('+esc(x.sheet)+')'):'')+'</option>'}).join('');
+}
+function aItemChanged(){ var o=document.getElementById('a-item').selectedOptions[0]; var r=o?Number(o.dataset.rate||0):0; var q=Number(document.getElementById('a-qty').value)||0; document.getElementById('a-val').textContent=r?('القيمة: '+money(r*q)):''; }
+function aBearerChanged(){ document.getElementById('a-sub-f').style.display=document.getElementById('a-bearer').value==='sub'?'':'none'; }
+function chkCell(c){ if(c.status==='over') return '<span class="chip s-high">🔴 تجاوز</span>'; if(c.status==='ok') return '<span class="chip s-ok">✅ مطابق</span>'; return '<span class="chip s-na">— بلا استلام</span>'; }
+function renderAll(){
+  document.getElementById('k-acc').textContent=A.summary.acceptances;
+  document.getElementById('k-flag').textContent=A.summary.flagged;
+  document.getElementById('k-month').textContent=money(A.summary.thisMonthValue);
+  document.getElementById('k-total').textContent=money(A.summary.approvedValue);
+  document.getElementById('acc-form-panel').style.display=A.canManage?'':'none';
+  fillSelects(); aBearerChanged();
+  if(!document.getElementById('a-date').value) document.getElementById('a-date').value=new Date().toISOString().slice(0,10);
+  // التحقق
+  document.getElementById('verdict').textContent=A.verdict;
+  document.getElementById('findings').innerHTML=(A.findings||[]).length?(A.findings||[]).map(function(f){return '<div class="find '+(f.sev==='high'?'high':'medium')+'">'+esc(f.text)+'</div>'}).join(''):'<div class="hint">لا ملاحظات — لا تكرار ولا تجاوز.</div>';
+  document.getElementById('chk-body').innerHTML=(A.itemChecks||[]).length?(A.itemChecks||[]).map(function(c){
+    return '<tr><td><strong>'+esc(c.itemId)+'</strong> '+esc((c.desc||'').slice(0,40))+'</td><td class="amount" style="color:#43e0a0">'+num(c.approved)+'</td><td class="amount'+(c.clientOver>0?' bal-neg':'')+'">'+num(c.claimed)+(c.clientOver>0?(' <span class="hint">(+'+num(c.clientOver)+')</span>'):'')+'</td><td class="amount'+(c.subOver>0?' bal-neg':'')+'">'+num(c.subClaimed)+(c.subOver>0?(' <span class="hint">(+'+num(c.subOver)+')</span>'):'')+'</td><td>'+chkCell(c)+'</td></tr>';
+  }).join(''):'<tr><td colspan="5" class="muted center">لا بيانات بعد</td></tr>';
+  // المصنع
+  document.getElementById('f-month').textContent=num(A.valuation.thisMonth.value);
+  document.getElementById('daily-body').innerHTML=(A.valuation.daily||[]).length?(A.valuation.daily||[]).map(function(d){
+    return '<tr><td>'+esc(d.date)+'</td><td>'+d.count+'</td><td class="amount val-green">'+money(d.value)+'</td><td class="amount" style="color:var(--text3)">'+(d.pending>0?money(d.pending):'—')+'</td></tr>';
+  }).join(''):'<tr><td colspan="4" class="muted center">لا إنتاجية معتمدة بعد</td></tr>';
+  document.getElementById('monthly-body').innerHTML=(A.valuation.monthly||[]).length?(A.valuation.monthly||[]).map(function(m){
+    return '<tr><td><strong>'+esc(m.month)+'</strong></td><td>'+m.count+'</td><td class="amount val-green">'+money(m.value)+'</td></tr>';
+  }).join(''):'<tr><td colspan="3" class="muted center">—</td></tr>';
+  // الاستلامات
+  document.getElementById('acc-count').textContent=(A.acceptances||[]).length+' استلام';
+  var cm=A.canManage;
+  document.getElementById('acc-body').innerHTML=(A.acceptances||[]).length?(A.acceptances||[]).map(function(a){
+    var who=a.bearer==='sub'?('<span class="chip c-sub">🧱 '+esc(a.contractor)+'</span>'):'<span class="chip c-own">🏢 ذاتي</span>';
+    var doc=a.doc&&a.doc.url?('<a href="'+esc(a.doc.url)+'" target="_blank" style="color:var(--accent)">'+(String(a.doc.url).endsWith('.pdf')?'📄':'🖼')+' فتح</a>'):'<span class="chip s-high">بلا أصل</span>';
+    var st=a.over||a.multi?'<span class="chip s-high" title="'+esc(a.flags.map(function(f){return f.text}).join(' · '))+'">⚠ مراجعة</span>':(a.status==='approved'?'<span class="chip s-ok">✅ معتمد</span>':'<span class="chip s-na">بانتظار</span>');
+    if(a.ocrMismatch) st+=' <span class="chip s-high" title="قيمة OCR تختلف عن المُدخلة">OCR≠</span>';
+    var del=(cm&&!a.locked)?'<button class="btn btn-ghost btn-sm" onclick="delAcc(\''+a.id+'\')">🗑</button>':(a.locked?'<span class="hint">🔒</span>':'');
+    return '<tr><td>'+esc(a.wirNo||'—')+'</td><td>'+esc(a.date)+'</td><td><strong>'+esc(a.itemId)+'</strong> '+esc((a.itemDesc||'').slice(0,28))+'</td><td class="amount">'+num(a.qty)+' '+esc(a.unit||'')+'</td><td class="amount val-green">'+money(a.value)+'</td><td>'+who+'</td><td>'+(a.villaNo?('🏠 '+esc(a.villaNo)):'—')+'</td><td>'+doc+'</td><td class="amount">'+num(a.consumed)+' / '+num(a.remaining)+'</td><td>'+st+'</td><td>'+del+'</td></tr>';
+  }).join(''):'<tr><td colspan="11" class="muted center">لا استلامات — أضف استلام WIR بملفه الأصلي</td></tr>';
+}
+function aFilePicked(inp){
+  var f=inp.files&&inp.files[0]; PENDING_DOC=null; document.getElementById('a-file-name').textContent='';
+  if(!f) return;
+  if(f.size>8*1024*1024){ toast('الملف أكبر من 8 ميجا'); inp.value=''; return; }
+  var rd=new FileReader(); rd.onload=function(){ PENDING_DOC={dataUrl:rd.result,name:f.name}; document.getElementById('a-file-name').textContent='📎 '+f.name; }; rd.readAsDataURL(f);
+}
+function addAcceptance(){
+  var item=document.getElementById('a-item').value, qty=Number(document.getElementById('a-qty').value)||0;
+  if(!item){ toast('اختر البند'); return; } if(qty<=0){ toast('أدخل الكمية المعتمدة'); return; }
+  if(!PENDING_DOC){ toast('إرفاق ملف الاستشاري الأصلي إلزامي'); return; }
+  var bearer=document.getElementById('a-bearer').value, subId=Number(document.getElementById('a-sub').value)||null;
+  if(bearer==='sub'&&!subId){ toast('اختر مقاول الباطن'); return; }
+  var btn=event&&event.target; if(btn){btn.disabled=true;}
+  // رفع الملف أولاً
+  api('POST','/api/projects/'+PID+'/photos',{dataUrl:PENDING_DOC.dataUrl}).then(function(u){
+    if(!u.ok||!u.d.url){ if(btn)btn.disabled=false; toast(u.d.error||'تعذّر رفع الملف'); return; }
+    var body={wirNo:document.getElementById('a-wir').value,itemId:item,qty:qty,bearer:bearer,subId:subId,
+      villaNo:document.getElementById('a-villa').value||'',date:document.getElementById('a-date').value,
+      doc:{url:u.d.url,name:PENDING_DOC.name},confirm:true};
+    api('POST','/api/projects/'+PID+'/wir/acceptances',body).then(function(r){
+      if(btn)btn.disabled=false;
+      if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
+      A=r.d.analysis; document.getElementById('a-wir').value=''; document.getElementById('a-qty').value=''; document.getElementById('a-file').value=''; PENDING_DOC=null; document.getElementById('a-file-name').textContent='';
+      renderAll(); toast('✅ سُجّل الاستلام');
+    });
+  });
+}
+function delAcc(id){ if(!confirm('حذف هذا الاستلام؟')) return; api('DELETE','/api/projects/'+PID+'/wir/acceptances/'+id).then(function(r){ if(!r.ok){toast(r.d.error||'تعذّر');return;} A=r.d.analysis; renderAll(); toast('حُذف'); }); }
+boot();
+</script>
+</body>
+</html>

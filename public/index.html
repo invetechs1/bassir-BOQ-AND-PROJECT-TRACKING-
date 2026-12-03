@@ -362,6 +362,7 @@
   <div class="nav-tab" data-tab="matprod" onclick="switchTab('matprod')" title="المواد مقابل الإنتاجية — كشف الهدر والسرقة"><span data-i18n="📊 المواد مقابل الإنتاجية">📊 المواد مقابل الإنتاجية</span></div>
   <div class="nav-tab" data-tab="wir" onclick="switchTab('wir')" title="التحقق والتأكد الآلي للمستخلصات"><span data-i18n="🛡️ التحقق الآلي للمستخلصات">🛡️ التحقق الآلي للمستخلصات</span></div>
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="الأسعار المعتمدة لمقاولي الباطن — ربحية كل بند"><span data-i18n="🏷️ أسعار الباطن المعتمدة">🏷️ أسعار الباطن المعتمدة</span></div>
+  <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="سعر الوحدة لكل مُنفِّذ — مقارنة كفاءة المواد بين المقاولين والعمالة الذاتية"><span data-i18n="📐 سعر الوحدة لكل مُنفِّذ">📐 سعر الوحدة لكل مُنفِّذ</span></div>
   <div class="nav-tab" data-tab="archive" onclick="switchTab('archive')"><span data-i18n="📁 الأرشيف والمستندات">📁 الأرشيف والمستندات</span> <span class="tab-count" id="tc-archive">0</span></div>
 </div>
 
@@ -373,6 +374,7 @@
   <div class="tab-panel" id="tab-matprod" style="padding:0"><iframe id="matprod-frame" title="المواد مقابل الإنتاجية" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
   <div class="tab-panel" id="tab-wir" style="padding:0"><iframe id="wir-frame" title="التحقق الآلي للمستخلصات" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
   <div class="tab-panel" id="tab-subprices" style="padding:0"><iframe id="subprices-frame" title="أسعار الباطن المعتمدة" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
+  <div class="tab-panel" id="tab-unitcost" style="padding:0"><iframe id="unitcost-frame" title="سعر الوحدة لكل مُنفِّذ" style="width:100%;height:calc(100vh - 150px);min-height:460px;border:0;display:block;background:var(--bg)"></iframe></div>
 
   <!-- ===================== PROJECTS ===================== -->
   <div class="tab-panel" id="tab-projects">
@@ -2790,7 +2792,7 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
-  if (id === 'expenses' || id === 'warehouse' || id === 'matprod' || id === 'wir' || id === 'subprices') loadModuleFrame(id);
+  if (id === 'expenses' || id === 'warehouse' || id === 'matprod' || id === 'wir' || id === 'subprices' || id === 'unitcost') loadModuleFrame(id);
 }
 // تحميل صفحتَي المصاريف/المستودع داخل النظام عبر iframe (وضع embed يخفي الشريط العلوي المستقل)
 function loadModuleFrame(id){
@@ -2803,7 +2805,7 @@ function loadModuleFrame(id){
 }
 // عند تبديل المشروع: أعد تحميل إطار الوحدة المفتوحة (المصاريف/المستودع) على المشروع الجديد
 function refreshModuleFrames(){
-  ['expenses','warehouse','matprod','wir','subprices'].forEach(function(id){
+  ['expenses','warehouse','matprod','wir','subprices','unitcost'].forEach(function(id){
     const fr = $(id + '-frame'); if (fr) fr.dataset.loadedFor = '';
     if ($('tab-' + id) && $('tab-' + id).classList.contains('active')) loadModuleFrame(id);
   });

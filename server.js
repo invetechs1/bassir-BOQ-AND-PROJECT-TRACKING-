@@ -407,6 +407,12 @@ const SUBPRICES = require('./subprices')({
   auth, isAdmin, loadProject, canAccessProject
 });
 
+const UNITCOST = require('./unitcost')({
+  app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
+  readJSON, writeJSON, fs,
+  auth, isAdmin, loadProject, canAccessProject
+});
+
 // ---------- المصادقة ----------
 app.post('/api/auth/login', (req, res) => {
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?';

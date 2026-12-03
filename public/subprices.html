@@ -1,0 +1,140 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأسعار المعتمدة لمقاولي الباطن — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  body.embed .topbar{display:none !important}
+  body.embed .wrap{padding-top:12px !important}
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .s-profit{background:#0d3b2b;color:#43e0a0;border:1px solid #1c6b47}
+  .s-loss{background:#3a1420;color:#ff8ba3;border:1px solid #7a2238}
+  .s-even{background:#1b2430;color:#9fb0c6;border:1px solid #2a3647}
+  .s-na{background:#2a2410;color:#ebe08a;border:1px solid #6b6420}
+  .rin{width:95px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px}
+  .pos{color:#43e0a0;font-weight:800}.neg{color:#ff8ba3;font-weight:800}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span>🏷️ أسعار مقاولي الباطن المعتمدة</span></div>
+  <div class="row"><a class="btn btn-ghost btn-sm" href="/">→ النظام</a><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2>تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label>اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label>كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:12px">
+      <div class="kpi"><div class="k-label">🏷 بنود مُسعّرة</div><div class="k-val" id="k-priced">—</div><div class="k-sub" id="k-unpriced"></div></div>
+      <div class="kpi"><div class="k-label">🟢 بنود رابحة</div><div class="k-val" id="k-profit" style="color:#43e0a0">—</div></div>
+      <div class="kpi"><div class="k-label">🔴 بنود خاسرة</div><div class="k-val" id="k-loss" style="color:var(--red)">—</div></div>
+      <div class="kpi"><div class="k-label">💰 إجمالي الهامش</div><div class="k-val" id="k-margin">—</div><div class="k-sub">على المنفّذ</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong>🏷️ جدول الكميات — سعرنا مقابل سعر الباطن المعتمد وربحية البند</strong><span class="hint" id="auth-note"></span></div>
+      <div class="note note-info" style="font-size:12px;margin-bottom:10px">سعر الباطن <strong>ثابت ومعتمد من مدير النظام/المالك</strong> لكل بند — يمنع إعطاء نفس البند بسعر مختلف لمقاولين مختلفين. الربحية = سعرنا − سعر الباطن − تكلفة مواد الوحدة.</div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>البند</th><th>الوحدة</th><th>سعرنا (العقد)</th><th>سعر الباطن المعتمد</th><th>تكلفة مواد الوحدة</th><th>التكلفة/الوحدة</th><th>هامش الوحدة</th><th>المنفّذ</th><th>إجمالي الربح/الخسارة</th><th>الحكم</th></tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, A=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function money(n){return num(n)+' ر.س'}
+function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2800)}
+function show(el,on){document.getElementById(el).classList[on?'remove':'add']('hide')}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  try{ if(new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed'); }catch(e){}
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||('مشروع '+p.id))+'</option>'}).join('')||'<option value="">لا مشاريع</option>';
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||'فشل الدخول'; e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
+
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  api('GET','/api/projects/'+PID+'/subprices').then(function(r){ if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll(); });
+}
+function verdict(r){
+  if(r.status==='profit') return '<span class="chip s-profit">🟢 ربحان</span>';
+  if(r.status==='loss') return '<span class="chip s-loss">🔴 خسران</span>';
+  if(r.status==='even') return '<span class="chip s-even">⚖ تعادل</span>';
+  return '<span class="chip s-na">حدّد سعر الباطن</span>';
+}
+function renderAll(){
+  document.getElementById('k-priced').textContent=A.summary.priced+' / '+A.summary.items;
+  document.getElementById('k-unpriced').textContent=A.summary.unpriced?(A.summary.unpriced+' بدون سعر باطن'):'';
+  document.getElementById('k-profit').textContent=A.summary.profit;
+  document.getElementById('k-loss').textContent=A.summary.loss;
+  var tm=document.getElementById('k-margin'); tm.textContent=money(A.summary.totalMargin); tm.style.color=A.summary.totalMargin>=0?'#43e0a0':'#ff8ba3';
+  document.getElementById('auth-note').textContent=A.canSetRate?'لك صلاحية اعتماد الأسعار':'عرض فقط — الاعتماد لمدير النظام/المالك';
+  document.getElementById('rows-body').innerHTML=(A.rows||[]).map(function(r){
+    var subCell=A.canSetRate
+      ? '<input type="number" class="rin" min="0" step="0.01" value="'+(r.subRate!=null?r.subRate:'')+'" onchange="setRate(\''+esc(r.itemId)+'\',this.value)" placeholder="—">'
+      : (r.subRate!=null?num(r.subRate):'<span class="hint">—</span>');
+    var mp=r.marginPerUnit; var mpCell=mp!=null?('<span class="'+(mp>0?'pos':(mp<0?'neg':''))+'">'+(mp>0?'+':'')+num(mp)+'</span>'):'<span class="hint">—</span>';
+    var tot=r.totalMargin; var totCell=tot!=null?('<span class="'+(tot>0?'pos':(tot<0?'neg':''))+'">'+(tot>0?'+':'')+money(tot)+'</span>'):'<span class="hint">—</span>';
+    return '<tr>'+
+      '<td><strong>'+esc(r.itemId)+'</strong> '+esc((r.desc||'').slice(0,38))+(r.div?(' <span class="hint">· '+esc(r.div)+'</span>'):'')+'</td>'+
+      '<td>'+esc(r.unit||'—')+'</td>'+
+      '<td class="amount">'+num(r.ourRate)+'</td>'+
+      '<td>'+subCell+'</td>'+
+      '<td class="amount">'+(r.matRate!=null?num(r.matRate):'<span class="hint">—</span>')+(r.matSpent?(' <span class="hint">('+num(r.matSpent)+' مصروف)</span>'):'')+'</td>'+
+      '<td class="amount">'+(r.costPerUnit!=null?num(r.costPerUnit):'<span class="hint">—</span>')+'</td>'+
+      '<td class="amount">'+mpCell+'</td>'+
+      '<td class="amount">'+num(r.executed)+'</td>'+
+      '<td class="amount">'+totCell+'</td>'+
+      '<td>'+verdict(r)+'</td></tr>';
+  }).join('')||'<tr><td colspan="10" class="muted center">لا بنود</td></tr>';
+}
+function setRate(itemId,val){
+  api('POST','/api/projects/'+PID+'/subprices/rate',{itemId:itemId,rate:(val===''?null:Number(val))}).then(function(r){
+    if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
+    A.rows=r.d.analysis.rows; A.summary=r.d.analysis.summary; renderAll(); toast('✅ اعتُمد السعر');
+  });
+}
+boot();
+</script>
+</body>
+</html>

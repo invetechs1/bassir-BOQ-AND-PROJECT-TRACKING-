@@ -15,6 +15,8 @@
   .s-loss{background:#3a1420;color:#ff8ba3;border:1px solid #7a2238}
   .s-even{background:#1b2430;color:#9fb0c6;border:1px solid #2a3647}
   .s-na{background:#2a2410;color:#ebe08a;border:1px solid #6b6420}
+  .c-src{background:#122033;color:#7fb2ff;border:1px solid #2a4877}
+  .c-inv{background:#241a2e;color:#c79bff;border:1px solid #4a3568}
   .rin{width:95px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px}
   .pos{color:#43e0a0;font-weight:800}.neg{color:#ff8ba3;font-weight:800}
 </style>
@@ -36,7 +38,8 @@
 
   <div id="content" class="hide">
     <div class="pbar">
-      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="flex:1;min-width:200px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="min-width:160px"><label style="margin-bottom:4px">الفيلا/المبنى</label><select id="villa-sel" onchange="loadData()"></select></div>
     </div>
 
     <div class="grid g4" style="margin-bottom:12px">
@@ -48,9 +51,9 @@
 
     <div class="panel">
       <div class="spread" style="margin-bottom:8px"><strong>🏷️ جدول الكميات — سعرنا مقابل سعر الباطن المعتمد وربحية البند</strong><span class="hint" id="auth-note"></span></div>
-      <div class="note note-info" style="font-size:12px;margin-bottom:10px">سعر الباطن <strong>ثابت ومعتمد من مدير النظام/المالك</strong> لكل بند — يمنع إعطاء نفس البند بسعر مختلف لمقاولين مختلفين. الربحية = سعرنا − سعر الباطن − تكلفة مواد الوحدة.</div>
+      <div class="note note-info" style="font-size:12px;margin-bottom:10px">سعر الباطن <strong>ثابت ومعتمد من مدير النظام/المالك</strong> لكل بند — يمنع إعطاء نفس البند بسعر مختلف لمقاولين مختلفين. الربحية = سعرنا − سعر الباطن − <strong>تكلفة المواد المحمّلة علينا</strong> للوحدة. تُحسب تكلفة المواد من <strong>الكمية المصروفة فعلياً من المستودع × سعر الصنف</strong>، والمواد المحمّلة على الباطن تُستردّ منه فلا تُخصم من هامشنا.</div>
       <div style="overflow:auto"><table>
-        <thead><tr><th>البند</th><th>الوحدة</th><th>سعرنا (العقد)</th><th>سعر الباطن المعتمد</th><th>تكلفة مواد الوحدة</th><th>التكلفة/الوحدة</th><th>هامش الوحدة</th><th>المنفّذ</th><th>إجمالي الربح/الخسارة</th><th>الحكم</th></tr></thead>
+        <thead><tr><th>البند</th><th>الوحدة</th><th>سعرنا (العقد)</th><th>سعر الباطن المعتمد</th><th>تكلفة مواد الوحدة (علينا)</th><th>التكلفة/الوحدة</th><th>هامش الوحدة</th><th>المنفّذ</th><th>إجمالي الربح/الخسارة</th><th>الحكم</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
     </div>
@@ -92,9 +95,16 @@ function doLogin(){
 }
 function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
 
-function loadProject(){
-  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
-  api('GET','/api/projects/'+PID+'/subprices').then(function(r){ if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll(); });
+function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; document.getElementById('villa-sel').dataset.ready=''; loadData(); }
+function loadData(){
+  if(!PID) return;
+  var v=document.getElementById('villa-sel').value||'';
+  api('GET','/api/projects/'+PID+'/subprices'+(v?('?villa='+encodeURIComponent(v)):'')).then(function(r){ if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll(); });
+}
+function srcTag(r){
+  if(r.matSource==='warehouse') return ' <span class="chip c-src" title="من الكمية المصروفة فعلياً من المستودع × سعر الصنف">مستودع</span>'+(r.matPartial?' <span class="chip s-na" title="صنف أو أكثر بلا سعر من الفواتير">سعر جزئي</span>':'');
+  if(r.matSource==='invoice') return ' <span class="chip c-inv" title="تقدير من مبالغ الفواتير — لا توجد حركة مستودع مربوطة بالبند">فواتير</span>';
+  return '';
 }
 function verdict(r){
   if(r.status==='profit') return '<span class="chip s-profit">🟢 ربحان</span>';
@@ -103,6 +113,8 @@ function verdict(r){
   return '<span class="chip s-na">حدّد سعر الباطن</span>';
 }
 function renderAll(){
+  var vs=document.getElementById('villa-sel');
+  if(vs.dataset.ready!=='1'){ var cur=vs.value; vs.innerHTML='<option value="">كل الفلل/المباني</option>'+(A.villas||[]).map(function(v){return '<option value="'+esc(v)+'">فيلا/مبنى '+esc(v)+'</option>'}).join(''); vs.value=cur||''; vs.dataset.ready='1'; }
   document.getElementById('k-priced').textContent=A.summary.priced+' / '+A.summary.items;
   document.getElementById('k-unpriced').textContent=A.summary.unpriced?(A.summary.unpriced+' بدون سعر باطن'):'';
   document.getElementById('k-profit').textContent=A.summary.profit;
@@ -120,7 +132,7 @@ function renderAll(){
       '<td>'+esc(r.unit||'—')+'</td>'+
       '<td class="amount">'+num(r.ourRate)+'</td>'+
       '<td>'+subCell+'</td>'+
-      '<td class="amount">'+(r.matRate!=null?num(r.matRate):'<span class="hint">—</span>')+(r.matSpent?(' <span class="hint">('+num(r.matSpent)+' مصروف)</span>'):'')+'</td>'+
+      '<td class="amount">'+(r.matRate!=null?num(r.matRate):'<span class="hint">—</span>')+srcTag(r)+(r.subMatRate?('<div class="hint" title="مواد صُرفت للباطن على حسابه — تُستردّ منه ولا تُخصم من هامشنا">+ مواد على الباطن: '+num(r.subMatRate)+'/وحدة (مستردّة)</div>'):'')+'</td>'+
       '<td class="amount">'+(r.costPerUnit!=null?num(r.costPerUnit):'<span class="hint">—</span>')+'</td>'+
       '<td class="amount">'+mpCell+'</td>'+
       '<td class="amount">'+num(r.executed)+'</td>'+
@@ -129,7 +141,8 @@ function renderAll(){
   }).join('')||'<tr><td colspan="10" class="muted center">لا بنود</td></tr>';
 }
 function setRate(itemId,val){
-  api('POST','/api/projects/'+PID+'/subprices/rate',{itemId:itemId,rate:(val===''?null:Number(val))}).then(function(r){
+  var v=document.getElementById('villa-sel').value||'';
+  api('POST','/api/projects/'+PID+'/subprices/rate',{itemId:itemId,rate:(val===''?null:Number(val)),villa:v}).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
     A.rows=r.d.analysis.rows; A.summary=r.d.analysis.summary; renderAll(); toast('✅ اعتُمد السعر');
   });

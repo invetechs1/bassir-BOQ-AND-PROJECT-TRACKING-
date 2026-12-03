@@ -17,6 +17,7 @@ module.exports = function initSubPrices(ctx) {
 
   const SP_DIR = path.join(DATA_DIR, 'subprices');
   const EXP_DIR = path.join(DATA_DIR, 'expenses');
+  const WH_DIR = path.join(DATA_DIR, 'warehouse');
   fs.mkdirSync(SP_DIR, { recursive: true });
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -25,6 +26,8 @@ module.exports = function initSubPrices(ctx) {
   const spFile = id => path.join(SP_DIR, id + '.json');
   function loadSp(pid) { const o = readJSON(spFile(pid), { version: 0, rates: {} }); o.rates = o.rates || {}; return o; }
   function saveSp(pid, o) { o.version = (o.version || 0) + 1; writeJSON(spFile(pid), o); return o; }
+  function loadExp(pid) { const o = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] }); return o.items || o || []; }
+  function loadWh(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
 
   // اعتماد سعر الباطن: مدير النظام (أدمن) أو المالك (client) فقط — ليس مدير المشروع
   function canSetRate(user, project) { return canAccessProject(user, project) && ['admin', 'client'].includes(user.role); }
@@ -35,7 +38,28 @@ module.exports = function initSubPrices(ctx) {
     return p;
   }
 
-  // تكلفة المواد المصروفة لكل بند (قبل الضريبة) من فواتير المصاريف
+  // سعر وحدة الصنف من الفواتير (متوسط مرجّح): Σ المبلغ ÷ Σ الكمية
+  function materialPrices(expItems) {
+    const pAgg = {}, qAgg = {};
+    (expItems || []).forEach(e => {
+      if (e.type === 'material' && e.warehouseMaterialId && Number(e.materialQty) > 0 && Number(e.amount) > 0) {
+        const mid = String(e.warehouseMaterialId);
+        pAgg[mid] = (pAgg[mid] || 0) + Number(e.amount);
+        qAgg[mid] = (qAgg[mid] || 0) + Number(e.materialQty);
+      }
+    });
+    return mid => (qAgg[mid] > 0 ? pAgg[mid] / qAgg[mid] : null);
+  }
+
+  // قائمة الفلل/المباني لفلترة النتائج
+  function villaList(project, wh) {
+    const s = new Set();
+    (wh.issues || []).forEach(x => { if (x.villaNo) s.add(String(x.villaNo)); });
+    (project.workLogs || []).forEach(l => { if (l.villaNo) s.add(String(l.villaNo)); });
+    return Array.from(s).sort((a, b) => String(a).localeCompare(String(b), 'ar', { numeric: true }));
+  }
+
+  // (قديم — محفوظ للتوافق) تكلفة المواد المصروفة لكل بند من مبالغ الفواتير
   function materialByItem(pid) {
     const db = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] });
     const by = {};
@@ -43,17 +67,69 @@ module.exports = function initSubPrices(ctx) {
     return by;
   }
 
-  function analyze(project, sp) {
+  /*
+   * تحليل الربحية لكل بند مع التحسينات الثلاثة:
+   *  (1) فلترة اختيارية بالفيلا/المبنى (villaFilter).
+   *  (2) تكلفة المواد = الكمية المصروفة فعلياً من المستودع × سعر الصنف من الفواتير
+   *      (بدل مبلغ الفاتورة مباشرة). عند غياب حركة مستودع للبند يُستخدم مبلغ الفاتورة
+   *      كتقدير احتياطي (matSource='invoice').
+   *  (3) فصل المواد المحمّلة علينا (bearer='own') عن المحمّلة على الباطن
+   *      (bearer='sub' مستردّة) — هامشنا يُخصم منه نصيب الـ own فقط.
+   */
+  function analyze(project, sp, villaFilter) {
     const boq = project.boqItems || [];
-    const matSpent = materialByItem(project.id);
     const rates = sp.rates || {};
-    let profitItems = 0, lossItems = 0, unpriced = 0, totalMargin = 0;
+    const wh = loadWh(project.id);
+    const expItems = loadExp(project.id);
+    const priceOf = materialPrices(expItems);
+    villaFilter = villaFilter ? String(villaFilter) : '';
+
+    // (2)+(3) تكلفة المواد المصروفة من المستودع لكل بند، مفصولة بالـ bearer
+    const whByItem = {}; // itemId -> { own, sub, unpriced:bool, hasIssues:bool }
+    (wh.issues || []).forEach(x => {
+      if (!x.boqItemId) return;
+      if (villaFilter && String(x.villaNo || '') !== villaFilter) return;
+      const g = (whByItem[x.boqItemId] = whByItem[x.boqItemId] || { own: 0, sub: 0, unpriced: false, hasIssues: true });
+      g.hasIssues = true;
+      const price = priceOf(String(x.materialId));
+      const qty = Number(x.qty) || 0;
+      if (price == null) { if (qty > 0) g.unpriced = true; return; }
+      const cost = qty * price;
+      if (x.bearer === 'sub') g.sub = round2(g.sub + cost); else g.own = round2(g.own + cost);
+    });
+
+    // (3) تقدير احتياطي من الفواتير (own فقط) لكل بند — يُستخدم فقط إن لا توجد حركة مستودع
+    const invOwnByItem = {};
+    expItems.forEach(e => {
+      if (e.type === 'material' && e.boqItemId && e.bearer !== 'sub') invOwnByItem[e.boqItemId] = round2((invOwnByItem[e.boqItemId] || 0) + (Number(e.amount) || 0));
+    });
+
+    // (1) الكمية المنتَجة لكل بند في الفيلا المختارة (من اليوميات) — عند الفلترة
+    const prodVilla = {};
+    if (villaFilter) {
+      (project.workLogs || []).forEach(l => {
+        if (!l.itemId) return;
+        if (String(l.villaNo || '') !== villaFilter) return;
+        prodVilla[l.itemId] = round3((prodVilla[l.itemId] || 0) + (Number(l.qty) || 0));
+      });
+    }
+
+    let profitItems = 0, lossItems = 0, unpriced = 0, totalMargin = 0, totalSubBorne = 0;
     const rows = boq.map(it => {
       const ourRate = Number(it.unitRate) || 0;
-      const executed = Number(it.executedQty) || 0;
+      const executed = villaFilter ? round3(prodVilla[it.id] || 0) : (Number(it.executedQty) || 0);
       const subRate = rates[it.id] != null ? round3(rates[it.id]) : null;
-      const spent = round2(matSpent[it.id] || 0);
-      const matRate = executed > 0 ? round3(spent / executed) : null; // تكلفة مواد الوحدة
+
+      // تحديد مصدر تكلفة المواد
+      const g = whByItem[it.id];
+      let ownSpent = 0, subSpent = 0, matSource = 'none', matPartial = false;
+      if (g && g.hasIssues) { ownSpent = round2(g.own); subSpent = round2(g.sub); matSource = 'warehouse'; matPartial = g.unpriced; }
+      else if (!villaFilter && invOwnByItem[it.id] != null) { ownSpent = round2(invOwnByItem[it.id]); matSource = 'invoice'; }
+
+      const matRate = (executed > 0 && (matSource !== 'none')) ? round3(ownSpent / executed) : null;    // مواد علينا/وحدة
+      const subMatRate = (executed > 0 && matSource === 'warehouse') ? round3(subSpent / executed) : null; // مواد على الباطن/وحدة (مستردّة)
+      if (subSpent) totalSubBorne = round2(totalSubBorne + subSpent);
+
       let marginPerUnit = null, status = 'no-sub-rate', totalMarginItem = null;
       if (subRate != null) {
         marginPerUnit = round3(ourRate - subRate - (matRate || 0));
@@ -62,16 +138,24 @@ module.exports = function initSubPrices(ctx) {
         if (status === 'profit') profitItems++; else if (status === 'loss') lossItems++;
         if (totalMarginItem != null) totalMargin = round2(totalMargin + totalMarginItem);
       } else unpriced++;
+
       return {
         itemId: it.id, div: it.divAr || it.div || '', desc: it.desc, unit: it.unit,
-        ourRate, subRate, matSpent: spent, matRate, executed,
+        ourRate, subRate, executed,
+        matSpent: ownSpent, matRate, matSource, matPartial,
+        subMatSpent: subSpent, subMatRate,
         costPerUnit: subRate != null ? round3(subRate + (matRate || 0)) : null,
         marginPerUnit, totalMargin: totalMarginItem, status
       };
     });
     return {
       rows,
-      summary: { items: boq.length, priced: boq.length - unpriced, unpriced, profit: profitItems, loss: lossItems, totalMargin: round2(totalMargin) },
+      summary: {
+        items: boq.length, priced: boq.length - unpriced, unpriced,
+        profit: profitItems, loss: lossItems,
+        totalMargin: round2(totalMargin), subBorne: round2(totalSubBorne)
+      },
+      villas: villaList(project, wh), villaFilter: villaFilter || null,
       rates
     };
   }
@@ -81,7 +165,7 @@ module.exports = function initSubPrices(ctx) {
 
   app.get('/api/projects/:id/subprices', auth, (req, res) => {
     const p = getProjectOr(req, res); if (!p) return;
-    const out = analyze(p, loadSp(p.id));
+    const out = analyze(p, loadSp(p.id), req.query.villa ? String(req.query.villa) : '');
     out.canSetRate = canSetRate(req.user, p);
     res.json(out);
   });
@@ -98,7 +182,7 @@ module.exports = function initSubPrices(ctx) {
     else sp.rates[itemId] = round3(b.rate);
     sp.updatedBy = req.user.name; sp.updatedAt = now();
     saveSp(p.id, sp);
-    res.json({ ok: true, analysis: analyze(p, sp) });
+    res.json({ ok: true, analysis: analyze(p, sp, req.body && req.body.villa ? String(req.body.villa) : '') });
   });
 
   console.log('✓ وحدة الأسعار المعتمدة لمقاولي الباطن (SubPrices) مُركّبة');

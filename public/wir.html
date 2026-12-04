@@ -1,0 +1,370 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقّق الآلي للمستخلصات (WIR) — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .status-chip{font-size:11.5px;padding:3px 9px;border-radius:999px;font-weight:700;white-space:nowrap}
+  .status-pending{background:#1a2740;color:var(--text3)}
+  .status-confirmed{background:#0c3324;color:#7ff0bb}
+  .status-locked{background:#0e2b55;color:#9dc0ff}
+  .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  tr.row-flag{background:#2a1414}
+  .wform{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(max-width:680px){.wform{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span data-i18n="🔍 التحقّق الآلي للمستخلصات">🔍 التحقّق الآلي للمستخلصات</span></div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="btn btn-ghost btn-sm" href="/warehouse" data-i18n="📦 المستودع">📦 المستودع</a>
+    <a class="btn btn-ghost btn-sm" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
+    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <button class="btn btn-primary" id="add-acc-b" onclick="openAccModal()" data-i18n="➕ تسجيل اعتماد جديد">➕ تسجيل اعتماد جديد</button>
+    </div>
+
+    <div id="verdict" class="verdict-box">
+      <div><div id="verdict-title" style="font-size:20px;font-weight:800">—</div><div id="verdict-sub" class="hint" style="font-size:13px"></div></div>
+      <div id="verdict-amt" style="font-size:22px;font-weight:800">—</div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="kpi"><div class="k-label" data-i18n="💰 القيمة المعتمدة القابلة للمطالبة">💰 القيمة المعتمدة القابلة للمطالبة</div><div class="k-val" id="k-value" style="color:var(--green)">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="⏳ اعتمادات بانتظار التوثيق">⏳ اعتمادات بانتظار التوثيق</div><div class="k-val" id="k-pending">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="⚠ بنود بها تجاوز">⚠ بنود بها تجاوز</div><div class="k-val" id="k-flagged" style="color:var(--red)">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="🔁 تعدّد مُطالِب">🔁 تعدّد مُطالِب</div><div class="k-val" id="k-multi" style="color:var(--red)">—</div></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📄 سجل الاعتمادات">📄 سجل الاعتمادات</strong><span class="hint" id="acc-count"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th data-i18n="رقم WIR">رقم WIR</th><th data-i18n="البند">البند</th><th data-i18n="الكمية">الكمية</th><th data-i18n="القيمة">القيمة</th><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المستند">المستند</th><th data-i18n="الحالة">الحالة</th><th></th></tr></thead>
+        <tbody id="acc-body"></tbody>
+      </table></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px" id="multi-panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🔁 تعدّد المُطالِب لنفس الاعتماد">🔁 تعدّد المُطالِب لنفس الاعتماد</strong></div>
+      <div id="multi-box"></div>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 فحص كل بند">📋 فحص كل بند</strong><span class="hint" id="items-count"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="كمية العقد">كمية العقد</th><th data-i18n="المعتمد استشارياً">المعتمد استشارياً</th><th data-i18n="مطالبة العميل">مطالبة العميل</th><th data-i18n="مطالبة الباطن">مطالبة الباطن</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <tbody id="items-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- تسجيل اعتماد جديد -->
+<div class="overlay" id="acc-ov"><div class="modal" style="max-width:520px">
+  <span class="modal-x" onclick="document.getElementById('acc-ov').classList.remove('open')">✕</span>
+  <h2 data-i18n="➕ تسجيل اعتماد استشاري جديد">➕ تسجيل اعتماد استشاري جديد</h2>
+  <div id="acc-err" class="note note-err hide"></div>
+  <div class="wform">
+    <div class="field"><label data-i18n="رقم الاعتماد (WIR) *">رقم الاعتماد (WIR) *</label><input id="acc-wirno"></div>
+    <div class="field"><label data-i18n="التاريخ * (ميلادي)">التاريخ * (ميلادي)</label><input id="acc-date" type="date" lang="en-GB"></div>
+    <div class="field" style="grid-column:1/-1"><label data-i18n="البند *">البند *</label><select id="acc-item"></select></div>
+    <div class="field"><label data-i18n="الكمية المعتمدة *">الكمية المعتمدة *</label><input id="acc-qty" type="number" min="0" step="0.01"></div>
+  </div>
+  <div class="field">
+    <label data-i18n="📎 المستند الأصلي (إلزامي)">📎 المستند الأصلي (إلزامي)</label>
+    <div id="acc-doc-status" class="hint"></div>
+    <input type="file" id="acc-doc-file" accept="image/*,application/pdf" onchange="uploadAccDoc(this)">
+    <div class="help" id="acc-doc-upload-status"></div>
+  </div>
+  <button class="btn btn-primary btn-block" onclick="saveAcceptance()" data-i18n="حفظ الاعتماد">حفظ الاعتماد</button>
+</div></div>
+
+<!-- ربط اعتماد بمطالبة -->
+<div class="overlay" id="consume-ov"><div class="modal" style="max-width:460px">
+  <span class="modal-x" onclick="document.getElementById('consume-ov').classList.remove('open')">✕</span>
+  <h2 data-i18n="🔗 ربط الاعتماد بمطالبة">🔗 ربط الاعتماد بمطالبة</h2>
+  <div class="note note-info" id="consume-summary" style="font-size:12.5px"></div>
+  <div id="consume-err" class="note note-err hide"></div>
+  <div class="field"><label data-i18n="الجهة المُطالِبة *">الجهة المُطالِبة *</label>
+    <select id="consume-claimant" onchange="consumeClaimantChanged()">
+      <option value="client" data-i18n="👤 العميل (مستخلص رئيسي)">👤 العميل (مستخلص رئيسي)</option>
+      <option value="sub" data-i18n="🧱 مقاول باطن">🧱 مقاول باطن</option>
+    </select>
+  </div>
+  <div class="field" id="consume-sub-field" style="display:none"><label data-i18n="أي مقاول باطن؟">أي مقاول باطن؟</label><select id="consume-sub" onchange="consumeMusOptions()"></select></div>
+  <div class="field"><label data-i18n="رقم المستخلص *">رقم المستخلص *</label><select id="consume-mus"></select></div>
+  <button class="btn btn-primary btn-block" onclick="saveConsume()" data-i18n="تأكيد الربط">تأكيد الربط</button>
+</div></div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script src="/saas/shared.js"></script>
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null;
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){
+    document.getElementById('proj-sel').value=id; loadProject();
+  }
+});
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  api('GET','/api/projects/'+PID+'/wir').then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
+    DATA=r.d; renderAll();
+  });
+}
+function reload(){ api('GET','/api/projects/'+PID+'/wir').then(function(r){ if(r.ok){ DATA=r.d; renderAll(); } }); }
+
+function itemLabel(itemId){
+  var it=(DATA.boqItems||[]).find(function(x){return x.id===itemId});
+  return it ? ('<span class="item-no">'+esc(itemId)+'</span> '+esc((it.desc||'').slice(0,24))) : esc(itemId);
+}
+function subName(id){
+  var s=(DATA.subs||[]).find(function(x){return x.id===id});
+  return s?s.name:('#'+id);
+}
+
+function renderAll(){
+  var rep=DATA.report;
+  document.getElementById('add-acc-b').style.display = DATA.canManage ? '' : 'none';
+
+  var v=document.getElementById('verdict');
+  var map={clean:[T('✅ لا تجاوز مكتشَف'),'#0c331f','#1c6b47','#7ff0bb'],warning:[T('🟡 تجاوزات طفيفة'),'#2e2a07','#7a7212','#f0e07a'],severe:[T('🔴 تجاوزات خطيرة'),'#331414','#7a2626','#ff9d9d']};
+  var m=map[rep.verdict]||map.clean;
+  v.style.background=m[1]; v.style.borderColor=m[2];
+  document.getElementById('verdict-title').textContent=m[0]; document.getElementById('verdict-title').style.color=m[3];
+  document.getElementById('verdict-sub').textContent=rep.flaggedCount+' '+T('من')+' '+rep.totalItems+' '+T('بند به تجاوز');
+  document.getElementById('verdict-amt').textContent=num(rep.totalApprovedValue);
+  document.getElementById('verdict-amt').style.color=m[3];
+
+  document.getElementById('k-value').textContent=num(rep.totalApprovedValue);
+  document.getElementById('k-pending').textContent=rep.pendingCount;
+  document.getElementById('k-flagged').textContent=rep.flaggedCount;
+  document.getElementById('k-multi').textContent=(rep.multiClaimant||[]).length;
+
+  document.getElementById('acc-count').textContent=(DATA.acceptances||[]).length+' '+T('اعتماد');
+  document.getElementById('acc-body').innerHTML=(DATA.acceptances||[]).length?(DATA.acceptances||[]).slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).map(function(a){
+    var val=num(round2(a.qty*(a.unitRate||0)));
+    var statusChip = a.locked ? ('<span class="status-chip status-locked">🔒 '+T('مُستهلَك')+'</span>')
+      : (a.confirmed ? ('<span class="status-chip status-confirmed">✅ '+T('موثَّق')+'</span>')
+      : ('<span class="status-chip status-pending">⏳ '+T('بانتظار التوثيق')+'</span>'));
+    var actions='';
+    if(!a.confirmed && DATA.canConfirm) actions+='<button class="btn btn-ghost btn-sm" onclick="confirmAcc(\''+a.id+'\')" title="'+T('توثيق')+'">✔️</button> ';
+    if(a.confirmed && !a.locked && DATA.canManage) actions+='<button class="btn btn-ghost btn-sm" onclick="openConsumeModal(\''+a.id+'\')" title="'+T('ربط بمطالبة')+'">🔗</button> ';
+    if(!a.locked && DATA.canManage) actions+='<button class="btn btn-danger btn-icon" onclick="deleteAcc(\''+a.id+'\')" title="'+T('حذف')+'">🗑</button>';
+    return '<tr><td>'+esc(a.wirNo)+'</td><td>'+itemLabel(a.itemId)+'</td><td class="amount">'+num(a.qty)+'</td><td class="amount">'+val+'</td><td>'+fmtDate(a.date)+'</td>'+
+      '<td>'+(a.doc?('<a href="'+esc(a.doc.url)+'" target="_blank" style="color:var(--accent)">📄 '+T('عرض')+'</a>'):'—')+'</td>'+
+      '<td>'+statusChip+'</td><td style="white-space:nowrap">'+actions+'</td></tr>';
+  }).join('') : ('<tr><td colspan="8" class="muted center">'+T('لا اعتمادات مسجّلة بعد')+'</td></tr>');
+
+  var mp=document.getElementById('multi-panel');
+  if((rep.multiClaimant||[]).length){
+    mp.style.display='';
+    document.getElementById('multi-box').innerHTML = rep.multiClaimant.map(function(x){
+      return '<div class="note note-err" style="margin-bottom:6px;font-size:12.5px">⚠ '+T('الاعتماد')+' <strong>'+esc(x.accId)+'</strong> '+T('مربوط بأكثر من مطالبة')+' ('+x.consumptions.length+')</div>';
+    }).join('');
+  } else { mp.style.display='none'; }
+
+  document.getElementById('items-count').textContent=rep.totalItems+' '+T('بند');
+  document.getElementById('items-body').innerHTML=(rep.itemChecks||[]).length?rep.itemChecks.map(function(x){
+    var flags=[];
+    if(x.clientOver) flags.push('<span class="chip" style="background:#3a1414;color:#ff9d9d">'+T('تجاوز العميل')+' +'+num(x.clientOverBy)+'</span>');
+    if(x.subOver) flags.push('<span class="chip" style="background:#3a1414;color:#ff9d9d">'+T('تجاوز الباطن')+' +'+num(x.subOverBy)+'</span>');
+    if(x.overConsumption) flags.push('<span class="chip" style="background:#3a2a07;color:#ffd27a">'+T('تجاوز كمية العقد')+'</span>');
+    var rowCls = flags.length ? ' class="row-flag"' : '';
+    return '<tr'+rowCls+'><td>'+itemLabel(x.itemId)+'</td><td class="amount">'+(x.contractQty!=null?num(x.contractQty):'—')+'</td>'+
+      '<td class="amount">'+num(x.approvedQty)+'</td><td class="amount">'+num(x.clientClaimed)+'</td><td class="amount">'+num(x.subClaimedTotal)+'</td>'+
+      '<td>'+(flags.join(' ')||'<span class="chip" style="background:#0c3324;color:#7ff0bb">'+T('✅ سليم')+'</span>')+'</td></tr>';
+  }).join('') : ('<tr><td colspan="6" class="muted center">'+T('لا بيانات بعد')+'</td></tr>');
+}
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+
+// ---------- تسجيل اعتماد جديد ----------
+var ACC_DOC=null;
+function openAccModal(){
+  document.getElementById('acc-err').classList.add('hide');
+  document.getElementById('acc-wirno').value=''; document.getElementById('acc-qty').value='';
+  document.getElementById('acc-date').value=new Date().toISOString().slice(0,10);
+  ACC_DOC=null; document.getElementById('acc-doc-status').textContent='';
+  var sel=document.getElementById('acc-item');
+  sel.innerHTML=(DATA.boqItems||[]).map(function(it){ return '<option value="'+esc(it.id)+'">'+esc(it.id)+' — '+esc((it.desc||'').slice(0,40))+'</option>'; }).join('');
+  document.getElementById('acc-ov').classList.add('open');
+}
+function uploadAccDoc(inp){
+  var file=inp.files&&inp.files[0]; if(!file) return;
+  if(file.size>50*1024*1024){ toast(T('الملف أكبر من 50 ميجابايت')); inp.value=''; return; }
+  var status=document.getElementById('acc-doc-upload-status'); status.textContent=T('جارٍ الرفع…');
+  var reader=new FileReader();
+  reader.onload=function(){
+    api('POST','/api/projects/'+PID+'/photos',{dataUrl:reader.result}).then(function(r){
+      inp.value='';
+      if(!r.ok){ status.textContent=''; toast((r.d&&r.d.error)||T('تعذّر رفع الملف')); return; }
+      ACC_DOC={url:r.d.url, name:file.name};
+      document.getElementById('acc-doc-status').textContent='📎 '+file.name;
+      status.textContent='';
+    });
+  };
+  reader.onerror=function(){ status.textContent=''; toast(T('تعذّر قراءة الملف')); };
+  reader.readAsDataURL(file);
+}
+function saveAcceptance(){
+  var errEl=document.getElementById('acc-err'); errEl.classList.add('hide');
+  var body={ wirNo:document.getElementById('acc-wirno').value.trim(), itemId:document.getElementById('acc-item').value,
+    qty:Number(document.getElementById('acc-qty').value), date:document.getElementById('acc-date').value, doc:ACC_DOC };
+  if(!body.wirNo){ errEl.textContent=T('رقم الاعتماد (WIR) مطلوب'); errEl.classList.remove('hide'); return; }
+  if(!(body.qty>0)){ errEl.textContent=T('الكمية يجب أن تكون أكبر من صفر'); errEl.classList.remove('hide'); return; }
+  if(!ACC_DOC){ errEl.textContent=T('إرفاق المستند الأصلي إلزامي'); errEl.classList.remove('hide'); return; }
+  api('POST','/api/projects/'+PID+'/wir/acceptances',body).then(function(r){
+    if(!r.ok){ errEl.textContent=(r.d&&r.d.error)||T('تعذّر الحفظ'); errEl.classList.remove('hide'); return; }
+    document.getElementById('acc-ov').classList.remove('open');
+    toast('✅ '+T('تم تسجيل الاعتماد')); reload();
+  });
+}
+function confirmAcc(accId){
+  api('POST','/api/projects/'+PID+'/wir/acceptances/'+accId+'/confirm',{}).then(function(r){
+    if(!r.ok){ toast((r.d&&r.d.error)||T('تعذّر')); return; }
+    toast('✅ '+T('تم توثيق الاعتماد')); reload();
+  });
+}
+function deleteAcc(accId){
+  if(!confirm(T('حذف هذا الاعتماد؟'))) return;
+  api('DELETE','/api/projects/'+PID+'/wir/acceptances/'+accId).then(function(r){
+    if(!r.ok){ toast((r.d&&r.d.error)||T('تعذّر')); return; }
+    toast(T('تم الحذف')); reload();
+  });
+}
+
+// ---------- ربط اعتماد بمطالبة ----------
+var CONSUME_ACC=null;
+function openConsumeModal(accId){
+  CONSUME_ACC=(DATA.acceptances||[]).find(function(a){return a.id===accId}); if(!CONSUME_ACC) return;
+  document.getElementById('consume-err').classList.add('hide');
+  document.getElementById('consume-summary').innerHTML = T('رقم WIR:')+' <strong>'+esc(CONSUME_ACC.wirNo)+'</strong> · '+itemLabel(CONSUME_ACC.itemId)+' · '+T('الكمية:')+' '+num(CONSUME_ACC.qty);
+  document.getElementById('consume-claimant').value='client';
+  var subSel=document.getElementById('consume-sub');
+  subSel.innerHTML=(DATA.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>';}).join('');
+  consumeClaimantChanged();
+  document.getElementById('consume-ov').classList.add('open');
+}
+function consumeClaimantChanged(){
+  var isSub=document.getElementById('consume-claimant').value==='sub';
+  document.getElementById('consume-sub-field').style.display=isSub?'':'none';
+  consumeMusOptions();
+}
+function consumeMusOptions(){
+  var isSub=document.getElementById('consume-claimant').value==='sub';
+  var sel=document.getElementById('consume-mus');
+  if(isSub){
+    var subId=Number(document.getElementById('consume-sub').value)||null;
+    sel.innerHTML=(DATA.claimOptions.sub||[]).filter(function(m){return m.subId===subId}).map(function(m){return '<option value="'+esc(m.musNo)+'">'+esc(m.musNo)+' — '+fmtDate(m.date)+'</option>';}).join('')||('<option value="">'+T('لا مستخلصات')+'</option>');
+  } else {
+    sel.innerHTML=(DATA.claimOptions.client||[]).map(function(m){return '<option value="'+esc(m.musNo)+'">'+esc(m.musNo)+' — '+fmtDate(m.date)+'</option>';}).join('')||('<option value="">'+T('لا مستخلصات')+'</option>');
+  }
+}
+function saveConsume(){
+  var errEl=document.getElementById('consume-err'); errEl.classList.add('hide');
+  var claimant=document.getElementById('consume-claimant').value;
+  var musNo=document.getElementById('consume-mus').value;
+  if(!musNo){ errEl.textContent=T('اختر رقم المستخلص'); errEl.classList.remove('hide'); return; }
+  var body={accId:CONSUME_ACC.id, claimant:claimant, musNo:musNo};
+  if(claimant==='sub') body.subId=Number(document.getElementById('consume-sub').value)||null;
+  api('POST','/api/projects/'+PID+'/wir/consume',body).then(function(r){
+    if(!r.ok){ errEl.textContent=(r.d&&r.d.error)||T('تعذّر'); errEl.classList.remove('hide'); return; }
+    document.getElementById('consume-ov').classList.remove('open');
+    toast('✅ '+T('تم الربط')); reload();
+  });
+}
+
+Object.assign(I18N_EN, {
+  'التحقّق الآلي للمستخلصات (WIR) — نظام بصير':'Automatic Certificate Verification (WIR) — Bassir System',
+  '🔍 التحقّق الآلي للمستخلصات':'🔍 Automatic certificate verification',
+  '→ النظام':'→ System', '📦 المستودع':'📦 Warehouse', '💵 المصاريف':'💵 Expenses', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
+  'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project',
+  'فشل الدخول':'Login failed', 'تعذّر التحميل':'Failed to load', 'تعذّر الحفظ':'Failed to save', 'تعذّر':'Failed',
+  '➕ تسجيل اعتماد جديد':'➕ Register new acceptance',
+  '💰 القيمة المعتمدة القابلة للمطالبة':'💰 Approved claimable value', '⏳ اعتمادات بانتظار التوثيق':'⏳ Acceptances awaiting confirmation',
+  '⚠ بنود بها تجاوز':'⚠ Items with exceedance', '🔁 تعدّد مُطالِب':'🔁 Multi-claimant cases',
+  '📄 سجل الاعتمادات':'📄 Acceptance log', 'رقم WIR':'WIR no.', 'البند':'Item', 'الكمية':'Quantity', 'القيمة':'Value',
+  'التاريخ':'Date', 'المستند':'Document', 'الحالة':'Status',
+  '🔁 تعدّد المُطالِب لنفس الاعتماد':'🔁 Multi-claimant for the same acceptance',
+  '📋 فحص كل بند':'📋 Per-item check', 'كمية العقد':'Contract qty', 'المعتمد استشارياً':'Consultant-approved',
+  'مطالبة العميل':'Client claim', 'مطالبة الباطن':'Sub claim',
+  '➕ تسجيل اعتماد استشاري جديد':'➕ Register new consultant acceptance',
+  'رقم الاعتماد (WIR) *':'Acceptance no. (WIR) *', 'التاريخ * (ميلادي)':'Date * (Gregorian)', 'البند *':'Item *',
+  'الكمية المعتمدة *':'Approved quantity *', '📎 المستند الأصلي (إلزامي)':'📎 Original document (mandatory)',
+  'حفظ الاعتماد':'Save acceptance', 'رقم الاعتماد (WIR) مطلوب':'Acceptance no. (WIR) is required',
+  'الكمية يجب أن تكون أكبر من صفر':'Quantity must be greater than zero', 'إرفاق المستند الأصلي إلزامي':'Attaching the original document is mandatory',
+  'الملف أكبر من 50 ميجابايت':'File larger than 50MB', 'جارٍ الرفع…':'Uploading…', 'تعذّر رفع الملف':'Could not upload the file',
+  'تعذّر قراءة الملف':'Could not read the file', 'تم تسجيل الاعتماد':'Acceptance registered',
+  'توثيق':'Confirm', 'ربط بمطالبة':'Link to a claim', 'حذف':'Delete',
+  'تم توثيق الاعتماد':'Acceptance confirmed', 'حذف هذا الاعتماد؟':'Delete this acceptance?', 'تم الحذف':'Deleted',
+  '🔗 ربط الاعتماد بمطالبة':'🔗 Link the acceptance to a claim', 'الجهة المُطالِبة *':'Claimant *',
+  '👤 العميل (مستخلص رئيسي)':'👤 Client (main certificate)', '🧱 مقاول باطن':'🧱 Subcontractor',
+  'أي مقاول باطن؟':'Which subcontractor?', 'رقم المستخلص *':'Certificate no. *', 'تأكيد الربط':'Confirm link',
+  'اختر رقم المستخلص':'Choose a certificate number', 'لا مستخلصات':'No certificates', 'تم الربط':'Linked',
+  'رقم WIR:':'WIR no.:', 'الكمية:':'Quantity:',
+  'مُستهلَك':'Consumed', 'موثَّق':'Confirmed', 'بانتظار التوثيق':'Awaiting confirmation',
+  'لا اعتمادات مسجّلة بعد':'No acceptances registered yet', 'عرض':'View',
+  'الاعتماد':'Acceptance', 'مربوط بأكثر من مطالبة':'linked to more than one claim',
+  '✅ لا تجاوز مكتشَف':'✅ No exceedance detected', '🟡 تجاوزات طفيفة':'🟡 Minor exceedances', '🔴 تجاوزات خطيرة':'🔴 Serious exceedances',
+  'من':'of', 'بند به تجاوز':'item(s) with exceedance', 'بند':'item(s)', 'اعتماد':'acceptance(s)',
+  'تجاوز العميل':'Client over', 'تجاوز الباطن':'Sub over', 'تجاوز كمية العقد':'Over contract qty', '✅ سليم':'✅ OK',
+  'لا بيانات بعد':'No data yet'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange = function(){ if(DATA) renderAll(); };
+boot();
+</script>
+</body>
+</html>

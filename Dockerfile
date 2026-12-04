@@ -10,6 +10,9 @@ COPY saas ./saas
 COPY expenses ./expenses
 COPY warehouse ./warehouse
 COPY matprod ./matprod
+COPY wir ./wir
+COPY subprices ./subprices
+COPY unitcost ./unitcost
 COPY public ./public
 COPY seed-pricedb.json ./
 COPY seed-files ./seed-files

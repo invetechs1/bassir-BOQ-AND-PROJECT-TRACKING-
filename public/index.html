@@ -362,6 +362,9 @@
   <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')" title="مصاريف وربحية المشروع"><span data-i18n="💰 المصاريف والربحية">💰 المصاريف والربحية</span></div>
   <div class="nav-tab" data-tab="warehouse" onclick="switchTab('warehouse')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
   <div class="nav-tab" data-tab="matprod" onclick="switchTab('matprod')" title="المواد مقابل الإنتاجية"><span data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</span></div>
+  <div class="nav-tab" data-tab="wir" onclick="switchTab('wir')" title="التحقّق الآلي للمستخلصات"><span data-i18n="🔍 التحقّق الآلي">🔍 التحقّق الآلي</span></div>
+  <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
+  <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
 </div>
 
 <div class="main">
@@ -756,6 +759,21 @@
   <!-- ===================== المواد مقابل الإنتاجية (مضمّنة داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-matprod">
     <iframe id="matprod-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== التحقّق الآلي للمستخلصات (WIR، مضمّن داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-wir">
+    <iframe id="wir-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== أسعار مقاولي الباطن المعتمدة (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-subprices">
+    <iframe id="subprices-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== تكلفة الوحدة لكل منفّذ (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-unitcost">
+    <iframe id="unitcost-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
 </div><!-- /main -->
@@ -1527,6 +1545,7 @@ Object.assign(I18N_EN, {
   '💰 المصاريف والربحية':'💰 Expenses & Profitability',
   '📦 المستودع':'📦 Warehouse',
   '📊 المواد والإنتاجية':'📊 Materials vs Productivity',
+  '🔍 التحقّق الآلي':'🔍 Auto verification', '📑 أسعار الباطن':'📑 Sub prices', '⚖️ تكلفة الوحدة':'⚖️ Unit cost',
   '📷 ملفات التقارير اليومية':'📷 Daily report files',
   '🕵 مستندات اعتمادات الاستشاري':'🕵 Consultant approval documents',
   '💰 مرفقات المستخلصات':'💰 Claim attachments',
@@ -2993,10 +3012,10 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
-  if (id === 'expenses' || id === 'warehouse' || id === 'matprod') refreshEmbeddedIframe(id);
+  if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
-const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod' };
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');

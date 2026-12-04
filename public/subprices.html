@@ -1,0 +1,186 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أسعار مقاولي الباطن المعتمدة — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .status-profit{background:#0c3324;color:#7ff0bb;border:1px solid #1c6b47}
+  .status-loss{background:#3a1414;color:#ff9d9d;border:1px solid #7a2626}
+  .status-no_rate{background:#1a2740;color:var(--text3);border:1px solid var(--line)}
+  .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  tr.row-loss{background:#2a1414}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span data-i18n="📑 أسعار مقاولي الباطن المعتمدة">📑 أسعار مقاولي الباطن المعتمدة</span></div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="btn btn-ghost btn-sm" href="/warehouse" data-i18n="📦 المستودع">📦 المستودع</a>
+    <a class="btn btn-ghost btn-sm" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
+    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div class="field" style="margin-bottom:0;min-width:160px"><label style="margin-bottom:4px" id="villa-label">الوحدة</label><select id="villa-sel" onchange="villaSelChanged()"></select></div>
+    </div>
+
+    <div id="verdict" class="verdict-box">
+      <div><div id="verdict-title" style="font-size:20px;font-weight:800">—</div><div id="verdict-sub" class="hint" style="font-size:13px"></div></div>
+      <div id="verdict-amt" style="font-size:28px;font-weight:800">—</div>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 ربح/خسارة كل بند">📋 ربح/خسارة كل بند</strong><span class="hint" id="rows-count"></span></div>
+      <p class="hint" style="margin:0 0 8px" data-i18n="السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.">السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.</p>
+      <div style="overflow:auto"><table>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="سعرنا (العقد)">سعرنا (العقد)</th><th data-i18n="السعر المعتمد للمقاول">السعر المعتمد للمقاول</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="تكلفة المواد/وحدة (علينا)">تكلفة المواد/وحدة (علينا)</th><th data-i18n="تكلفة المواد/وحدة (محمَّلة عليه)">تكلفة المواد/وحدة (محمَّلة عليه)</th><th data-i18n="هامش الوحدة">هامش الوحدة</th><th data-i18n="الإجمالي">الإجمالي</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script src="/saas/shared.js"></script>
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VILLA_FILTER='';
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){
+    document.getElementById('proj-sel').value=id; loadProject();
+  }
+});
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  VILLA_FILTER='';
+  fetchReport();
+}
+function fetchReport(){
+  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  api('GET','/api/projects/'+PID+'/subprices'+q).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
+    DATA=r.d; renderAll();
+  });
+}
+function villaSelChanged(){ VILLA_FILTER=document.getElementById('villa-sel').value||''; fetchReport(); }
+
+function statusLabel(s){ return {profit:T('✅ ربح'),loss:T('🔴 خسارة'),no_rate:T('— لا سعر معتمد')}[s]||'—'; }
+function matSourceTag(s){ return s==='warehouse' ? T('(من المستودع)') : (s==='invoice' ? T('(من الفواتير)') : ''); }
+
+function renderAll(){
+  var rep=DATA.report;
+  var ulAr=DATA.unitLabel||'وحدة', ul=T(ulAr);
+  document.getElementById('villa-label').textContent = LANG==='en' ? ul : ('ال'+ulAr);
+  var vsel=document.getElementById('villa-sel');
+  var allOpt = LANG==='en' ? ('<option value="">All '+ul+'s</option>') : ('<option value="">كل ال'+ulAr+'ات</option>');
+  vsel.innerHTML=allOpt+(rep.villas||[]).map(function(no){return '<option value="'+esc(no)+'">'+esc(no)+'</option>'}).join('');
+  vsel.value=VILLA_FILTER;
+
+  var v=document.getElementById('verdict');
+  var clean=rep.lossCount===0;
+  v.style.background=clean?'#0c331f':'#331414'; v.style.borderColor=clean?'#1c6b47':'#7a2626';
+  document.getElementById('verdict-title').textContent = clean ? T('✅ لا خسارة في أي بند') : T('🔴 خسارة في بعض البنود');
+  document.getElementById('verdict-title').style.color = clean?'#7ff0bb':'#ff9d9d';
+  document.getElementById('verdict-sub').textContent = rep.lossCount+' '+T('بند خاسر')+' · '+rep.noRateCount+' '+T('بلا سعر معتمد');
+  document.getElementById('verdict-amt').textContent = num(rep.totalMargin);
+  document.getElementById('verdict-amt').style.color = rep.totalMargin>=0 ? '#7ff0bb' : '#ff9d9d';
+
+  document.getElementById('rows-count').textContent = rep.totalRows+' '+T('بند');
+  document.getElementById('rows-body').innerHTML = (rep.rows||[]).length ? rep.rows.map(function(r){
+    var subRateCell = DATA.canSetRate
+      ? '<input type="number" min="0" step="0.01" value="'+(r.subRate!=null?r.subRate:'')+'" style="width:92px" placeholder="—" onchange="setRate(\''+esc(r.itemId)+'\',this.value)">'
+      : (r.subRate!=null?num(r.subRate):'—');
+    var rowCls = r.status==='loss' ? ' class="row-loss"' : '';
+    return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
+      '<td class="amount">'+num(r.ourRate)+'</td>'+
+      '<td class="amount">'+subRateCell+'</td>'+
+      '<td class="amount">'+num(r.executed)+' '+esc(r.itemUnit||'')+'</td>'+
+      '<td class="amount">'+num(r.matRateOwn)+' <span class="hint">'+matSourceTag(r.matSource)+'</span></td>'+
+      '<td class="amount">'+(r.subMatRate>0?num(r.subMatRate):'—')+'</td>'+
+      '<td class="amount"'+(r.marginPerUnit!=null&&r.marginPerUnit<0?' style="color:#ff9d9d;font-weight:700"':'')+'>'+(r.marginPerUnit!=null?num(r.marginPerUnit):'—')+'</td>'+
+      '<td class="amount">'+(r.marginTotal!=null?num(r.marginTotal):'—')+'</td>'+
+      '<td><span class="chip status-'+r.status+'">'+statusLabel(r.status)+'</span></td></tr>';
+  }).join('') : ('<tr><td colspan="9" class="muted center">'+T('لا بنود منفَّذة من مقاولي باطن بعد')+'</td></tr>');
+}
+
+function setRate(itemId, val){
+  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  api('POST','/api/projects/'+PID+'/subprices/rate'+q,{itemId:itemId,rate:(val===''?null:Number(val))}).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); return; }
+    DATA.report=r.d.report; DATA.rates=r.d.rates; renderAll(); toast('✅ '+T('تم حفظ السعر المعتمد'));
+  });
+}
+
+Object.assign(I18N_EN, {
+  'أسعار مقاولي الباطن المعتمدة — نظام بصير':'Approved Sub-Contractor Prices — Bassir System',
+  '📑 أسعار مقاولي الباطن المعتمدة':'📑 Approved sub-contractor prices',
+  '→ النظام':'→ System', '📦 المستودع':'📦 Warehouse', '💵 المصاريف':'💵 Expenses', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
+  'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project',
+  'فشل الدخول':'Login failed', 'تعذّر التحميل':'Failed to load', 'تعذّر الحفظ':'Failed to save',
+  '📋 ربح/خسارة كل بند':'📋 Profit/loss per item',
+  'السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.':'The approved rate is fixed once per item — the same for whichever subcontractor executes it.',
+  'البند':'Item', 'سعرنا (العقد)':'Our rate (contract)', 'السعر المعتمد للمقاول':'Approved sub rate',
+  'المنفَّذ':'Executed', 'تكلفة المواد/وحدة (علينا)':'Material cost/unit (ours)', 'تكلفة المواد/وحدة (محمَّلة عليه)':'Material cost/unit (charged to sub)',
+  'هامش الوحدة':'Unit margin', 'الإجمالي':'Total', 'الحالة':'Status',
+  '(من المستودع)':'(from warehouse)', '(من الفواتير)':'(from invoices)',
+  '✅ ربح':'✅ Profit', '🔴 خسارة':'🔴 Loss', '— لا سعر معتمد':'— No approved rate',
+  '✅ لا خسارة في أي بند':'✅ No loss on any item', '🔴 خسارة في بعض البنود':'🔴 Loss on some items',
+  'بند خاسر':'losing item(s)', 'بلا سعر معتمد':'without an approved rate', 'بند':'item(s)',
+  'لا بنود منفَّذة من مقاولي باطن بعد':'No items executed by subcontractors yet',
+  'تم حفظ السعر المعتمد':'Approved rate saved',
+  'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange = function(){ if(DATA) renderAll(); };
+boot();
+</script>
+</body>
+</html>

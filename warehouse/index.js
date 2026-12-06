@@ -49,10 +49,14 @@ module.exports = function initWarehouse(ctx) {
 
   function stockOf(db) {
     const byMat = {};
-    db.materials.forEach(m => { byMat[m.id] = { materialId: m.id, name: m.name, unit: m.unit, received: 0, issued: 0, balance: 0 }; });
+    db.materials.forEach(m => { byMat[m.id] = { materialId: m.id, name: m.name, unit: m.unit, unitPrice: (m.unitPrice != null ? round2(m.unitPrice) : null), received: 0, issued: 0, balance: 0 }; });
     db.receipts.forEach(r => { const s = byMat[r.materialId]; if (s) s.received = round2(s.received + (Number(r.qty) || 0)); });
     db.issues.forEach(x => { const s = byMat[x.materialId]; if (s) s.issued = round2(s.issued + (Number(x.qty) || 0)); });
-    Object.values(byMat).forEach(s => s.balance = round2(s.received - s.issued));
+    Object.values(byMat).forEach(s => {
+      s.balance = round2(s.received - s.issued);
+      s.issuedValue = (s.unitPrice != null) ? round2(s.issued * s.unitPrice) : null;   // قيمة المصروف (ر.س)
+      s.balanceValue = (s.unitPrice != null) ? round2(s.balance * s.unitPrice) : null;  // قيمة الرصيد (ر.س)
+    });
     return Object.values(byMat).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   }
   function byRecipient(db, project) {
@@ -94,15 +98,28 @@ module.exports = function initWarehouse(ctx) {
     });
   });
 
+  // المطابقة بالدُّفعة: نفس الاسم+الوحدة+السعر = نفس الصنف؛ سعر مختلف = صنف/دفعة جديدة
+  const samePrice = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.001;
+  function findOrCreateBatch(db, name, unit, price) {
+    let m = db.materials.find(x => x.name === name && (x.unit || '') === (unit || '') && samePrice(x.unitPrice, price));
+    if (!m) { m = { id: genId('mat'), name, unit, unitPrice: round2(price), createdAt: now() }; db.materials.push(m); }
+    return m;
+  }
+
   app.post('/api/projects/:id/warehouse/materials', auth, (req, res) => {
     const p = getProjectOr(req, res); if (!p) return;
     if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
-    const name = String((req.body || {}).name || '').trim();
-    const unit = String((req.body || {}).unit || '').trim();
+    const b = req.body || {};
+    const name = String(b.name || '').trim();
+    const unit = String(b.unit || '').trim();
+    const unitPrice = (b.unitPrice != null && b.unitPrice !== '') ? round2(b.unitPrice) : null;
     if (!name) return res.status(400).json({ error: 'اكتب اسم المادة' });
+    if (unitPrice != null && unitPrice < 0) return res.status(400).json({ error: 'سعر غير صحيح' });
     const db = loadWh(p.id);
-    if (db.materials.some(m => m.name === name)) return res.status(400).json({ error: 'المادة مضافة مسبقاً' });
-    const m = { id: genId('mat'), name, unit, createdAt: now() };
+    // يُسمح بنفس الاسم بسعر مختلف (دفعة جديدة)؛ يُمنع التكرار التام (اسم+وحدة+سعر)
+    if (db.materials.some(m => m.name === name && (m.unit || '') === unit && samePrice(m.unitPrice, unitPrice || 0)))
+      return res.status(400).json({ error: 'هذه الدُّفعة (نفس المادة والسعر) مضافة مسبقاً' });
+    const m = { id: genId('mat'), name, unit, unitPrice, createdAt: now() };
     db.materials.push(m); saveWh(p.id, db);
     res.json({ ok: true, material: m });
   });
@@ -111,9 +128,25 @@ module.exports = function initWarehouse(ctx) {
     const p = getProjectOr(req, res); if (!p) return;
     if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
     const b = req.body || {}; const db = loadWh(p.id);
-    const mat = db.materials.find(m => m.id === b.materialId); if (!mat) return res.status(400).json({ error: 'اختر مادة صحيحة' });
     const qty = round2(b.qty); if (!(qty > 0)) return res.status(400).json({ error: 'أدخل كمية صحيحة' });
-    const rec = { id: genId('rc'), materialId: mat.id, qty, supplier: String(b.supplier || '').trim(), date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
+    const priceIn = (b.unitPrice != null && b.unitPrice !== '') ? round2(b.unitPrice) : null;
+    if (priceIn != null && priceIn < 0) return res.status(400).json({ error: 'سعر غير صحيح' });
+
+    let mat;
+    if (b.materialId) {
+      mat = db.materials.find(m => m.id === b.materialId);
+      if (!mat) return res.status(400).json({ error: 'اختر مادة صحيحة' });
+      // سعر مُدخَل يختلف عن سعر الدُّفعة ⇐ دفعة جديدة بنفس الاسم؛ أو تعيين سعر لصنف قديم بلا سعر
+      if (priceIn != null && mat.unitPrice != null && !samePrice(priceIn, mat.unitPrice)) mat = findOrCreateBatch(db, mat.name, mat.unit, priceIn);
+      else if (priceIn != null && mat.unitPrice == null) mat.unitPrice = priceIn;
+    } else {
+      const name = String(b.name || '').trim();
+      const unit = String(b.unit || '').trim();
+      if (!name) return res.status(400).json({ error: 'اكتب اسم المادة' });
+      if (priceIn == null) return res.status(400).json({ error: 'أدخل سعر الوحدة للمادة' });
+      mat = findOrCreateBatch(db, name, unit, priceIn);
+    }
+    const rec = { id: genId('rc'), materialId: mat.id, qty, unitPrice: (mat.unitPrice != null ? round2(mat.unitPrice) : null), supplier: String(b.supplier || '').trim(), date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
     db.receipts.push(rec); saveWh(p.id, db);
     res.json({ ok: true, receipt: rec, stock: stockOf(db) });
   });

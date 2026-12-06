@@ -63,7 +63,7 @@
     <div id="v-stock" class="panel">
       <div class="spread" style="margin-bottom:8px"><strong>📊 رصيد المواد في المستودع</strong><span class="hint">الرصيد = الوارد − المنصرف</span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th>المادة</th><th>الوحدة</th><th>وارد (توريد)</th><th>منصرف (صرف)</th><th>الرصيد المتاح</th></tr></thead>
+        <thead><tr><th>المادة</th><th>الوحدة</th><th>سعر الوحدة</th><th>وارد (توريد)</th><th>منصرف (صرف)</th><th>قيمة المنصرف</th><th>الرصيد المتاح</th><th>قيمة الرصيد</th></tr></thead>
         <tbody id="stock-body"></tbody>
       </table></div>
     </div>
@@ -83,14 +83,18 @@
     <!-- توريد -->
     <div id="v-receipts" class="hide">
       <div class="panel" id="rc-form-panel" style="margin-bottom:12px">
-        <div class="spread" style="margin-bottom:8px"><strong>📥 توريد مادة للمستودع</strong><span class="hint">بعد شراء المواد سجّل استلامها في المستودع</span></div>
+        <div class="spread" style="margin-bottom:8px"><strong>📥 توريد مادة للمستودع</strong><span class="hint">بعد شراء المواد سجّل استلامها في المستودع — مع سعر الوحدة</span></div>
         <div class="wform">
-          <div class="field"><label>المادة</label><select id="rc-mat"></select></div>
+          <div class="field"><label>المادة / الدُّفعة</label><select id="rc-mat" onchange="rcMatChanged()"></select></div>
+          <div class="field" id="rc-newname-f" style="display:none"><label>اسم المادة الجديدة</label><input id="rc-name" placeholder="مثال: دهان مطفي"></div>
+          <div class="field" id="rc-newunit-f" style="display:none"><label>الوحدة</label><input id="rc-unit" placeholder="جالون / كيس / م²"></div>
+          <div class="field"><label>سعر الوحدة (ر.س) *</label><input type="number" id="rc-price" min="0" step="0.01" placeholder="مثال: 100"><div class="hint" id="rc-price-hint"></div></div>
           <div class="field"><label>الكمية الواردة</label><input type="number" id="rc-qty" min="0" step="0.01"></div>
           <div class="field"><label>المورّد (اختياري)</label><input id="rc-supplier" placeholder="اسم المورّد"></div>
           <div class="field"><label>التاريخ <span class="hint">(ميلادي)</span></label><input type="date" id="rc-date" lang="en-GB"></div>
           <div class="field full"><label>ملاحظات (اختياري)</label><input id="rc-note" placeholder="رقم الفاتورة / تفاصيل"></div>
         </div>
+        <div class="note note-info" style="font-size:11.5px;margin-top:8px">نفس المادة بسعر مختلف = <strong>دُفعة جديدة</strong> يحسبها النظام بسعرها الخاص. اختر «➕ دُفعة/مادة جديدة» لإضافتها.</div>
         <button class="btn btn-primary" style="margin-top:10px" onclick="addReceipt()">📥 توريد</button>
       </div>
       <div class="panel">
@@ -147,13 +151,14 @@
         <div class="row">
           <div class="field" style="flex:2"><label>اسم المادة</label><input id="mat-name" placeholder="مثال: دهان بلاستيك / إسمنت / حديد 12مم"></div>
           <div class="field" style="flex:1"><label>الوحدة</label><input id="mat-unit" placeholder="كجم / لتر / م² / كيس"></div>
+          <div class="field" style="flex:1"><label>سعر الوحدة (ر.س)</label><input type="number" id="mat-price" min="0" step="0.01" placeholder="مثال: 100"></div>
         </div>
         <button class="btn btn-primary" style="margin-top:10px" onclick="addMaterial()">➕ إضافة الصنف</button>
       </div>
       <div class="panel">
         <div class="spread" style="margin-bottom:8px"><strong>الأصناف المسجّلة</strong><span class="hint" id="mat-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>المادة</th><th>الوحدة</th><th>الرصيد</th><th></th></tr></thead>
+          <thead><tr><th>المادة</th><th>الوحدة</th><th>سعر الوحدة</th><th>الرصيد</th><th></th></tr></thead>
           <tbody id="mat-body"></tbody>
         </table></div>
       </div>
@@ -207,10 +212,17 @@ function setView(v){
   [].forEach.call(document.querySelectorAll('#view-seg button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   ['stock','movement','receipts','issues','recipient','materials'].forEach(function(x){ document.getElementById('v-'+x).classList.toggle('hide', x!==v); });
 }
+function matLabel(m){
+  var s=esc(m.name);
+  if(m.unitPrice!=null && m.unitPrice!=='') s+=' — '+num(m.unitPrice)+' ر.س'+(m.unit?('/'+esc(m.unit)):'');
+  else if(m.unit) s+=' ('+esc(m.unit)+')';
+  return s;
+}
 function fillMaterialSelects(){
-  var opts='<option value="">— اختر المادة —</option>'+(DATA.materials||[]).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+(m.unit?(' ('+esc(m.unit)+')'):'')+'</option>'}).join('');
+  var batchOpts=(DATA.materials||[]).map(function(m){return '<option value="'+m.id+'" data-price="'+(m.unitPrice!=null?m.unitPrice:'')+'">'+matLabel(m)+'</option>'}).join('');
   var rc=document.getElementById('rc-mat'), is=document.getElementById('is-mat');
-  if(rc) rc.innerHTML=opts; if(is) is.innerHTML=opts;
+  if(rc) rc.innerHTML='<option value="">— اختر المادة / الدُّفعة —</option>'+batchOpts+'<option value="__new__">➕ دُفعة / مادة جديدة…</option>';
+  if(is) is.innerHTML='<option value="">— اختر المادة —</option>'+batchOpts;
   var sub=document.getElementById('is-sub'); if(sub) sub.innerHTML=(DATA.subs||[]).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||'<option value="">لا مقاولون</option>';
   var boq=document.getElementById('is-boq'); if(boq) boq.innerHTML='<option value="">— بدون بند —</option>'+(DATA.boqItems||[]).map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.id)+' — '+esc((it.desc||'').slice(0,40))+'</option>'}).join('');
   var ul=DATA.unitLabel||'وحدة';
@@ -231,8 +243,11 @@ function renderAll(){
   // الرصيد
   document.getElementById('stock-body').innerHTML=(DATA.stock||[]).length?(DATA.stock||[]).map(function(s){
     var bal=s.balance; var cls=bal<=0?'bal-neg':(bal<5?'':'bal-ok');
-    return '<tr><td><strong>'+esc(s.name)+'</strong></td><td>'+esc(s.unit||'—')+'</td><td class="amount" style="color:var(--green)">'+num(s.received)+'</td><td class="amount" style="color:var(--teal)">'+num(s.issued)+'</td><td class="amount '+cls+'">'+num(bal)+'</td></tr>';
-  }).join(''):'<tr><td colspan="5" class="muted center">لا مواد بعد — أضف صنفاً ثم ورّده</td></tr>';
+    var price=(s.unitPrice!=null)?('<span style="color:var(--amber,#e0a800);font-weight:700">'+num(s.unitPrice)+'</span> <span class="hint">ر.س</span>'):'<span class="hint">—</span>';
+    var isv=(s.issuedValue!=null)?(num(s.issuedValue)+' <span class="hint">ر.س</span>'):'<span class="hint">—</span>';
+    var bsv=(s.balanceValue!=null)?(num(s.balanceValue)+' <span class="hint">ر.س</span>'):'<span class="hint">—</span>';
+    return '<tr><td><strong>'+esc(s.name)+'</strong></td><td>'+esc(s.unit||'—')+'</td><td class="amount">'+price+'</td><td class="amount" style="color:var(--green)">'+num(s.received)+'</td><td class="amount" style="color:var(--teal)">'+num(s.issued)+'</td><td class="amount">'+isv+'</td><td class="amount '+cls+'">'+num(bal)+'</td><td class="amount">'+bsv+'</td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted center">لا مواد بعد — أضف صنفاً ثم ورّده</td></tr>';
   // حركة المواد
   var movByMat={};
   (DATA.issues||[]).forEach(function(x){
@@ -283,28 +298,52 @@ function renderAll(){
   var balOf={}; (DATA.stock||[]).forEach(function(s){balOf[s.materialId]=s.balance});
   document.getElementById('mat-body').innerHTML=(DATA.materials||[]).length?(DATA.materials||[]).map(function(m){
     var b=balOf[m.id]||0;
-    return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.unit||'—')+'</td><td class="amount '+(b<=0?'bal-neg':'bal-ok')+'">'+num(b)+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'materials\',\''+m.id+'\')">🗑</button>':'')+'</td></tr>';
-  }).join(''):'<tr><td colspan="4" class="muted center">لا أصناف بعد</td></tr>';
+    var price=(m.unitPrice!=null && m.unitPrice!=='')?('<span style="color:var(--amber,#e0a800);font-weight:700">'+num(m.unitPrice)+'</span> <span class="hint">ر.س'+(m.unit?('/'+esc(m.unit)):'')+'</span>'):'<span class="hint">— بلا سعر</span>';
+    return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.unit||'—')+'</td><td class="amount">'+price+'</td><td class="amount '+(b<=0?'bal-neg':'bal-ok')+'">'+num(b)+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'materials\',\''+m.id+'\')">🗑</button>':'')+'</td></tr>';
+  }).join(''):'<tr><td colspan="5" class="muted center">لا أصناف بعد</td></tr>';
 }
 function isBearerChanged(){ var el=document.getElementById('is-sub-f'); if(el) el.style.display=document.getElementById('is-bearer').value==='sub'?'':'none'; }
 function isMatChanged(){
   var id=document.getElementById('is-mat').value; var s=(DATA.stock||[]).find(function(x){return x.materialId===id});
-  document.getElementById('is-bal').textContent = s?('الرصيد المتاح: '+num(s.balance)+' '+(s.unit||'')):'';
+  var txt=''; if(s){ txt='الرصيد المتاح: '+num(s.balance)+' '+(s.unit||''); if(s.unitPrice!=null) txt+=' · سعر الوحدة: '+num(s.unitPrice)+' ر.س'; }
+  document.getElementById('is-bal').textContent=txt;
+}
+// توريد: التبديل بين دُفعة موجودة وإضافة دُفعة/مادة جديدة
+function rcMatChanged(){
+  var sel=document.getElementById('rc-mat'), isNew=sel.value==='__new__';
+  document.getElementById('rc-newname-f').style.display=isNew?'':'none';
+  document.getElementById('rc-newunit-f').style.display=isNew?'':'none';
+  var price=document.getElementById('rc-price'), hint=document.getElementById('rc-price-hint');
+  if(isNew){ price.readOnly=false; price.value=''; hint.textContent='سعر هذه الدُّفعة الجديدة'; return; }
+  var opt=sel.options[sel.selectedIndex]; var p=opt?opt.getAttribute('data-price'):'';
+  if(p!=='' && p!=null){ price.value=p; price.readOnly=true; hint.textContent='سعر الدُّفعة المختارة (ثابت)'; }
+  else { price.readOnly=false; price.value=''; hint.textContent=sel.value?'هذه المادة بلا سعر — أدخل سعرها':''; }
 }
 function addMaterial(){
   var name=document.getElementById('mat-name').value.trim(), unit=document.getElementById('mat-unit').value.trim();
+  var price=document.getElementById('mat-price').value;
   if(!name){ toast('اكتب اسم المادة'); return; }
-  api('POST','/api/projects/'+PID+'/warehouse/materials',{name:name,unit:unit}).then(function(r){
+  api('POST','/api/projects/'+PID+'/warehouse/materials',{name:name,unit:unit,unitPrice:(price===''?null:Number(price))}).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    document.getElementById('mat-name').value=''; document.getElementById('mat-unit').value=''; toast('✅ أُضيف الصنف'); loadProject();
+    document.getElementById('mat-name').value=''; document.getElementById('mat-unit').value=''; document.getElementById('mat-price').value=''; toast('✅ أُضيف الصنف'); loadProject();
   });
 }
 function addReceipt(){
-  var mat=document.getElementById('rc-mat').value, qty=Number(document.getElementById('rc-qty').value)||0;
-  if(!mat){ toast('اختر المادة'); return; } if(qty<=0){ toast('أدخل كمية'); return; }
-  api('POST','/api/projects/'+PID+'/warehouse/receipts',{materialId:mat,qty:qty,supplier:document.getElementById('rc-supplier').value,date:document.getElementById('rc-date').value,note:document.getElementById('rc-note').value}).then(function(r){
+  var sel=document.getElementById('rc-mat').value, qty=Number(document.getElementById('rc-qty').value)||0;
+  var price=document.getElementById('rc-price').value;
+  if(!sel){ toast('اختر المادة'); return; } if(qty<=0){ toast('أدخل كمية'); return; }
+  var body={qty:qty,unitPrice:(price===''?null:Number(price)),supplier:document.getElementById('rc-supplier').value,date:document.getElementById('rc-date').value,note:document.getElementById('rc-note').value};
+  if(sel==='__new__'){
+    var nm=document.getElementById('rc-name').value.trim(), un=document.getElementById('rc-unit').value.trim();
+    if(!nm){ toast('اكتب اسم المادة الجديدة'); return; }
+    if(price===''){ toast('أدخل سعر الوحدة'); return; }
+    body.name=nm; body.unit=un;
+  } else { body.materialId=sel; }
+  api('POST','/api/projects/'+PID+'/warehouse/receipts',body).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر'); return; }
-    document.getElementById('rc-qty').value=''; document.getElementById('rc-supplier').value=''; document.getElementById('rc-note').value=''; toast('✅ تم التوريد'); loadProject();
+    document.getElementById('rc-qty').value=''; document.getElementById('rc-supplier').value=''; document.getElementById('rc-note').value='';
+    document.getElementById('rc-name').value=''; document.getElementById('rc-unit').value=''; document.getElementById('rc-price').value='';
+    toast('✅ تم التوريد'); loadProject();
   });
 }
 function addIssue(){

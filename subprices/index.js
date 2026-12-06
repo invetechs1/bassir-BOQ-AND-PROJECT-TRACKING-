@@ -81,24 +81,31 @@ module.exports = function initSubPrices(ctx) {
     const rates = sp.rates || {};
     const wh = loadWh(project.id);
     const expItems = loadExp(project.id);
-    const priceOf = materialPrices(expItems);
+    const invPrice = materialPrices(expItems);
+    // سعر الصنف: سعر المستودع المُدخَل أولاً (دفعة)، ثم المُشتقّ من الفواتير احتياطياً
+    const whPrice = {}; (wh.materials || []).forEach(m => { if (m.unitPrice != null && m.unitPrice !== '') whPrice[String(m.id)] = Number(m.unitPrice); });
+    const priceOf = mid => (whPrice[String(mid)] != null ? whPrice[String(mid)] : invPrice(mid));
     villaFilter = villaFilter ? String(villaFilter) : '';
 
-    // (2)+(3) تكلفة المواد المصروفة من المستودع لكل بند، مفصولة بالـ bearer
-    const whByItem = {}; // itemId -> { own, sub, unpriced:bool, hasIssues:bool }
+    // (2) تكلفة المواد المصروفة من المستودع لكل بند. كل مخزون المستودع اشترته الشركة ودفعت
+    //     ثمنه، فمواد البند كلها تُحمَّل علينا سواء صُرفت للعمالة الذاتية أو لمقاول الباطن
+    //     (الـ bearer هنا = الجهة المستلمة، لا مَن يتحمّل الكلفة). نحتفظ بنصيب الباطن للعرض فقط.
+    const whByItem = {}; // itemId -> { total, subPortion, unpriced:bool, hasIssues:bool }
     (wh.issues || []).forEach(x => {
       if (!x.boqItemId) return;
       if (villaFilter && String(x.villaNo || '') !== villaFilter) return;
-      const g = (whByItem[x.boqItemId] = whByItem[x.boqItemId] || { own: 0, sub: 0, unpriced: false, hasIssues: true });
+      const g = (whByItem[x.boqItemId] = whByItem[x.boqItemId] || { total: 0, subPortion: 0, unpriced: false, hasIssues: true });
       g.hasIssues = true;
       const price = priceOf(String(x.materialId));
       const qty = Number(x.qty) || 0;
       if (price == null) { if (qty > 0) g.unpriced = true; return; }
       const cost = qty * price;
-      if (x.bearer === 'sub') g.sub = round2(g.sub + cost); else g.own = round2(g.own + cost);
+      g.total = round2(g.total + cost);
+      if (x.bearer === 'sub') g.subPortion = round2(g.subPortion + cost);
     });
 
-    // (3) تقدير احتياطي من الفواتير (own فقط) لكل بند — يُستخدم فقط إن لا توجد حركة مستودع
+    // تقدير احتياطي من الفواتير لكل بند — يُستخدم فقط إن لا توجد حركة مستودع.
+    // المواد المُحمَّلة مالياً على الباطن (فاتورة bearer='sub' مستردّة) تُستثنى هنا فقط.
     const invOwnByItem = {};
     expItems.forEach(e => {
       if (e.type === 'material' && e.boqItemId && e.bearer !== 'sub') invOwnByItem[e.boqItemId] = round2((invOwnByItem[e.boqItemId] || 0) + (Number(e.amount) || 0));
@@ -120,15 +127,15 @@ module.exports = function initSubPrices(ctx) {
       const executed = villaFilter ? round3(prodVilla[it.id] || 0) : (Number(it.executedQty) || 0);
       const subRate = rates[it.id] != null ? round3(rates[it.id]) : null;
 
-      // تحديد مصدر تكلفة المواد
+      // تحديد مصدر تكلفة المواد (كلها محمّلة علينا — مخزون الشركة)
       const g = whByItem[it.id];
-      let ownSpent = 0, subSpent = 0, matSource = 'none', matPartial = false;
-      if (g && g.hasIssues) { ownSpent = round2(g.own); subSpent = round2(g.sub); matSource = 'warehouse'; matPartial = g.unpriced; }
-      else if (!villaFilter && invOwnByItem[it.id] != null) { ownSpent = round2(invOwnByItem[it.id]); matSource = 'invoice'; }
+      let matSpentTotal = 0, subPortion = 0, matSource = 'none', matPartial = false;
+      if (g && g.hasIssues) { matSpentTotal = round2(g.total); subPortion = round2(g.subPortion); matSource = 'warehouse'; matPartial = g.unpriced; }
+      else if (!villaFilter && invOwnByItem[it.id] != null) { matSpentTotal = round2(invOwnByItem[it.id]); matSource = 'invoice'; }
 
-      const matRate = (executed > 0 && (matSource !== 'none')) ? round3(ownSpent / executed) : null;    // مواد علينا/وحدة
-      const subMatRate = (executed > 0 && matSource === 'warehouse') ? round3(subSpent / executed) : null; // مواد على الباطن/وحدة (مستردّة)
-      if (subSpent) totalSubBorne = round2(totalSubBorne + subSpent);
+      const matRate = (executed > 0 && (matSource !== 'none')) ? round3(matSpentTotal / executed) : null;       // تكلفة مواد الوحدة (كلها علينا)
+      const subMatRate = (executed > 0 && matSource === 'warehouse' && subPortion > 0) ? round3(subPortion / executed) : null; // منها صُرف للباطن/وحدة (للعرض فقط)
+      if (subPortion) totalSubBorne = round2(totalSubBorne + subPortion);
 
       let marginPerUnit = null, status = 'no-sub-rate', totalMarginItem = null;
       if (subRate != null) {
@@ -142,8 +149,8 @@ module.exports = function initSubPrices(ctx) {
       return {
         itemId: it.id, div: it.divAr || it.div || '', desc: it.desc, unit: it.unit,
         ourRate, subRate, executed,
-        matSpent: ownSpent, matRate, matSource, matPartial,
-        subMatSpent: subSpent, subMatRate,
+        matSpent: matSpentTotal, matRate, matSource, matPartial,
+        subMatSpent: subPortion, subMatRate,
         costPerUnit: subRate != null ? round3(subRate + (matRate || 0)) : null,
         marginPerUnit, totalMargin: totalMarginItem, status
       };

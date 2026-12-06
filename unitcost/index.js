@@ -41,7 +41,7 @@ module.exports = function initUnitCost(ctx) {
     const subName = id => { const s = (project.subcontractors || []).find(x => x.id === id); return s ? (s.name || ('مقاول باطن #' + id)) : ('مقاول باطن #' + id); };
     const matOf = id => (wh.materials || []).find(m => m.id === id) || { name: '؟', unit: '' };
 
-    // 1) سعر وحدة الصنف من الفواتير (متوسط مرجّح): Σ المبلغ ÷ Σ الكمية
+    // 1) سعر وحدة الصنف: سعر المستودع المُدخَل أولاً (دفعة)، ثم المُشتقّ من الفواتير احتياطياً
     const pAgg = {}, qAgg = {};
     (expItems || []).forEach(e => {
       if (e.type === 'material' && e.warehouseMaterialId && Number(e.materialQty) > 0 && Number(e.amount) > 0) {
@@ -50,7 +50,8 @@ module.exports = function initUnitCost(ctx) {
         qAgg[mid] = (qAgg[mid] || 0) + Number(e.materialQty);
       }
     });
-    const avgPrice = mid => (qAgg[mid] > 0 ? pAgg[mid] / qAgg[mid] : null);
+    const whPrice = {}; (wh.materials || []).forEach(m => { if (m.unitPrice != null && m.unitPrice !== '') whPrice[String(m.id)] = Number(m.unitPrice); });
+    const avgPrice = mid => (whPrice[String(mid)] != null ? whPrice[String(mid)] : (qAgg[mid] > 0 ? pAgg[mid] / qAgg[mid] : null));
 
     // 2) الإنتاجية لكل (بند، مُنفِّذ)
     const prod = {};

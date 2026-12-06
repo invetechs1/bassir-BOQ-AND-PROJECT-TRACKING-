@@ -1,0 +1,168 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المصاريف العمومية — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  body.embed .topbar{display:none !important}
+  body.embed .wrap{padding-top:12px !important}
+  .pbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .c-profit{background:#0d3b2b;color:#43e0a0;border:1px solid #1c6b47}
+  .c-loss{background:#3a1420;color:#ff8ba3;border:1px solid #7a2238}
+  .c-even{background:#1b2430;color:#9fb0c6;border:1px solid #2a3647}
+  .c-na{background:#2a2410;color:#ebe08a;border:1px solid #6b6420}
+  .pos{color:#43e0a0;font-weight:800}.neg{color:#ff8ba3;font-weight:800}
+  .bk{display:inline-flex;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 10px;margin:3px 4px 3px 0;font-size:12px}
+  .din{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-family:var(--font);font-size:13px}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span>🏛️ المصاريف العمومية</span></div>
+  <div class="row"><a class="btn btn-ghost btn-sm" href="/">→ النظام</a><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2>تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label>اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label>كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:200px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div><label style="margin-bottom:4px">من</label><input type="date" id="from-d" class="din" lang="en-GB" onchange="loadData()"></div>
+      <div><label style="margin-bottom:4px">إلى</label><input type="date" id="to-d" class="din" lang="en-GB" onchange="loadData()"></div>
+      <div><button class="btn btn-ghost btn-sm" onclick="setMonth(0)">هذا الشهر</button> <button class="btn btn-ghost btn-sm" onclick="setMonth(-1)">الشهر الماضي</button></div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:12px">
+      <div class="kpi"><div class="k-label">🏛 مصاريف عمومية</div><div class="k-val" id="k-pool">—</div><div class="k-sub">خلال الفترة</div></div>
+      <div class="kpi"><div class="k-label">🏗 قيمة الأعمال المنفّذة</div><div class="k-val" id="k-value">—</div><div class="k-sub" id="k-items"></div></div>
+      <div class="kpi"><div class="k-label">📊 نسبة التحميل</div><div class="k-val" id="k-pct" style="color:#ebe08a">—</div><div class="k-sub">عمومية ÷ القيمة</div></div>
+      <div class="kpi"><div class="k-label">💰 صافي الربح (بعد العمومية)</div><div class="k-val" id="k-net">—</div><div class="k-sub" id="k-netpct"></div></div>
+    </div>
+
+    <div class="panel" id="bk-panel" style="margin-bottom:12px">
+      <div class="spread" style="margin-bottom:8px"><strong>🏛️ مكوّنات المصاريف العمومية</strong><span class="hint">رواتب · إيجارات · عدد وأدوات · نثريات — غير المواد، ومحمّلة على الشركة</span></div>
+      <div id="buckets"></div>
+    </div>
+
+    <div class="note note-info" style="font-size:12px;margin-bottom:12px">
+      تُوزَّع المصاريف العمومية على البنود المنفّذة في الفترة <strong>بنسبة قيمة كل بند</strong> من إجمالي القيمة المنفّذة.
+      ثم: <strong>صافي البند = الإيراد − مصنعية الباطن − المواد − حصة العمومية</strong>. المواد تُسعَّر من المستودع، والمصنعية من الأسعار المعتمدة.
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong>صافي ربح/خسارة البنود المنفّذة (بعد تحميل العمومية)</strong><span class="hint" id="period-lbl"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>البند</th><th>المنفّذ</th><th>الإيراد</th><th>مصنعية الباطن</th><th>المواد</th><th>حصة العمومية</th><th>الصافي</th><th>صافي/وحدة</th><th>الحكم</th></tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+    </div>
+    <div id="empty" class="muted center hide" style="padding:40px">لا توجد أعمال منفّذة في هذه الفترة — تأكّد من إدخال اليوميات (الإنتاجية) بتواريخ داخل الفترة.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, A=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function money(n){return num(n)+' ر.س'}
+function toast(m){var t=document.getElementById('toast');t.querySelector('span').textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2800)}
+function show(el,on){document.getElementById(el).classList[on?'remove':'add']('hide')}
+function api(method,path){return fetch(path,{method:method,headers:{Authorization:'Bearer '+TOKEN}}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function monthRange(offset){
+  var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+offset);
+  var y=d.getFullYear(), m=d.getMonth();
+  var first=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
+  var last=new Date(Date.UTC(y,m+1,0)).toISOString().slice(0,10);
+  return {from:first,to:last};
+}
+function setMonth(offset){ var r=monthRange(offset); document.getElementById('from-d').value=r.from; document.getElementById('to-d').value=r.to; loadData(); }
+
+function boot(){
+  try{ if(new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed'); }catch(e){}
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||('مشروع '+p.id))+'</option>'}).join('')||'<option value="">لا مشاريع</option>';
+    if(!document.getElementById('from-d').value){ var r2=monthRange(0); document.getElementById('from-d').value=r2.from; document.getElementById('to-d').value=r2.to; }
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadData();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||'فشل الدخول'; e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
+
+function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; loadData(); }
+function loadData(){
+  if(!PID) return;
+  var f=document.getElementById('from-d').value||'', t=document.getElementById('to-d').value||'';
+  api('GET','/api/projects/'+PID+'/overhead?from='+encodeURIComponent(f)+'&to='+encodeURIComponent(t)).then(function(r){
+    if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll();
+  });
+}
+function verdict(r){
+  if(r.status==='profit') return '<span class="chip c-profit">🟢 ربحان</span>';
+  if(r.status==='loss') return '<span class="chip c-loss">🔴 خسران</span>';
+  if(r.status==='even') return '<span class="chip c-even">⚖ تعادل</span>';
+  return '<span class="chip c-na">حدّد سعر الباطن</span>';
+}
+function renderAll(){
+  var s=A.summary;
+  document.getElementById('k-pool').textContent=money(A.pool);
+  document.getElementById('k-value').textContent=money(A.totalValue);
+  document.getElementById('k-items').textContent=s.items+' بند منفّذ';
+  document.getElementById('k-pct').textContent=num(A.allocPct)+'%';
+  var kn=document.getElementById('k-net'); kn.textContent=money(s.net); kn.style.color=s.net>=0?'#43e0a0':'#ff8ba3';
+  document.getElementById('k-netpct').textContent=(s.netPct!=null?('هامش صافي '+num(s.netPct)+'%'):'')+(s.itemsLosing?(' · 🔴 '+s.itemsLosing+' خاسر'):'');
+  document.getElementById('period-lbl').textContent=(A.period.from||'')+' ← '+(A.period.to||'');
+  // buckets
+  document.getElementById('buckets').innerHTML=(A.byBucket||[]).length?(A.byBucket.map(function(b){
+    return '<span class="bk"><strong>'+esc(b.bucket)+'</strong> '+money(b.amount)+'</span>';
+  }).join('')+'<span class="bk" style="border-color:#6b6420"><strong>الإجمالي</strong> '+money(A.pool)+'</span>'):'<span class="hint">لا مصاريف عمومية في هذه الفترة</span>';
+  // rows
+  var body=document.getElementById('rows-body');
+  if(!(A.rows||[]).length){ body.innerHTML=''; show('empty',true); return; }
+  show('empty',false);
+  body.innerHTML=A.rows.map(function(r){
+    var net=r.net; var netCell=net!=null?('<span class="'+(net>0?'pos':(net<0?'neg':''))+'">'+(net>0?'+':'')+money(net)+'</span>'):'<span class="hint">—</span>';
+    var npu=r.netPerUnit; var npuCell=npu!=null?('<span class="'+(npu>0?'pos':(npu<0?'neg':''))+'">'+(npu>0?'+':'')+num(npu)+'</span> <span class="hint">/'+esc(r.unit||'')+'</span>'):'<span class="hint">—</span>';
+    return '<tr>'+
+      '<td><strong>'+esc(r.itemId)+'</strong> '+esc((r.desc||'').slice(0,34))+(r.div?(' <span class="hint">· '+esc(r.div)+'</span>'):'')+'</td>'+
+      '<td class="amount">'+num(r.qty)+' <span class="hint">'+esc(r.unit||'')+'</span></td>'+
+      '<td class="amount">'+money(r.value)+'</td>'+
+      '<td class="amount">'+(r.subLabor!=null?money(r.subLabor):'<span class="hint">—</span>')+'</td>'+
+      '<td class="amount">'+money(r.material)+'</td>'+
+      '<td class="amount" style="color:#ebe08a">'+money(r.overhead)+' <span class="hint">('+num(r.overheadPerUnit)+'/وحدة)</span></td>'+
+      '<td class="amount">'+netCell+'</td>'+
+      '<td class="amount">'+npuCell+'</td>'+
+      '<td>'+verdict(r)+'</td></tr>';
+  }).join('');
+}
+boot();
+</script>
+</body>
+</html>

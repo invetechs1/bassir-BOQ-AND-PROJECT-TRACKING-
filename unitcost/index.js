@@ -20,6 +20,7 @@ module.exports = function initUnitCost(ctx) {
 
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
   const EXP_DIR = path.join(DATA_DIR, 'expenses');
+  const SP_DIR = path.join(DATA_DIR, 'subprices');
 
   const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
   const r3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -28,6 +29,7 @@ module.exports = function initUnitCost(ctx) {
 
   function loadWh(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
   function loadExp(pid) { const o = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] }); return o.items || o || []; }
+  function loadSubRates(pid) { const o = readJSON(path.join(SP_DIR, pid + '.json'), { rates: {} }); return o.rates || {}; }
 
   function getProjectOr(req, res) {
     const p = loadProject(Number(req.params.id));
@@ -36,10 +38,12 @@ module.exports = function initUnitCost(ctx) {
     return p;
   }
 
-  function analyze(project, wh, expItems, villaFilter) {
+  function analyze(project, wh, expItems, villaFilter, execFilter) {
     const boqById = new Map((project.boqItems || []).map(it => [it.id, it]));
     const subName = id => { const s = (project.subcontractors || []).find(x => x.id === id); return s ? (s.name || ('مقاول باطن #' + id)) : ('مقاول باطن #' + id); };
     const matOf = id => (wh.materials || []).find(m => m.id === id) || { name: '؟', unit: '' };
+    const rates = loadSubRates(project.id);  // سعر الباطن المعتمد لكل بند
+    execFilter = execFilter ? String(execFilter) : '';
 
     // 1) سعر وحدة الصنف: سعر المستودع المُدخَل أولاً (دفعة)، ثم المُشتقّ من الفواتير احتياطياً
     const pAgg = {}, qAgg = {};
@@ -77,15 +81,21 @@ module.exports = function initUnitCost(ctx) {
     const itemIds = new Set([...Object.keys(prod), ...Object.keys(used)]);
     let itemsComparable = 0, flaggedItems = 0, maxVariance = 0, totalPotentialSaving = 0;
     const offender = {}; // execKey -> { name, lostValue, worstCount }
+    const execAgg = {};  // execKey -> إجماليات المُنفِّذ عبر كل البنود
+    const execSeen = {}; // execKey -> name (لقائمة الفلتر)
 
     const rows = [];
     itemIds.forEach(itemId => {
       const it = boqById.get(itemId); if (!it) return;
       const unit = it.unit || '';
+      const ourRate = Number(it.unitRate) || 0;                                   // سعرنا للعميل
+      const subRate = rates[it.id] != null ? r3(rates[it.id]) : null;             // مصنعية الباطن المعتمدة
       const keys = new Set([...Object.keys(prod[itemId] || {}), ...Object.keys(used[itemId] || {})]);
       const executors = Array.from(keys).map(k => {
         const isOwn = k === 'own';
         const subId = isOwn ? null : Number(k.split(':')[1]);
+        const nm = isOwn ? 'العمالة الذاتية' : subName(subId);
+        execSeen[k] = nm;
         const Q = (prod[itemId] && prod[itemId][k]) || 0;
         const matMap = (used[itemId] && used[itemId][k]) || {};
         const materials = Object.entries(matMap).map(([mid, q]) => {
@@ -101,7 +111,14 @@ module.exports = function initUnitCost(ctx) {
         const pricing = materials.length === 0 ? 'none' : (priced.length === materials.length ? 'full' : 'partial');
         const materialCost = materials.length ? (priced.length ? r2(priced.reduce((s, m) => s + m.cost, 0)) : null) : 0;
         const costPerUnit = (Q > 0 && materialCost != null && materials.length > 0) ? r3(materialCost / Q) : null;
-        return { key: k, isOwn, subId, name: isOwn ? 'العمالة الذاتية' : subName(subId), produced: r3(Q), unit, materials, materialCost, costPerUnit, pricing };
+        // الربح/الخسارة لكل مُنفِّذ: سعرنا − مصنعية الباطن − تكلفة مواده الفعلية
+        let marginPerUnit = null, totalMargin = null, status = 'no-rate';
+        if (subRate != null && Q > 0 && costPerUnit != null) {
+          marginPerUnit = r3(ourRate - subRate - costPerUnit);
+          totalMargin = r2(marginPerUnit * Q);
+          status = marginPerUnit > 0.001 ? 'profit' : (marginPerUnit < -0.001 ? 'loss' : 'even');
+        }
+        return { key: k, isOwn, subId, name: nm, produced: r3(Q), unit, materials, materialCost, costPerUnit, pricing, ourRate, subRate, marginPerUnit, totalMargin, status };
       }).sort((a, b) => (b.costPerUnit || 0) - (a.costPerUnit || 0));
 
       // المقارنة بين المنفّذين (بناءً على تكلفة الوحدة)
@@ -113,7 +130,6 @@ module.exports = function initUnitCost(ctx) {
         bestCost = sorted[0].costPerUnit;
         const wc = sorted[sorted.length - 1].costPerUnit;
         variancePct = bestCost > 0 ? r2((wc - bestCost) / bestCost * 100) : null;
-        // قيمة الهدر = فرق كل مُنفِّذ عن الأكفأ × ما أنتجه
         comp.forEach(e => {
           if (e.key === best) return;
           const lost = r2((e.costPerUnit - bestCost) * e.produced);
@@ -128,12 +144,24 @@ module.exports = function initUnitCost(ctx) {
         if (variancePct != null && variancePct > maxVariance) maxVariance = variancePct;
         totalPotentialSaving = r2(totalPotentialSaving + potentialSaving);
       }
-      executors.forEach(e => { e.rank = e.key === best ? 'best' : (e.key === worst ? 'worst' : 'mid'); });
+      executors.forEach(e => {
+        e.rank = e.key === best ? 'best' : (e.key === worst ? 'worst' : 'mid');
+        e.vsBestCost = (bestCost != null && e.costPerUnit != null) ? r3(e.costPerUnit - bestCost) : null;
+        // إجماليات المُنفِّذ عبر البنود
+        if (e.produced > 0) {
+          const a = (execAgg[e.key] = execAgg[e.key] || { key: e.key, name: e.name, isOwn: e.isOwn, items: 0, revenue: 0, material: 0, labor: 0, margin: 0, losing: 0, hasMargin: false });
+          a.items++;
+          a.revenue = r2(a.revenue + ourRate * e.produced);
+          a.material = r2(a.material + (e.materialCost || 0));
+          if (subRate != null) a.labor = r2(a.labor + subRate * e.produced);
+          if (e.totalMargin != null) { a.margin = r2(a.margin + e.totalMargin); a.hasMargin = true; if (e.totalMargin < -0.001) a.losing++; }
+        }
+      });
       const flagged = variancePct != null && variancePct >= VAR_FLAG;
       if (flagged) flaggedItems++;
 
       rows.push({
-        itemId, div: it.divAr || it.div || '', desc: it.desc, unit,
+        itemId, div: it.divAr || it.div || '', desc: it.desc, unit, ourRate, subRate,
         executors, comparable: comp.length, variancePct, flagged,
         bestCost, potentialSaving
       });
@@ -141,9 +169,25 @@ module.exports = function initUnitCost(ctx) {
 
     rows.sort((a, b) => (b.flagged - a.flagged) || ((b.variancePct || -1) - (a.variancePct || -1)) || String(a.itemId).localeCompare(String(b.itemId)));
     const offenders = Object.values(offender).sort((a, b) => b.lostValue - a.lostValue).slice(0, 6);
+    const execList = Object.keys(execSeen).map(k => ({ key: k, name: execSeen[k], isOwn: k === 'own' }))
+      .sort((a, b) => (a.isOwn ? -1 : b.isOwn ? 1 : a.name.localeCompare(b.name, 'ar')));
+    const execSummaries = Object.values(execAgg).sort((a, b) => (a.margin - b.margin)); // الأكثر خسارة أولاً
+
+    // فلترة على مُنفِّذ واحد: أبقِ بنوده فقط، واعرض صفّه + الفارق عن الأكفأ
+    let outRows = rows, focus = null;
+    if (execFilter) {
+      focus = execSummaries.find(s => s.key === execFilter) || { key: execFilter, name: execSeen[execFilter] || execFilter, isOwn: execFilter === 'own', items: 0, revenue: 0, material: 0, labor: 0, margin: 0, losing: 0, hasMargin: false };
+      outRows = rows
+        .filter(r => r.executors.some(e => e.key === execFilter && e.produced > 0))
+        .map(r => {
+          const mine = r.executors.find(e => e.key === execFilter);
+          const bestExec = r.executors.find(e => e.rank === 'best');
+          return Object.assign({}, r, { executors: [mine], me: mine, bestName: bestExec ? bestExec.name : null, bestCost: r.bestCost });
+        });
+    }
 
     return {
-      rows,
+      rows: outRows,
       summary: {
         items: rows.length,
         comparable: itemsComparable,
@@ -151,7 +195,8 @@ module.exports = function initUnitCost(ctx) {
         maxVariance: r2(maxVariance),
         potentialSaving: r2(totalPotentialSaving)
       },
-      offenders,
+      offenders, executors: execList, execSummaries,
+      execFilter: execFilter || null, focus,
       villaFilter: villaFilter || null
     };
   }
@@ -170,7 +215,8 @@ module.exports = function initUnitCost(ctx) {
     const p = getProjectOr(req, res); if (!p) return;
     const wh = loadWh(p.id);
     const villaFilter = req.query.villa ? String(req.query.villa) : '';
-    const out = analyze(p, wh, loadExp(p.id), villaFilter);
+    const execFilter = req.query.executor ? String(req.query.executor) : '';
+    const out = analyze(p, wh, loadExp(p.id), villaFilter, execFilter);
     out.villas = villaList(p, wh);
     res.json(out);
   });

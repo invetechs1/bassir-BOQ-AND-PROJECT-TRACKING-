@@ -45,8 +45,9 @@
 
   <div id="content" class="hide">
     <div class="pbar">
-      <div style="flex:1;min-width:200px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
-      <div style="min-width:160px"><label style="margin-bottom:4px">الفيلا/المبنى</label><select id="villa-sel" onchange="loadData()"></select></div>
+      <div style="flex:1;min-width:180px"><label style="margin-bottom:4px">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="min-width:150px"><label style="margin-bottom:4px">الفيلا/المبنى</label><select id="villa-sel" onchange="loadData()"></select></div>
+      <div style="min-width:190px"><label style="margin-bottom:4px">المقاول / المُنفِّذ</label><select id="exec-sel" onchange="loadData()"></select></div>
     </div>
 
     <div class="grid g4" style="margin-bottom:12px">
@@ -56,14 +57,21 @@
       <div class="kpi"><div class="k-label">💸 قيمة الهدر المقدّرة</div><div class="k-val" id="k-save" style="color:#ff8ba3">—</div><div class="k-sub">مقارنة بالأكفأ</div></div>
     </div>
 
-    <div class="panel" id="offenders-panel" style="margin-bottom:12px">
-      <strong>🎯 الأكثر تكلفةً عليك (مرشّحون للمحاسبة)</strong>
-      <div id="offenders" style="margin-top:8px"></div>
+    <!-- بطاقة تركيز على مُنفِّذ مختار -->
+    <div class="panel hide" id="focus-panel" style="margin-bottom:12px"></div>
+
+    <!-- لوحة الربح/الخسارة لكل مُنفِّذ (من يربحك ومن يخسرك) -->
+    <div class="panel" id="board-panel" style="margin-bottom:12px">
+      <div class="spread" style="margin-bottom:8px"><strong>⚖️ الربح/الخسارة لكل مُنفِّذ (عبر كل البنود)</strong><span class="hint">اضغط على مُنفِّذ لعرض بنوده فقط</span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>المُنفِّذ</th><th>بنود</th><th>قيمة الإنتاج</th><th>تكلفة المواد</th><th>مصنعية الباطن</th><th>صافي الربح/الخسارة</th><th></th></tr></thead>
+        <tbody id="board-body"></tbody>
+      </table></div>
     </div>
 
     <div class="note note-info" style="font-size:12px;margin-bottom:12px">
-      لكل بند: يُقارن <strong>سعر الوحدة الفعلي</strong> لكل مُنفِّذ (تكلفة المواد المصروفة له ÷ ما أنتجه من البند).
-      <span class="chip c-best">الأكفأ</span> الأقل تكلفة، <span class="chip c-worst">الأعلى تكلفة</span> الأكثر هدراً. سعر الصنف يُشتقّ من الفواتير.
+      لكل بند ومُنفِّذ: <strong>صافي الوحدة = سعرنا − مصنعية الباطن − تكلفة مواده الفعلية</strong> ⟵ 🟢 ربحان / 🔴 خسران.
+      كل المنفّذين في البند لهم نفس السعر والمصنعية، فالفرق بينهم هو <strong>استهلاك المواد</strong>؛ مَن يستهلك أكثر يخسّرك.
     </div>
 
     <div id="cards"></div>
@@ -106,19 +114,26 @@ function doLogin(){
 }
 function logout(){ localStorage.removeItem('azoom_token'); location.href='/'; }
 
-function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; document.getElementById('villa-sel').dataset.ready=''; loadData(); }
+function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; document.getElementById('villa-sel').dataset.ready=''; document.getElementById('exec-sel').dataset.ready=''; loadData(); }
 function loadData(){
   if(!PID) return;
-  var v=document.getElementById('villa-sel').value||'';
-  api('GET','/api/projects/'+PID+'/unit-cost'+(v?('?villa='+encodeURIComponent(v)):'')).then(function(r){
+  var v=document.getElementById('villa-sel').value||'', ex=document.getElementById('exec-sel').value||'';
+  var qs=[]; if(v) qs.push('villa='+encodeURIComponent(v)); if(ex) qs.push('executor='+encodeURIComponent(ex));
+  api('GET','/api/projects/'+PID+'/unit-cost'+(qs.length?('?'+qs.join('&')):'')).then(function(r){
     if(!r.ok){ toast(r.d.error||'تعذّر التحميل'); return; } A=r.d; renderAll();
   });
 }
+function statusChip(e){
+  if(e.status==='profit') return '<span class="chip c-best">🟢 ربحان</span>';
+  if(e.status==='loss') return '<span class="chip c-worst">🔴 خسران</span>';
+  if(e.status==='even') return '<span class="chip c-mid">⚖ تعادل</span>';
+  if(e.subRate==null) return '<span class="chip c-na">حدّد سعر الباطن</span>';
+  return '<span class="chip c-na">'+(e.costPerUnit==null?(e.produced>0?'لا مواد':'لا إنتاجية'):'—')+'</span>';
+}
 function rankChip(rank){
-  if(rank==='best') return '<span class="chip c-best">🟢 الأكفأ</span>';
-  if(rank==='worst') return '<span class="chip c-worst">🔴 الأعلى تكلفة</span>';
-  if(rank==='mid') return '<span class="chip c-mid">—</span>';
-  return '<span class="chip c-na">لا مقارنة</span>';
+  if(rank==='best') return '<span class="chip c-best">الأكفأ بالمواد</span>';
+  if(rank==='worst') return '<span class="chip c-worst">الأعلى مواداً</span>';
+  return '';
 }
 function matDetail(e){
   if(!e.materials.length) return '<span class="hint">لا صرف مواد مُسجّل</span>';
@@ -132,24 +147,46 @@ function matDetail(e){
 function renderCard(row){
   var flag=row.flagged?' flag':'';
   var vb = row.variancePct==null ? '<span class="varbadge var-na">لا مقارنة (مُنفِّذ واحد)</span>'
-    : (row.flagged ? '<span class="varbadge var-hi">⚠ تفاوت '+num(row.variancePct)+'%</span>'
-                   : '<span class="varbadge var-ok">تفاوت '+num(row.variancePct)+'%</span>');
-  var save = (row.potentialSaving>0) ? '<div class="warn">💸 هدر مُقدّر في هذا البند مقارنةً بالأكفأ: <strong>'+money(row.potentialSaving)+'</strong></div>' : '';
+    : (row.flagged ? '<span class="varbadge var-hi">⚠ تفاوت مواد '+num(row.variancePct)+'%</span>'
+                   : '<span class="varbadge var-ok">تفاوت مواد '+num(row.variancePct)+'%</span>');
+  var head2='<span class="hint">سعرنا '+num(row.ourRate)+' ر.س/'+esc(row.unit||'وحدة')+(row.subRate!=null?(' · مصنعية الباطن '+num(row.subRate)):' · لم يُعتمد سعر الباطن')+'</span>';
   var rows=row.executors.map(function(e){
-    var cpu = e.costPerUnit!=null ? '<span class="big '+(e.rank==='worst'?'neg':(e.rank==='best'?'pos':''))+'">'+num(e.costPerUnit)+'</span> <span class="hint">ر.س/'+esc(row.unit||'وحدة')+'</span>'
-      : '<span class="hint">—</span>'+(e.pricing==='none'&&e.produced>0?' <span class="hint">(لا مواد)</span>':(e.produced<=0?' <span class="hint">(لا إنتاجية)</span>':''));
-    var pw = e.pricing==='partial' ? ' <span class="chip c-na" title="بعض الأصناف بلا سعر من الفواتير">سعر جزئي</span>' : '';
+    var cpu = e.costPerUnit!=null ? num(e.costPerUnit)+' <span class="hint">ر.س</span>'+(e.rank?' '+rankChip(e.rank):'')
+      : '<span class="hint">—</span>'+(e.pricing==='none'&&e.produced>0?' (لا مواد)':(e.produced<=0?' (لا إنتاجية)':''));
+    var pw = e.pricing==='partial' ? ' <span class="chip c-na" title="بعض الأصناف بلا سعر">سعر جزئي</span>' : '';
+    var mp = e.marginPerUnit;
+    var mpCell = mp!=null ? '<span class="big '+(mp>0?'pos':(mp<0?'neg':''))+'">'+(mp>0?'+':'')+num(mp)+'</span> <span class="hint">ر.س</span>' : '<span class="hint">—</span>';
+    var tot=e.totalMargin; var totCell = tot!=null ? '<span class="'+(tot>0?'pos':(tot<0?'neg':''))+'">'+(tot>0?'+':'')+money(tot)+'</span>' : '<span class="hint">—</span>';
     return '<tr class="exrow">'+
       '<td><strong>'+esc(e.name)+'</strong> '+(e.isOwn?'<span class="hint">(ذاتي)</span>':'<span class="hint">(باطن)</span>')+'<div>'+matDetail(e)+'</div></td>'+
       '<td class="amount">'+num(e.produced)+' <span class="hint">'+esc(row.unit||'')+'</span></td>'+
-      '<td class="amount">'+(e.materialCost!=null?money(e.materialCost):'<span class="hint">—</span>')+pw+'</td>'+
-      '<td class="amount">'+cpu+'</td>'+
-      '<td>'+rankChip(e.rank)+'</td></tr>';
+      '<td class="amount">'+cpu+pw+'</td>'+
+      '<td class="amount">'+mpCell+'</td>'+
+      '<td class="amount">'+totCell+'</td>'+
+      '<td>'+statusChip(e)+'</td></tr>';
   }).join('');
+  var vsLine='';
+  if(A.execFilter && row.me && row.bestName && row.me.rank!=='best' && row.me.vsBestCost>0){
+    vsLine='<div class="warn">📊 الأكفأ في هذا البند: <strong>'+esc(row.bestName)+'</strong> — أنت تستهلك مواداً أعلى بـ <strong>'+num(row.me.vsBestCost)+' ر.س/'+esc(row.unit||'وحدة')+'</strong></div>';
+  }
   return '<div class="itemcard'+flag+'">'+
-    '<div class="ihead"><div><strong>'+esc(row.itemId)+'</strong> '+esc(row.desc||'')+(row.div?(' <span class="hint">· '+esc(row.div)+'</span>'):'')+'</div>'+vb+'</div>'+
-    '<div style="overflow:auto"><table><thead><tr><th>المُنفِّذ</th><th>المنتَج</th><th>تكلفة المواد</th><th>سعر الوحدة الفعلي</th><th>الحكم</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    save+'</div>';
+    '<div class="ihead"><div><strong>'+esc(row.itemId)+'</strong> '+esc(row.desc||'')+(row.div?(' <span class="hint">· '+esc(row.div)+'</span>'):'')+'<div>'+head2+'</div></div>'+vb+'</div>'+
+    '<div style="overflow:auto"><table><thead><tr><th>المُنفِّذ</th><th>المنتَج</th><th>تكلفة مواد/وحدة</th><th>صافي الوحدة</th><th>إجمالي الربح/الخسارة</th><th>الحكم</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    vsLine+'</div>';
+}
+function renderFocus(){
+  var fp=document.getElementById('focus-panel');
+  if(!A.execFilter || !A.focus){ fp.classList.add('hide'); return; }
+  var f=A.focus; var net=f.margin;
+  fp.classList.remove('hide');
+  fp.innerHTML='<div class="spread" style="margin-bottom:8px"><strong>👤 '+esc(f.name)+(f.isOwn?' (عمالة ذاتية)':' (مقاول باطن)')+'</strong>'+
+      '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'exec-sel\').value=\'\';loadData()">↩ عرض الكل</button></div>'+
+    '<div class="grid g4">'+
+      '<div class="kpi"><div class="k-label">عدد البنود</div><div class="k-val">'+num(f.items)+'</div><div class="k-sub">'+(f.losing?('🔴 '+f.losing+' خاسر'):'')+'</div></div>'+
+      '<div class="kpi"><div class="k-label">قيمة إنتاجه</div><div class="k-val">'+money(f.revenue)+'</div></div>'+
+      '<div class="kpi"><div class="k-label">تكلفة مواده</div><div class="k-val" style="color:#ff8ba3">'+money(f.material)+'</div><div class="k-sub">+ مصنعية '+money(f.labor)+'</div></div>'+
+      '<div class="kpi"><div class="k-label">صافي الربح/الخسارة</div><div class="k-val" style="color:'+(net>=0?'#43e0a0':'#ff8ba3')+'">'+(net>0?'+':'')+money(net)+'</div></div>'+
+    '</div>'+(f.hasMargin?'':'<div class="note note-info" style="font-size:11.5px;margin-top:8px">لحساب الصافي اعتمِد سعر الباطن لهذه البنود في صفحة «أسعار الباطن المعتمدة».</div>');
 }
 function renderAll(){
   // villa selector (once)
@@ -159,20 +196,38 @@ function renderAll(){
     vs.innerHTML='<option value="">كل الفلل/المباني</option>'+(A.villas||[]).map(function(v){return '<option value="'+esc(v)+'">فيلا/مبنى '+esc(v)+'</option>'}).join('');
     vs.value=cur||''; vs.dataset.ready='1';
   }
+  // executor selector (once)
+  var es=document.getElementById('exec-sel');
+  if(es.dataset.ready!=='1'){
+    var curx=es.value;
+    es.innerHTML='<option value="">كل المنفّذين</option>'+(A.executors||[]).map(function(x){return '<option value="'+esc(x.key)+'">'+esc(x.name)+(x.isOwn?' (ذاتي)':' (باطن)')+'</option>'}).join('');
+    es.value=A.execFilter||curx||''; es.dataset.ready='1';
+  }
   document.getElementById('k-comp').textContent=A.summary.comparable;
   document.getElementById('k-items').textContent='من '+A.summary.items+' بند';
   document.getElementById('k-flag').textContent=A.summary.flagged;
   document.getElementById('k-maxvar').textContent=A.summary.maxVariance?(num(A.summary.maxVariance)+'%'):'—';
   document.getElementById('k-save').textContent=money(A.summary.potentialSaving);
-  // offenders
-  var op=document.getElementById('offenders-panel');
-  if((A.offenders||[]).length){ op.classList.remove('hide');
-    document.getElementById('offenders').innerHTML=A.offenders.map(function(o,i){
-      return '<div style="display:flex;justify-content:space-between;padding:6px 8px;border-bottom:1px solid var(--line)">'+
-        '<span>'+(i===0?'🥇 ':'')+'<strong>'+esc(o.name)+'</strong> <span class="hint">· الأعلى تكلفة في '+o.worstCount+' بند</span></span>'+
-        '<span class="neg">'+money(o.lostValue)+'</span></div>';
-    }).join('');
-  } else op.classList.add('hide');
+  // focus panel (single executor)
+  renderFocus();
+  // leaderboard (hidden when focused on one executor)
+  var bp=document.getElementById('board-panel');
+  if(A.execFilter){ bp.classList.add('hide'); }
+  else if((A.execSummaries||[]).length){
+    bp.classList.remove('hide');
+    document.getElementById('board-body').innerHTML=A.execSummaries.map(function(s){
+      var net=s.hasMargin?s.margin:null;
+      var netCell=net!=null?('<span class="'+(net>0?'pos':(net<0?'neg':''))+'">'+(net>0?'+':'')+money(net)+'</span>'+(s.losing?(' <span class="chip c-worst" style="padding:0 6px">'+s.losing+' بند خاسر</span>'):'')):'<span class="hint">يلزم سعر الباطن</span>';
+      return '<tr style="cursor:pointer" onclick="document.getElementById(\'exec-sel\').value=\''+esc(s.key)+'\';loadData()">'+
+        '<td><strong>'+esc(s.name)+'</strong> '+(s.isOwn?'<span class="hint">(ذاتي)</span>':'<span class="hint">(باطن)</span>')+'</td>'+
+        '<td class="amount">'+num(s.items)+'</td>'+
+        '<td class="amount">'+money(s.revenue)+'</td>'+
+        '<td class="amount" style="color:#ff8ba3">'+money(s.material)+'</td>'+
+        '<td class="amount">'+money(s.labor)+'</td>'+
+        '<td class="amount">'+netCell+'</td>'+
+        '<td class="hint">عرض ‹</td></tr>';
+    }).join('')||'<tr><td colspan="7" class="muted center">لا بيانات</td></tr>';
+  } else bp.classList.add('hide');
   // cards
   var c=document.getElementById('cards');
   if(!(A.rows||[]).length){ c.innerHTML=''; show('empty',true); return; }

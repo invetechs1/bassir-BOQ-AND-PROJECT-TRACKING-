@@ -51,6 +51,7 @@
     <div class="panel">
       <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 ربح/خسارة كل بند">📋 ربح/خسارة كل بند</strong><span class="hint" id="rows-count"></span></div>
       <p class="hint" style="margin:0 0 8px" data-i18n="السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.">السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.</p>
+      <div id="delegate-bar" class="hide" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#122033;border:1px solid #2a4877;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:12.5px"></div>
       <div style="overflow:auto"><table>
         <thead><tr><th data-i18n="البند">البند</th><th data-i18n="سعرنا (العقد)">سعرنا (العقد)</th><th data-i18n="السعر المعتمد للمقاول">السعر المعتمد للمقاول</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="تكلفة المواد/وحدة (علينا)">تكلفة المواد/وحدة (علينا)</th><th data-i18n="تكلفة المواد/وحدة (محمَّلة عليه)">تكلفة المواد/وحدة (محمَّلة عليه)</th><th data-i18n="هامش الوحدة">هامش الوحدة</th><th data-i18n="الإجمالي">الإجمالي</th><th data-i18n="الحالة">الحالة</th></tr></thead>
         <tbody id="rows-body"></tbody>
@@ -133,6 +134,7 @@ function renderAll(){
   document.getElementById('verdict-amt').style.color = rep.totalMargin>=0 ? '#7ff0bb' : '#ff9d9d';
 
   document.getElementById('rows-count').textContent = rep.totalRows+' '+T('بند');
+  renderDelegateBar();
   document.getElementById('rows-body').innerHTML = (rep.rows||[]).length ? rep.rows.map(function(r){
     var subRateCell = DATA.canSetRate
       ? '<input type="number" min="0" step="0.01" value="'+(r.subRate!=null?r.subRate:'')+'" style="width:92px" placeholder="—" onchange="setRate(\''+esc(r.itemId)+'\',this.value)">'
@@ -157,6 +159,23 @@ function setRate(itemId, val){
     DATA.report=r.d.report; DATA.rates=r.d.rates; renderAll(); toast('✅ '+T('تم حفظ السعر المعتمد'));
   });
 }
+// شريط تفويض مدير المشروع لاعتماد الأسعار — للمالك/الإدارة فقط، لكل مشروع على حِدة
+function renderDelegateBar(){
+  var db=document.getElementById('delegate-bar'); if(!db) return;
+  if(DATA.isOwner && DATA.projectManager){
+    var pm=DATA.projectManager; var granted=(DATA.approvers||[]).indexOf(pm.id)!==-1;
+    db.classList.remove('hide');
+    db.innerHTML='<span>🔐 '+T('تفويض اعتماد الأسعار لمدير المشروع')+' <strong>'+esc(pm.name)+'</strong> '+T('في هذا المشروع')+':</span>'
+      +'<button class="btn btn-sm" style="'+(granted?'background:#7a2626;border-color:#7a2626':'background:#1c6b47;border-color:#1c6b47')+';color:#fff" onclick="toggleApprover('+pm.id+','+(granted?'false':'true')+')">'
+      +(granted?('✓ '+T('مفوّض — اضغط للسحب')):T('منح الصلاحية'))+'</button>';
+  } else { db.classList.add('hide'); db.innerHTML=''; }
+}
+function toggleApprover(userId, allow){
+  api('POST','/api/projects/'+PID+'/subprices/approvers',{userId:userId,allow:allow}).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر')); return; }
+    DATA.approvers=r.d.approvers; renderDelegateBar(); toast('✅ '+T('تم تحديث التفويض'));
+  });
+}
 
 Object.assign(I18N_EN, {
   'أسعار مقاولي الباطن المعتمدة — نظام بصير':'Approved Sub-Contractor Prices — Bassir System',
@@ -176,6 +195,9 @@ Object.assign(I18N_EN, {
   'بند خاسر':'losing item(s)', 'بلا سعر معتمد':'without an approved rate', 'بند':'item(s)',
   'لا بنود منفَّذة من مقاولي باطن بعد':'No items executed by subcontractors yet',
   'تم حفظ السعر المعتمد':'Approved rate saved',
+  'تفويض اعتماد الأسعار لمدير المشروع':'Delegate price approval to the project manager',
+  'في هذا المشروع':'for this project', 'مفوّض — اضغط للسحب':'Delegated — click to revoke',
+  'منح الصلاحية':'Grant permission', 'تم تحديث التفويض':'Delegation updated', 'تعذّر':'Failed',
   'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
 });
 applyDir(); translateStaticDOM();

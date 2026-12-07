@@ -5,7 +5,13 @@
  * حتى لا يمنح مدير المشروع المقاولين أسعاراً مختلفة لنفس البند. يحسب هامش الربح/الخسارة لكل بند.
  *
  * التخزين: data/subprices/<projectId>.json = { version, rates:{ itemId:price }, updatedBy, updatedAt }
- * معادلة الربح (بعد التحسينات الثلاثة): marginPerUnit = ourRate − subRate − matRateOwn
+ * معادلة الربح: marginPerUnit = ourRate − subRate − matRate
+ *
+ * تصحيح مهم: حقل bearer في المستودع هو الجهة المستلمة (ذاتي/مقاول باطن) — وليس من يدفع ثمن المادة.
+ * بما أن كل صنف في المستودع اشترته الشركة، فكل ما صُرف لبند (لأي جهة) يُنقص هامشه — بصرف النظر عمّن استلمه.
+ * كان بناء سابق يستبعد خطأً مواد المستلم "مقاول باطن" فيُخفي خسائر حقيقية؛ الآن تُحتسب جميعها، ويُعرض
+ * جزء الباطن (subMatRate) للعلم فقط. الرجوع لإجمالي الفواتير (حين لا حركة مستودع للبند) يبقى يستبعد
+ * سطور bearer='sub' (استرداد فعلي من المقاول، ليست تكلفة على الشركة).
  */
 const path = require('path');
 
@@ -27,7 +33,7 @@ module.exports = function initSubPrices(ctx) {
   }
   function saveSp(pid, o) { o.version = (o.version || 0) + 1; writeJSON(spFile(pid), o); return o; }
   function loadExpenses(pid) { const o = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] }); o.items = o.items || []; return o; }
-  function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { issues: [] }); o.issues = o.issues || []; return o; }
+  function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
 
   // من يثبّت السعر المعتمد؟ الأدمن أو العميل (مالك الشركة) فقط — صراحة لا مدير المشروع
   const canSetRate = (user, project) => canAccessProject(user, project) && ['admin', 'client'].includes(user.role);
@@ -38,42 +44,36 @@ module.exports = function initSubPrices(ctx) {
     return p;
   }
 
-  // سعر الوحدة لكل صنف مستودع من الفواتير: Σ(المبلغ) ÷ Σ(الكمية المغطّاة) — نفس منهج تقرير المواد في وحدة المصاريف
-  function materialUnitPrices(expenses) {
-    const sums = {};
-    (expenses.items || []).forEach(e => {
-      if (e.type !== 'material' || !e.warehouseMaterialId || e.status === 'rejected') return;
-      const qty = Number(e.materialQty) || 0; if (!(qty > 0)) return;
-      const k = e.warehouseMaterialId;
-      if (!sums[k]) sums[k] = { amt: 0, qty: 0 };
-      sums[k].amt += Number(e.amount) || 0; sums[k].qty += qty;
-    });
+  // سعر الوحدة لكل دفعة مستودع — مباشرة من خاصية المادة نفسها (نموذج تسعير الدفعة)، لا اشتقاقاً من الفواتير
+  function materialUnitPrices(wh) {
     const prices = {};
-    Object.keys(sums).forEach(k => { if (sums[k].qty > 0) prices[k] = round2(sums[k].amt / sums[k].qty); });
+    (wh.materials || []).forEach(m => { if (Number(m.unitPrice) > 0) prices[m.id] = Number(m.unitPrice); });
     return prices;
   }
 
   function analyze(project, rates, expenses, wh, villaFilter) {
     const boqItems = project.boqItems || [];
-    const matPrices = materialUnitPrices(expenses);
+    const matPrices = materialUnitPrices(wh);
 
-    // تكلفة المواد المحمَّلة لكل بند، مقسومة حسب الجهة (own/sub) — من حركات صرف المستودع المربوطة بالبند
-    const matCostByItem = {}; // itemId -> { own: amt, sub: amt, hasWarehouseMovement: bool }
+    // تكلفة المواد المحمَّلة لكل بند من كل حركات الصرف المرتبطة به (بسعر الدفعة) — بصرف النظر عن الجهة
+    // المستلمة (المستودع كله على الشركة)؛ جزء الباطن يُحسب أيضاً منفصلاً للعرض فقط (subMatRate).
+    const matCostByItem = {}; // itemId -> { total: amt, subPortion: amt, hasWarehouseMovement: true }
     wh.issues.forEach(x => {
       if (!x.boqItemId) return;
       if (villaFilter && (x.villaNo || '') !== villaFilter) return;
-      const g = matCostByItem[x.boqItemId] || (matCostByItem[x.boqItemId] = { own: 0, sub: 0, hasWarehouseMovement: true });
+      const g = matCostByItem[x.boqItemId] || (matCostByItem[x.boqItemId] = { total: 0, subPortion: 0, hasWarehouseMovement: true });
       const price = matPrices[x.materialId] || 0;
       const amt = round2((Number(x.qty) || 0) * price);
-      if (x.bearer === 'sub') g.sub = round2(g.sub + amt); else g.own = round2(g.own + amt);
+      g.total = round2(g.total + amt);
+      if (x.bearer === 'sub') g.subPortion = round2(g.subPortion + amt);
     });
-    // رجوعاً لإجمالي الفواتير مباشرة لبند لا حركة مستودع له على الإطلاق (غير مربوط بأي صنف)
-    const invoiceFallback = {}; // itemId -> { own, sub }
+    // رجوعاً لإجمالي الفواتير مباشرة لبند لا حركة مستودع له على الإطلاق — تُستبعد منها سطور bearer='sub'
+    // (استرداد فعلي محمَّل على المقاول، وليست تكلفة تتحمّلها الشركة، خلافاً لمواد المستودع).
+    const invoiceFallback = {}; // itemId -> amt
     expenses.items.forEach(e => {
-      if (e.type !== 'material' || !e.boqItemId || e.status === 'rejected' || matCostByItem[e.boqItemId]) return;
-      const g = invoiceFallback[e.boqItemId] || (invoiceFallback[e.boqItemId] = { own: 0, sub: 0 });
+      if (e.type !== 'material' || !e.boqItemId || e.status === 'rejected' || e.bearer === 'sub' || matCostByItem[e.boqItemId]) return;
       const amt = Number(e.status === 'partially_approved' ? e.approvedAmount : e.amount) || 0;
-      if (e.bearer === 'sub') g.sub = round2(g.sub + amt); else g.own = round2(g.own + amt);
+      invoiceFallback[e.boqItemId] = round2((invoiceFallback[e.boqItemId] || 0) + amt);
     });
 
     // الكمية المنفَّذة من يوميات العمل لكل بند — من مقاولي الباطن فقط (تنفيذ ذاتي خارج هذا التحليل)
@@ -89,20 +89,20 @@ module.exports = function initSubPrices(ctx) {
       const ourRate = Number(it.unitRate) || 0;
       const hasSubRate = rates[it.id] != null;
       const subRate = hasSubRate ? round2(rates[it.id]) : null;
-      const matSource = matCostByItem[it.id] ? 'warehouse' : (invoiceFallback[it.id] ? 'invoice' : 'none');
-      const matOwnTotal = matCostByItem[it.id] ? matCostByItem[it.id].own : (invoiceFallback[it.id] ? invoiceFallback[it.id].own : 0);
-      const matSubTotal = matCostByItem[it.id] ? matCostByItem[it.id].sub : (invoiceFallback[it.id] ? invoiceFallback[it.id].sub : 0);
-      const matRateOwn = executed > 0.001 ? round2(matOwnTotal / executed) : 0;
-      const subMatRate = executed > 0.001 ? round2(matSubTotal / executed) : 0;
+      const matSource = matCostByItem[it.id] ? 'warehouse' : (invoiceFallback[it.id] != null ? 'invoice' : 'none');
+      const matTotal = matCostByItem[it.id] ? matCostByItem[it.id].total : (invoiceFallback[it.id] || 0);
+      const subPortionTotal = matCostByItem[it.id] ? matCostByItem[it.id].subPortion : 0;
+      const matRate = executed > 0.001 ? round2(matTotal / executed) : 0;
+      const subMatRate = executed > 0.001 ? round2(subPortionTotal / executed) : 0;
       let marginPerUnit = null, marginTotal = null, status = 'no_rate';
       if (hasSubRate) {
-        marginPerUnit = round2(ourRate - subRate - matRateOwn);
+        marginPerUnit = round2(ourRate - subRate - matRate);
         marginTotal = round2(marginPerUnit * executed);
         status = marginPerUnit < 0 ? 'loss' : 'profit';
       }
       return {
         itemId: it.id, itemDesc: it.desc, itemUnit: it.unit, contractQty: Number(it.totalQty) || 0,
-        ourRate, subRate, executed, matRateOwn, subMatRate, matSource,
+        ourRate, subRate, executed, matRate, subMatRate, matSource,
         marginPerUnit, marginTotal, status
       };
     }).sort((a, b) => (a.marginPerUnit == null ? 1 : 0) - (b.marginPerUnit == null ? 1 : 0) || (a.marginPerUnit || 0) - (b.marginPerUnit || 0));

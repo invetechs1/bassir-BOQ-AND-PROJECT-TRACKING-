@@ -365,6 +365,7 @@
   <div class="nav-tab" data-tab="wir" onclick="switchTab('wir')" title="التحقّق الآلي للمستخلصات"><span data-i18n="🔍 التحقّق الآلي">🔍 التحقّق الآلي</span></div>
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
   <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
+  <div class="nav-tab" data-tab="overhead" onclick="switchTab('overhead')" title="توزيع المصاريف غير المباشرة"><span data-i18n="🧮 التكاليف العامة">🧮 التكاليف العامة</span></div>
 </div>
 
 <div class="main">
@@ -774,6 +775,11 @@
   <!-- ===================== تكلفة الوحدة لكل منفّذ (مضمّنة داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-unitcost">
     <iframe id="unitcost-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== توزيع المصاريف غير المباشرة (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-overhead">
+    <iframe id="overhead-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
 </div><!-- /main -->
@@ -1546,6 +1552,7 @@ Object.assign(I18N_EN, {
   '📦 المستودع':'📦 Warehouse',
   '📊 المواد والإنتاجية':'📊 Materials vs Productivity',
   '🔍 التحقّق الآلي':'🔍 Auto verification', '📑 أسعار الباطن':'📑 Sub prices', '⚖️ تكلفة الوحدة':'⚖️ Unit cost',
+  '🧮 التكاليف العامة':'🧮 Overhead',
   '📷 ملفات التقارير اليومية':'📷 Daily report files',
   '🕵 مستندات اعتمادات الاستشاري':'🕵 Consultant approval documents',
   '💰 مرفقات المستخلصات':'💰 Claim attachments',
@@ -3015,7 +3022,7 @@ function switchTab(id){
   if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
-const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost' };
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');

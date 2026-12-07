@@ -142,7 +142,7 @@ function renderAll(){
       '<td class="amount">'+num(r.ourRate)+'</td>'+
       '<td class="amount">'+subRateCell+'</td>'+
       '<td class="amount">'+num(r.executed)+' '+esc(r.itemUnit||'')+'</td>'+
-      '<td class="amount">'+num(r.matRateOwn)+' <span class="hint">'+matSourceTag(r.matSource)+'</span></td>'+
+      '<td class="amount">'+num(r.matRate)+' <span class="hint">'+matSourceTag(r.matSource)+'</span></td>'+
       '<td class="amount">'+(r.subMatRate>0?num(r.subMatRate):'—')+'</td>'+
       '<td class="amount"'+(r.marginPerUnit!=null&&r.marginPerUnit<0?' style="color:#ff9d9d;font-weight:700"':'')+'>'+(r.marginPerUnit!=null?num(r.marginPerUnit):'—')+'</td>'+
       '<td class="amount">'+(r.marginTotal!=null?num(r.marginTotal):'—')+'</td>'+

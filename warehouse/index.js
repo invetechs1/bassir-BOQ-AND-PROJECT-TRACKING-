@@ -1,8 +1,11 @@
 'use strict';
 /*
- * وحدة المستودع (Warehouse) — تتبّع كميات المواد.
- * بعد شراء المواد تُورّد للمستودع، وتُصرف منه لكل مقاول باطن أو ذاتي مع الكمية،
- * ويظهر الرصيد الحالي، ومن سحب كم من كل مادة.
+ * وحدة المستودع (Warehouse) — تتبّع كميات وأسعار المواد (تسعير بالدفعة/batch).
+ * بعد شراء المواد تُورّد للمستودع بسعر وحدة بالريال (يُدخله مدير المشروع عند الاستلام)، وتُصرف منه
+ * لكل مقاول باطن أو ذاتي مع الكمية، ويظهر الرصيد الحالي وقيمته، ومن سحب كم من كل مادة.
+ * نموذج الدفعة: unitPrice خاصية على المادة نفسها (sanf) — نفس الاسم بسعر مختلف = مادة/دفعة مستقلة
+ * (مثال: "دهان @100" و"دهان @120" صفّان منفصلان). كل صرف يشير لدفعة واحدة فيُكلَّف بسعرها الخاص.
+ * التوريد يحلّ الدفعة بـ (الاسم، الوحدة، السعر): نفس الثلاثة → يُضاف للكمية؛ سعر جديد → دفعة جديدة.
  * تخزين منفصل لكل مشروع: data/warehouse/<projectId>.json
  */
 const path = require('path');
@@ -49,11 +52,22 @@ module.exports = function initWarehouse(ctx) {
 
   function stockOf(db) {
     const byMat = {};
-    db.materials.forEach(m => { byMat[m.id] = { materialId: m.id, name: m.name, unit: m.unit, received: 0, issued: 0, balance: 0 }; });
+    db.materials.forEach(m => { byMat[m.id] = { materialId: m.id, name: m.name, unit: m.unit, unitPrice: Number(m.unitPrice) || 0, received: 0, issued: 0, balance: 0, issuedValue: 0, balanceValue: 0 }; });
     db.receipts.forEach(r => { const s = byMat[r.materialId]; if (s) s.received = round2(s.received + (Number(r.qty) || 0)); });
     db.issues.forEach(x => { const s = byMat[x.materialId]; if (s) s.issued = round2(s.issued + (Number(x.qty) || 0)); });
-    Object.values(byMat).forEach(s => s.balance = round2(s.received - s.issued));
+    Object.values(byMat).forEach(s => {
+      s.balance = round2(s.received - s.issued);
+      s.issuedValue = round2(s.issued * s.unitPrice);
+      s.balanceValue = round2(s.balance * s.unitPrice);
+    });
     return Object.values(byMat).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  }
+  // يحلّ دفعة مادة بـ (الاسم، الوحدة، السعر): نفس الثلاثة يُعيد الموجودة، وإلا ينشئ دفعة جديدة
+  function findOrCreateBatch(db, name, unit, unitPrice) {
+    name = String(name || '').trim(); unit = String(unit || '').trim(); unitPrice = round2(unitPrice);
+    let mat = db.materials.find(m => m.name === name && (m.unit || '') === unit && round2(m.unitPrice) === unitPrice);
+    if (!mat) { mat = { id: genId('mat'), name, unit, unitPrice, createdAt: now() }; db.materials.push(mat); }
+    return mat;
   }
   function byRecipient(db, project) {
     const subName = id => { const s = (project.subcontractors || []).find(x => x.id === id); return s ? s.name : ('#' + id); };
@@ -99,10 +113,16 @@ module.exports = function initWarehouse(ctx) {
     if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
     const name = String((req.body || {}).name || '').trim();
     const unit = String((req.body || {}).unit || '').trim();
+    const unitPrice = round2((req.body || {}).unitPrice);
     if (!name) return res.status(400).json({ error: 'اكتب اسم المادة' });
+    if (!(unitPrice > 0)) return res.status(400).json({ error: 'أدخل سعر الوحدة (ر.س) — لكل دفعة سعرها الخاص' });
     const db = loadWh(p.id);
-    if (db.materials.some(m => m.name === name)) return res.status(400).json({ error: 'المادة مضافة مسبقاً' });
-    const m = { id: genId('mat'), name, unit, createdAt: now() };
+    // نفس الاسم والوحدة والسعر = نفس الدفعة أصلاً — يُمنع التكرار؛ التوريد عليها يكون من "التوريد" لا بإضافتها مجدداً.
+    // نفس الاسم بسعر مختلف مسموح: دفعة/مادة مستقلة (نموذج الدفعة في هذه الوحدة).
+    if (db.materials.some(m => m.name === name && (m.unit || '') === unit && round2(m.unitPrice) === unitPrice)) {
+      return res.status(400).json({ error: 'هذه الدفعة (الاسم والسعر) مضافة مسبقاً — ورّد عليها من صفحة التوريد بدل إضافتها من جديد' });
+    }
+    const m = { id: genId('mat'), name, unit, unitPrice, createdAt: now() };
     db.materials.push(m); saveWh(p.id, db);
     res.json({ ok: true, material: m });
   });
@@ -111,11 +131,21 @@ module.exports = function initWarehouse(ctx) {
     const p = getProjectOr(req, res); if (!p) return;
     if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
     const b = req.body || {}; const db = loadWh(p.id);
-    const mat = db.materials.find(m => m.id === b.materialId); if (!mat) return res.status(400).json({ error: 'اختر مادة صحيحة' });
+    let mat;
+    if (b.materialId) {
+      mat = db.materials.find(m => m.id === b.materialId);
+      if (!mat) return res.status(400).json({ error: 'اختر مادة صحيحة' });
+    } else {
+      const name = String(b.name || '').trim();
+      const unitPrice = round2(b.unitPrice);
+      if (!name) return res.status(400).json({ error: 'اكتب اسم المادة' });
+      if (!(unitPrice > 0)) return res.status(400).json({ error: 'أدخل سعر الوحدة (ر.س)' });
+      mat = findOrCreateBatch(db, name, b.unit, unitPrice);
+    }
     const qty = round2(b.qty); if (!(qty > 0)) return res.status(400).json({ error: 'أدخل كمية صحيحة' });
-    const rec = { id: genId('rc'), materialId: mat.id, qty, supplier: String(b.supplier || '').trim(), date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
+    const rec = { id: genId('rc'), materialId: mat.id, qty, unitPrice: mat.unitPrice, supplier: String(b.supplier || '').trim(), date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
     db.receipts.push(rec); saveWh(p.id, db);
-    res.json({ ok: true, receipt: rec, stock: stockOf(db) });
+    res.json({ ok: true, receipt: rec, material: mat, stock: stockOf(db) });
   });
 
   app.post('/api/projects/:id/warehouse/issues', auth, (req, res) => {

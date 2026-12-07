@@ -1,0 +1,200 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>توزيع المصاريف غير المباشرة — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .bucket-chip{display:inline-block;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:700;margin:3px}
+  tr.row-neg{background:#2a1414}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span data-i18n="🧮 توزيع المصاريف غير المباشرة">🧮 توزيع المصاريف غير المباشرة</span></div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="btn btn-ghost btn-sm" href="/warehouse" data-i18n="📦 المستودع">📦 المستودع</a>
+    <a class="btn btn-ghost btn-sm" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
+    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
+  </div>
+  <div id="denied-note" class="card hide" style="max-width:480px;margin:40px auto">
+    <p data-i18n="عرض توزيع المصاريف غير المباشرة صلاحية الإدارة/المالك فقط.">عرض توزيع المصاريف غير المباشرة صلاحية الإدارة/المالك فقط.</p>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div class="field" style="margin-bottom:0"><label style="margin-bottom:4px"><span data-i18n="من">من</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="from-date" lang="en-GB" onchange="periodChanged()"></div>
+      <div class="field" style="margin-bottom:0"><label style="margin-bottom:4px"><span data-i18n="إلى">إلى</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="to-date" lang="en-GB" onchange="periodChanged()"></div>
+    </div>
+
+    <div id="verdict" class="verdict-box">
+      <div><div id="verdict-title" style="font-size:20px;font-weight:800">—</div><div id="verdict-sub" class="hint" style="font-size:13px"></div></div>
+      <div id="verdict-amt" style="font-size:28px;font-weight:800">—</div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="kpi"><div class="k-label" data-i18n="💰 المجمَّع (نثريات الفترة)">💰 المجمَّع (نثريات الفترة)</div><div class="k-val" id="k-pool">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="📈 قيمة التنفيذ">📈 قيمة التنفيذ</div><div class="k-val" id="k-value">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="➗ نسبة التوزيع">➗ نسبة التوزيع</div><div class="k-val" id="k-rate">—</div></div>
+      <div class="kpi"><div class="k-label" data-i18n="🧾 صافي الربح/الخسارة">🧾 صافي الربح/الخسارة</div><div class="k-val" id="k-net">—</div><div class="k-sub" id="k-net-pct"></div></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🗂 تبويب المصاريف (تقديري)">🗂 تبويب المصاريف (تقديري)</strong></div>
+      <div id="bucket-box"></div>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 صافي الربح لكل بند">📋 صافي الربح لكل بند</strong><span class="hint" id="rows-count"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="قيمة التنفيذ">قيمة التنفيذ</th><th data-i18n="تكلفة الباطن">تكلفة الباطن</th><th data-i18n="تكلفة المواد">تكلفة المواد</th><th data-i18n="حصة التوزيع">حصة التوزيع</th><th data-i18n="صافي الربح">صافي الربح</th><th data-i18n="هامش الربح %">هامش الربح %</th></tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script src="/saas/shared.js"></script>
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null;
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){
+    document.getElementById('proj-sel').value=id; loadProject();
+  }
+});
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
+    var now=new Date();
+    document.getElementById('from-date').value = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
+    document.getElementById('to-date').value = now.toISOString().slice(0,10);
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function loadProject(){
+  PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
+  fetchReport();
+}
+function periodChanged(){ fetchReport(); }
+function fetchReport(){
+  var from=document.getElementById('from-date').value, to=document.getElementById('to-date').value;
+  var qs=[]; if(from) qs.push('from='+encodeURIComponent(from)); if(to) qs.push('to='+encodeURIComponent(to));
+  var q = qs.length ? ('?'+qs.join('&')) : '';
+  show('denied-note',false); show('content',true);
+  api('GET','/api/projects/'+PID+'/overhead'+q).then(function(r){
+    if(r.status===403){ show('content',false); show('denied-note',true); return; }
+    if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
+    DATA=r.d; renderAll();
+  });
+}
+function bucketLabel(k){ return {salaries:T('رواتب'),rents:T('إيجارات'),tools:T('أدوات'),misc:T('نثريات متنوّعة')}[k]||k; }
+
+function renderAll(){
+  var rep=DATA.report, s=rep.summary;
+  document.getElementById('from-date').value=rep.from; document.getElementById('to-date').value=rep.to;
+
+  var v=document.getElementById('verdict');
+  var clean=s.totalNet>=0;
+  v.style.background=clean?'#0c331f':'#331414'; v.style.borderColor=clean?'#1c6b47':'#7a2626';
+  document.getElementById('verdict-title').textContent = clean ? T('✅ المشروع رابح صافياً في هذه الفترة') : T('🔴 المشروع خاسر صافياً في هذه الفترة');
+  document.getElementById('verdict-title').style.color = clean?'#7ff0bb':'#ff9d9d';
+  document.getElementById('verdict-sub').textContent = rep.rows.length+' '+T('بند منفَّذ في الفترة');
+  document.getElementById('verdict-amt').textContent = num(s.totalNet);
+  document.getElementById('verdict-amt').style.color = clean?'#7ff0bb':'#ff9d9d';
+
+  document.getElementById('k-pool').textContent = num(rep.pool);
+  document.getElementById('k-value').textContent = num(rep.totalValue);
+  document.getElementById('k-rate').textContent = (rep.allocRate!=null?rep.allocRate:0)+'%';
+  document.getElementById('k-net').textContent = num(s.totalNet);
+  document.getElementById('k-net').style.color = s.totalNet>=0?'var(--green)':'var(--red)';
+  document.getElementById('k-net-pct').textContent = s.netMarginPct!=null ? (T('هامش الربح الصافي')+' '+s.netMarginPct+'%') : '';
+
+  document.getElementById('bucket-box').innerHTML = Object.keys(rep.byBucket||{}).map(function(k){
+    var v=rep.byBucket[k]; if(!(v>0)) return '';
+    return '<span class="bucket-chip" style="background:#1a2740;color:#9dc0ff">'+bucketLabel(k)+': '+num(v)+'</span>';
+  }).join('') || ('<span class="hint">'+T('لا مصاريف غير مباشرة في هذه الفترة')+'</span>');
+
+  document.getElementById('rows-count').textContent = rep.rows.length+' '+T('بند');
+  document.getElementById('rows-body').innerHTML = rep.rows.length ? rep.rows.map(function(r){
+    var rowCls = r.net<0 ? ' class="row-neg"' : '';
+    return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
+      '<td class="amount">'+num(r.produced)+' '+esc(r.itemUnit||'')+'</td>'+
+      '<td class="amount">'+num(r.value)+'</td>'+
+      '<td class="amount">'+(r.subRate!=null?num(r.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
+      '<td class="amount">'+num(r.material)+'</td>'+
+      '<td class="amount">'+num(r.itemOverhead)+'</td>'+
+      '<td class="amount" style="color:'+(r.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(r.net)+'</td>'+
+      '<td class="amount">'+(r.netMarginPct!=null?(r.netMarginPct+'%'):'—')+'</td></tr>';
+  }).join('') : ('<tr><td colspan="8" class="muted center">'+T('لا تنفيذ مسجَّل في هذه الفترة')+'</td></tr>');
+}
+
+Object.assign(I18N_EN, {
+  'توزيع المصاريف غير المباشرة — نظام بصير':'Overhead Allocation — Bassir System',
+  '🧮 توزيع المصاريف غير المباشرة':'🧮 Overhead allocation',
+  '→ النظام':'→ System', '📦 المستودع':'📦 Warehouse', '💵 المصاريف':'💵 Expenses', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
+  'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project',
+  'فشل الدخول':'Login failed', 'تعذّر التحميل':'Failed to load',
+  'عرض توزيع المصاريف غير المباشرة صلاحية الإدارة/المالك فقط.':'Viewing overhead allocation is restricted to admin/owner only.',
+  'من':'From', 'إلى':'To', 'ميلادي':'Gregorian',
+  '💰 المجمَّع (نثريات الفترة)':'💰 Pool (period overhead)', '📈 قيمة التنفيذ':'📈 Executed value',
+  '➗ نسبة التوزيع':'➗ Allocation rate', '🧾 صافي الربح/الخسارة':'🧾 Net profit/loss',
+  'هامش الربح الصافي':'Net margin',
+  '🗂 تبويب المصاريف (تقديري)':'🗂 Expense buckets (estimated)',
+  'رواتب':'Salaries', 'إيجارات':'Rents', 'أدوات':'Tools', 'نثريات متنوّعة':'Misc',
+  'لا مصاريف غير مباشرة في هذه الفترة':'No overhead expenses in this period',
+  '📋 صافي الربح لكل بند':'📋 Net profit per item',
+  'البند':'Item', 'المنفَّذ':'Executed', 'قيمة التنفيذ':'Executed value', 'تكلفة الباطن':'Sub labor cost',
+  'تكلفة المواد':'Material cost', 'حصة التوزيع':'Allocated overhead', 'صافي الربح':'Net profit', 'هامش الربح %':'Profit margin %',
+  'بلا سعر معتمد':'No approved rate', 'بند منفَّذ في الفترة':'item(s) executed in the period', 'بند':'item(s)',
+  'لا تنفيذ مسجَّل في هذه الفترة':'No execution recorded in this period',
+  '✅ المشروع رابح صافياً في هذه الفترة':'✅ Project is net profitable this period',
+  '🔴 المشروع خاسر صافياً في هذه الفترة':'🔴 Project is net losing this period'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange = function(){ if(DATA) renderAll(); };
+boot();
+</script>
+</body>
+</html>

@@ -43,6 +43,7 @@
     <div class="pbar">
       <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
       <div class="field" style="margin-bottom:0;min-width:160px"><label style="margin-bottom:4px" id="villa-label">الوحدة</label><select id="villa-sel" onchange="villaSelChanged()"></select></div>
+      <div class="field" style="margin-bottom:0;min-width:200px"><label style="margin-bottom:4px" data-i18n="عرض منفّذ واحد">عرض منفّذ واحد</label><select id="exec-sel" onchange="execSelChanged()"></select></div>
     </div>
 
     <div id="verdict" class="verdict-box">
@@ -50,15 +51,25 @@
       <div id="verdict-amt" style="font-size:28px;font-weight:800">—</div>
     </div>
 
+    <div class="panel hide" style="margin-bottom:14px" id="filter-summary-panel">
+      <div class="spread" style="margin-bottom:8px"><strong id="filter-summary-title">📌 —</strong></div>
+      <div class="grid g4" id="filter-summary-box"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px" id="leaderboard-panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🏆 لوحة الصدارة (ربح/خسارة كل منفّذ)">🏆 لوحة الصدارة (ربح/خسارة كل منفّذ)</strong></div>
+      <div id="leaderboard-box"></div>
+    </div>
+
     <div class="panel" style="margin-bottom:14px" id="offenders-panel">
-      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🚩 المخالفون (من يُحاسَب؟)">🚩 المخالفون (من يُحاسَب؟)</strong></div>
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🚩 المخالفون (هدر المواد — من يُحاسَب؟)">🚩 المخالفون (هدر المواد — من يُحاسَب؟)</strong></div>
       <div id="offenders-box"></div>
     </div>
 
     <div class="panel">
-      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 تكلفة الوحدة مقارنة بين المنفّذين">📋 تكلفة الوحدة مقارنة بين المنفّذين</strong><span class="hint" id="rows-count"></span></div>
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 تكلفة الوحدة وربح/خسارة كل منفّذ">📋 تكلفة الوحدة وربح/خسارة كل منفّذ</strong><span class="hint" id="rows-count"></span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="المنفّذون وتكلفة الوحدة">المنفّذون وتكلفة الوحدة</th><th data-i18n="الأفضل">الأفضل</th><th data-i18n="الأسوأ">الأسوأ</th><th data-i18n="نسبة التفاوت">نسبة التفاوت</th><th data-i18n="هدر محتمَل">هدر محتمَل</th></tr></thead>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="المنفّذون وتكلفة الوحدة">المنفّذون وتكلفة الوحدة</th><th data-i18n="الأفضل">الأفضل</th><th data-i18n="الأسوأ">الأسوأ</th><th data-i18n="نسبة التفاوت">نسبة التفاوت</th><th data-i18n="هدر محتمَل">هدر محتمَل</th><th data-i18n="الربح/الخسارة">الربح/الخسارة</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
     </div>
@@ -69,7 +80,7 @@
 
 <script src="/saas/shared.js"></script>
 <script>
-var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VILLA_FILTER='';
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, VILLA_FILTER='', EXEC_FILTER='';
 var EMBED = new URLSearchParams(location.search).get('embed')==='1';
 if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
 window.addEventListener('message', function(ev){
@@ -80,6 +91,7 @@ window.addEventListener('message', function(ev){
   }
 });
 function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function round2(n){return Math.round((Number(n)||0)*100)/100}
 function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
 
 function boot(){
@@ -105,20 +117,31 @@ function doLogin(){
 }
 function loadProject(){
   PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return;
-  VILLA_FILTER='';
+  VILLA_FILTER=''; EXEC_FILTER='';
   fetchReport();
 }
 function fetchReport(){
-  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
+  var qs=[];
+  if(VILLA_FILTER) qs.push('villa='+encodeURIComponent(VILLA_FILTER));
+  if(EXEC_FILTER) qs.push('executor='+encodeURIComponent(EXEC_FILTER));
+  var q = qs.length ? ('?'+qs.join('&')) : '';
   api('GET','/api/projects/'+PID+'/unit-cost'+q).then(function(r){
     if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
     DATA=r.d; renderAll();
   });
 }
 function villaSelChanged(){ VILLA_FILTER=document.getElementById('villa-sel').value||''; fetchReport(); }
+function execSelChanged(){ EXEC_FILTER=document.getElementById('exec-sel').value||''; fetchReport(); }
 
 function noteLabel(n){ return {no_materials:T('لا مواد'),no_comparison:T('لا مقارنة (منفّذ واحد)'),insufficient_pricing:T('تسعير غير كافٍ للمقارنة')}[n]||''; }
 
+function execName(key,name){ return key==='own' ? T(name) : name; }
+function marginChip(e){
+  if(e.marginStatus==null) return '<span class="hint">'+T('بلا سعر معتمد')+'</span>';
+  var color = e.marginStatus==='loss' ? '#ff9d9d' : (e.marginStatus==='profit' ? '#7ff0bb' : 'var(--text3)');
+  var icon = e.marginStatus==='loss' ? '🔴' : (e.marginStatus==='profit' ? '🟢' : '⚪');
+  return '<span style="color:'+color+';font-weight:700">'+icon+' '+num(e.marginTotal)+'</span>';
+}
 function renderAll(){
   var rep=DATA.report;
   var ulAr=DATA.unitLabel||'وحدة', ul=T(ulAr);
@@ -127,6 +150,12 @@ function renderAll(){
   var allOpt = LANG==='en' ? ('<option value="">All '+ul+'s</option>') : ('<option value="">كل ال'+ulAr+'ات</option>');
   vsel.innerHTML=allOpt+(rep.villas||[]).map(function(no){return '<option value="'+esc(no)+'">'+esc(no)+'</option>'}).join('');
   vsel.value=VILLA_FILTER;
+
+  var esel=document.getElementById('exec-sel');
+  esel.innerHTML='<option value="">'+T('كل المنفّذين')+'</option>'+(rep.executors||[]).map(function(x){
+    return '<option value="'+esc(x.recipientKey)+'">'+(x.recipientKey==='own'?'🏢 ':'🧱 ')+esc(execName(x.recipientKey,x.recipientName))+'</option>';
+  }).join('');
+  esel.value=EXEC_FILTER;
 
   var v=document.getElementById('verdict');
   var clean=rep.flaggedCount===0;
@@ -137,28 +166,55 @@ function renderAll(){
   document.getElementById('verdict-amt').textContent = num(rep.totalPotentialSaving);
   document.getElementById('verdict-amt').style.color = clean?'#7ff0bb':'#ff9d9d';
 
+  var fsp=document.getElementById('filter-summary-panel');
+  if(rep.filterSummary){
+    fsp.classList.remove('hide');
+    var fs=rep.filterSummary;
+    document.getElementById('filter-summary-title').textContent = '📌 '+(fs.recipientKey==='own'?'🏢 ':'🧱 ')+execName(fs.recipientKey,fs.recipientName);
+    document.getElementById('filter-summary-box').innerHTML =
+      '<div class="kpi"><div class="k-label">'+T('عدد البنود')+'</div><div class="k-val">'+fs.items+'</div></div>'+
+      '<div class="kpi"><div class="k-label">'+T('قيمة الإنتاج')+'</div><div class="k-val">'+num(fs.productionValue)+'</div></div>'+
+      '<div class="kpi"><div class="k-label">'+T('تكلفة المواد + العمالة')+'</div><div class="k-val">'+num(round2(fs.materialCost+fs.laborCost))+'</div></div>'+
+      '<div class="kpi"><div class="k-label">'+T('صافي الربح/الخسارة')+'</div><div class="k-val" style="color:'+(fs.netProfitLoss<0?'#ff9d9d':'#7ff0bb')+'">'+num(fs.netProfitLoss)+'</div><div class="k-sub">'+fs.losingItems+' '+T('بند خاسر')+'</div></div>';
+  } else { fsp.classList.add('hide'); }
+
+  document.getElementById('leaderboard-box').innerHTML = (rep.execSummaries||[]).length ? rep.execSummaries.map(function(x){
+    var color = x.netProfitLoss<0 ? '#ff9d9d' : '#7ff0bb';
+    return '<div class="spread" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span>'+(x.recipientKey==='own'?'🏢 ':'🧱 ')+esc(execName(x.recipientKey,x.recipientName))+' · '+x.items+' '+T('بند')+' · '+x.losingItems+' '+T('خاسر')+'</span><strong style="color:'+color+'">'+num(x.netProfitLoss)+'</strong></div>';
+  }).join('') : ('<span class="hint">'+T('لا بيانات ربح/خسارة بعد — عيّن سعراً معتمداً للبنود من صفحة أسعار الباطن')+'</span>');
+
   var offBox=document.getElementById('offenders-box');
   offBox.innerHTML = (rep.offenders||[]).length ? rep.offenders.map(function(o){
-    return '<div class="spread" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span>'+(o.recipientKey==='own'?'🏢 ':'🧱 ')+esc(o.recipientKey==='own'?T(o.recipientName):o.recipientName)+' · '+o.itemCount+' '+T('بند')+'</span><strong style="color:#ff9d9d">'+num(o.totalWaste)+'</strong></div>';
+    return '<div class="spread" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span>'+(o.recipientKey==='own'?'🏢 ':'🧱 ')+esc(execName(o.recipientKey,o.recipientName))+' · '+o.itemCount+' '+T('بند')+'</span><strong style="color:#ff9d9d">'+num(o.totalWaste)+'</strong></div>';
   }).join('') : ('<span class="hint">'+T('لا هدر محتمَل مكتشَف بعد')+'</span>');
 
   document.getElementById('rows-count').textContent = rep.totalRows+' '+T('بند');
   document.getElementById('rows-body').innerHTML = (rep.rows||[]).length ? rep.rows.map(function(r){
-    var execCells = r.executors.map(function(e){
-      var cls = (r.best!=null && e.costPerUnit===r.best) ? 'exec-chip exec-best' : ((r.best!=null && e.costPerUnit===r.worst && r.worst!==r.best) ? 'exec-chip exec-worst' : 'exec-chip');
-      var name = e.recipientKey==='own' ? T(e.recipientName) : e.recipientName;
-      var costTxt = e.costPerUnit!=null ? num(e.costPerUnit) : (e.pricing==='none' ? T('السعر غير متوفر') : '—');
-      var pricingTag = e.pricing==='partial' ? ' ⚠' : '';
-      return '<span class="'+cls+'" title="'+T('المنتَج:')+' '+num(e.produced)+'">'+(e.recipientKey==='own'?'🏢 ':'🧱 ')+esc(name)+': '+costTxt+pricingTag+'</span>';
-    }).join(' ') || ('<span class="hint">'+T('لا منفّذون')+'</span>');
+    var execCells, marginCell;
+    if(r.mine){
+      // عرض مصفّى لمنفّذ واحد: صفّه فقط + الفجوة مقابل الأفضل
+      var gapTxt = r.gapVsBest!=null ? (' · '+T('الفجوة:')+' '+(r.gapVsBest>=0?'+':'')+num(r.gapVsBest)) : '';
+      execCells = '<span class="exec-chip">'+(r.mine.recipientKey==='own'?'🏢 ':'🧱 ')+esc(execName(r.mine.recipientKey,r.mine.recipientName))+': '+(r.mine.costPerUnit!=null?num(r.mine.costPerUnit):'—')+gapTxt+'</span>';
+      marginCell = marginChip(r.mine);
+    } else {
+      execCells = r.executors.map(function(e){
+        var cls = (r.best!=null && e.costPerUnit===r.best) ? 'exec-chip exec-best' : ((r.best!=null && e.costPerUnit===r.worst && r.worst!==r.best) ? 'exec-chip exec-worst' : 'exec-chip');
+        var name = execName(e.recipientKey,e.recipientName);
+        var costTxt = e.costPerUnit!=null ? num(e.costPerUnit) : (e.pricing==='none' ? T('السعر غير متوفر') : '—');
+        var pricingTag = e.pricing==='partial' ? ' ⚠' : '';
+        return '<span class="'+cls+'" title="'+T('المنتَج:')+' '+num(e.produced)+'">'+(e.recipientKey==='own'?'🏢 ':'🧱 ')+esc(name)+': '+costTxt+pricingTag+'</span>';
+      }).join(' ') || ('<span class="hint">'+T('لا منفّذون')+'</span>');
+      marginCell = r.executors.map(function(e){ return '<div style="font-size:11px">'+(e.recipientKey==='own'?'🏢':'🧱')+' '+marginChip(e)+'</div>'; }).join('') || '—';
+    }
     var rowCls = r.flagged ? ' class="row-flag"' : '';
     return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
       '<td style="line-height:2.2">'+execCells+'</td>'+
       '<td class="amount">'+(r.best!=null?num(r.best):'—')+'</td>'+
       '<td class="amount">'+(r.worst!=null?num(r.worst):'—')+'</td>'+
       '<td class="amount">'+(r.variancePct!=null?(r.variancePct+'%'):(r.note?('<span class="hint">'+noteLabel(r.note)+'</span>'):'—'))+'</td>'+
-      '<td class="amount">'+(r.potentialSaving>0?num(r.potentialSaving):'—')+'</td></tr>';
-  }).join('') : ('<tr><td colspan="6" class="muted center">'+T('لا بيانات بعد')+'</td></tr>');
+      '<td class="amount">'+(r.potentialSaving>0?num(r.potentialSaving):'—')+'</td>'+
+      '<td>'+marginCell+'</td></tr>';
+  }).join('') : ('<tr><td colspan="7" class="muted center">'+T('لا بيانات بعد')+'</td></tr>');
 }
 
 Object.assign(I18N_EN, {
@@ -178,7 +234,15 @@ Object.assign(I18N_EN, {
   'لا مواد':'No materials', 'لا مقارنة (منفّذ واحد)':'No comparison (single executor)', 'تسعير غير كافٍ للمقارنة':'Insufficient pricing to compare',
   'السعر غير متوفر':'Price unavailable', 'لا منفّذون':'No executors', 'لا بيانات بعد':'No data yet',
   'المنتَج:':'Produced:', 'ذاتي (تنفيذ مباشر)':'Self (direct execution)',
-  'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
+  'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building',
+  'عرض منفّذ واحد':'View single executor', 'كل المنفّذين':'All executors',
+  '🏆 لوحة الصدارة (ربح/خسارة كل منفّذ)':'🏆 Leaderboard (profit/loss per executor)',
+  '🚩 المخالفون (هدر المواد — من يُحاسَب؟)':'🚩 Offenders (material waste — who to hold accountable?)',
+  '📋 تكلفة الوحدة وربح/خسارة كل منفّذ':'📋 Unit cost & profit/loss per executor',
+  'الربح/الخسارة':'Profit/loss', 'بلا سعر معتمد':'No approved rate',
+  'لا بيانات ربح/خسارة بعد — عيّن سعراً معتمداً للبنود من صفحة أسعار الباطن':'No profit/loss data yet — set an approved rate for items from the Sub Prices page',
+  'عدد البنود':'Items', 'قيمة الإنتاج':'Production value', 'تكلفة المواد + العمالة':'Material + labor cost',
+  'صافي الربح/الخسارة':'Net profit/loss', 'بند خاسر':'losing item(s)', 'خاسر':'losing', 'الفجوة:':'Gap:'
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(DATA) renderAll(); };

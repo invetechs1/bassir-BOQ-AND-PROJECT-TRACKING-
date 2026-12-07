@@ -122,7 +122,8 @@ module.exports = function initWarehouse(ctx) {
     if (db.materials.some(m => m.name === name && (m.unit || '') === unit && round2(m.unitPrice) === unitPrice)) {
       return res.status(400).json({ error: 'هذه الدفعة (الاسم والسعر) مضافة مسبقاً — ورّد عليها من صفحة التوريد بدل إضافتها من جديد' });
     }
-    const m = { id: genId('mat'), name, unit, unitPrice, createdAt: now() };
+    const boqItemId = (req.body || {}).boqItemId || null;
+    const m = { id: genId('mat'), name, unit, unitPrice, boqItemId, createdAt: now() };
     db.materials.push(m); saveWh(p.id, db);
     res.json({ ok: true, material: m });
   });
@@ -146,6 +147,22 @@ module.exports = function initWarehouse(ctx) {
     const rec = { id: genId('rc'), materialId: mat.id, qty, unitPrice: mat.unitPrice, supplier: String(b.supplier || '').trim(), date: String(b.date || '').slice(0, 10) || now().slice(0, 10), note: String(b.note || '').trim(), by: req.user.name, createdAt: now() };
     db.receipts.push(rec); saveWh(p.id, db);
     res.json({ ok: true, receipt: rec, material: mat, stock: stockOf(db) });
+  });
+
+  // تسعير رجعي لصنف قديم بلا سعر (أُنشئ قبل اعتماد نموذج الدفعة) — لا يُعدّل سعر دفعة مُسعَّرة أصلاً
+  // (لو أردت تغيير سعر دفعة لها حركات فعلية، أنشئ دفعة جديدة بسعرها الصحيح بدل تعديل القديمة).
+  app.patch('/api/projects/:id/warehouse/materials/:matId/price', auth, (req, res) => {
+    const p = getProjectOr(req, res); if (!p) return;
+    if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
+    const db = loadWh(p.id);
+    const mat = db.materials.find(m => m.id === req.params.matId);
+    if (!mat) return res.status(404).json({ error: 'الصنف غير موجود' });
+    if (Number(mat.unitPrice) > 0) return res.status(400).json({ error: 'هذا الصنف مُسعَّر أصلاً — لتغيير السعر أضف دفعة جديدة بدلاً من تعديل القديمة' });
+    const unitPrice = round2((req.body || {}).unitPrice);
+    if (!(unitPrice > 0)) return res.status(400).json({ error: 'أدخل سعر الوحدة (ر.س)' });
+    mat.unitPrice = unitPrice;
+    saveWh(p.id, db);
+    res.json({ ok: true, material: mat, stock: stockOf(db) });
   });
 
   app.post('/api/projects/:id/warehouse/issues', auth, (req, res) => {

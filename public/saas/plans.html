@@ -1,324 +1,297 @@
 <!doctype html>
-<html dir="rtl" lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الباقات والتسعير — نظام زمام</title>
-<meta name="description" content="باقات اشتراك شهرية لنظام زمام — من مشروع واحد حتى باقات الشركات الكبرى، بسعة تخزين مجمّعة ودفع آمن عبر Moyasar.">
-<link rel="stylesheet" href="/saas/saas.css">
+<meta name="description" content="باقات زمام السنوية المتدرّجة بعدد المشاريع النشطة: البداية 9,900 / النمو 27,000 / الاحترافي 65,000 / المؤسسي من 149,000 ر.س سنوياً — مستخدمون غير محدودون في كل الباقات.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-.hero{padding:54px 0 10px;text-align:center}
-.hero h1{font-size:38px;font-weight:800;letter-spacing:-.5px}
-.hero p{color:var(--text2);font-size:16.5px;max-width:620px;margin:10px auto 0}
-.billtoggle{display:inline-flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin:22px auto 6px}
-.billtoggle span{font-size:13px;color:var(--text3);padding:7px 14px;border-radius:999px;cursor:default}
-.plans-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:30px 0 10px;align-items:stretch}
-@media(max-width:1020px){.plans-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.plans-grid{grid-template-columns:1fr}}
-.plan{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--card),#111d35);border:1px solid var(--line);border-radius:20px;padding:26px 22px;transition:.2s;position:relative}
-.plan:hover{border-color:var(--brand);transform:translateY(-3px)}
-.plan.feat{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.plan .tag{position:absolute;top:-13px;inset-inline-start:22px;background:var(--gold);color:#241a02;font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px}
-.plan h3{font-size:19px;margin:0 0 2px}
-.plan .desc{color:var(--text3);font-size:12.5px;min-height:34px}
-.plan .amt{font-size:36px;font-weight:800;margin:10px 0 2px}
-.plan .amt small{font-size:14px;color:var(--text3);font-weight:600}
-.plan .vat{font-size:12px;color:var(--text3);margin-bottom:14px}
-.plan ul{list-style:none;padding:0;margin:0 0 18px;flex:1}
-.plan li{padding:6px 0;color:var(--text2);font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
-.plan li::before{content:"✓";color:var(--green);font-weight:800}
-.plan.enterprise{background:linear-gradient(180deg,#152338,#0e1a2d);border-color:var(--line2)}
-.plan.enterprise .amt{font-size:22px}
-.cur-badge{display:inline-block;margin-bottom:10px;background:#0e2b4e55;border:1px solid #245089;color:#bcd6ff;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px}
-.compare{margin:50px 0}
-.compare table{font-size:13.5px}
-.compare th{text-align:center}
-.compare td{text-align:center}
-.compare td:first-child,.compare th:first-child{text-align:right;color:var(--text2);font-weight:600}
-.faq{max-width:760px;margin:40px auto}
-.faq details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
-.faq summary{cursor:pointer;font-weight:700;font-size:14.5px}
-.faq p{color:var(--text3);font-size:13.5px;margin:10px 0 0}
-.gateway-note{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text3);font-size:12.5px;margin-top:8px}
-#mysr-ov .modal{max-width:460px}
-.mysr-form{min-height:60px}
-.upgrade-note{background:#0e2b4e40;border:1px solid #245089;color:#bcd6ff;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+:root{
+  --navy:#0f2744; --navy2:#0b1d33; --teal:#0d9488; --teal2:#00c6a7; --cyan:#3ed6e3;
+  --ink:#0f1f33; --muted:#5b7085; --soft:#8498ac;
+  --bg:#f5f9fc; --card:#ffffff; --line:#e4edf5; --shadow:0 18px 50px -24px rgba(15,39,68,.35);
+  --grad:linear-gradient(135deg,#0f2744 0%,#0d9488 100%);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Tajawal',system-ui,'Segoe UI',sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.3;margin:0;font-weight:800}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:12px 22px;border:1px solid transparent;cursor:pointer;transition:.18s;white-space:nowrap}
+.btn-primary{background:var(--teal);color:#fff;box-shadow:0 10px 24px -10px rgba(13,148,136,.7)}
+.btn-primary:hover{background:#0b7d73;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-dark{background:var(--navy);color:#fff}
+.btn-dark:hover{background:var(--navy2)}
+.btn-lg{padding:15px 30px;font-size:16.5px;border-radius:14px}
+.btn-sm{padding:8px 15px;font-size:14px;border-radius:10px}
+
+.topbar{position:sticky;top:0;z-index:60;background:rgba(11,29,51,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;height:66px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .lock{display:flex;flex-direction:column;line-height:1.1}
+.brand .nm{color:#fff;font-weight:900;font-size:21px;letter-spacing:.5px}
+.brand .tg{color:var(--cyan);font-size:11.5px;font-weight:600}
+.nav{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+.nav a.lnk{color:#cdd9e6;font-size:15px;font-weight:600;padding:8px 13px;border-radius:9px}
+.nav a.lnk:hover{color:#fff;background:rgba(255,255,255,.08)}
+@media(max-width:720px){.nav a.lnk{display:none}}
+
+/* header */
+.phead{background:var(--grad);color:#fff;text-align:center;padding:60px 20px 64px;position:relative;overflow:hidden}
+.phead::after{content:"";position:absolute;inset:0;background:radial-gradient(800px 380px at 80% -10%,rgba(62,214,227,.22),transparent 60%);pointer-events:none}
+.phead .wrap{position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#eafdfb;font-size:13.5px;font-weight:600;padding:7px 16px;border-radius:999px;margin-bottom:18px}
+.phead h1{font-size:clamp(27px,4.4vw,42px);font-weight:900}
+.phead p{color:#dbe8f2;max-width:680px;margin:16px auto 0;font-size:17px}
+
+.band{padding:56px 0}
+.band.alt{background:#fff}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:stretch;margin-top:-54px;position:relative;z-index:5}
+.plan{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px 24px;display:flex;flex-direction:column;position:relative;box-shadow:var(--shadow)}
+.plan.feat{border:2px solid var(--teal);transform:translateY(-8px)}
+.plan .tag{position:absolute;top:-13px;inset-inline-start:50%;transform:translateX(50%);background:var(--teal);color:#fff;font-size:12.5px;font-weight:800;padding:5px 16px;border-radius:999px;white-space:nowrap}
+.plan .pname{font-size:19px;font-weight:900}
+.plan .pen{font-size:12.5px;color:var(--soft);font-weight:600;margin-bottom:4px}
+.plan .projects{color:var(--teal);font-weight:800;font-size:14.5px;margin:12px 0 6px}
+.plan .price{font-size:33px;font-weight:900;color:var(--navy)}
+.plan .price small{font-size:14px;color:var(--muted);font-weight:600}
+.plan .seg{font-size:13px;color:var(--muted);margin-top:4px;min-height:20px}
+.plan ul{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:9px;flex:1}
+.plan li{position:relative;padding-inline-start:24px;font-size:14px;color:#33485d}
+.plan li::before{content:"✓";position:absolute;inset-inline-start:0;color:var(--teal);font-weight:900}
+.plan .btn{width:100%;justify-content:center}
+
+.price-note{text-align:center;color:var(--muted);font-size:13.5px;margin-top:22px}
+
+/* add-ons */
+.addons{max-width:920px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 6px}
+.addons table{width:100%;border-collapse:collapse}
+.addons td{padding:13px 18px;font-size:14.5px;border-bottom:1px solid var(--line)}
+.addons tr:last-child td{border-bottom:0}
+.addons td:first-child{font-weight:700}
+.addons td:last-child{text-align:start;color:var(--teal);font-weight:800;white-space:nowrap}
+
+/* compare */
+.sec-head{text-align:center;max-width:720px;margin:0 auto 34px}
+.sec-head .kicker{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;margin-bottom:10px}
+.sec-head h2{font-size:clamp(23px,3.4vw,32px);font-weight:900}
+.cmp-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:#fff}
+table.cmp{width:100%;border-collapse:collapse;min-width:680px}
+table.cmp th,table.cmp td{padding:14px 16px;text-align:center;border-bottom:1px solid var(--line);font-size:14.5px}
+table.cmp thead th{background:#f3f8fc;font-weight:900;color:var(--navy);font-size:15px}
+table.cmp thead th.hl{background:#eafaf7;color:#0b6b62}
+table.cmp td:first-child,table.cmp th:first-child{text-align:start;font-weight:700;color:#33485d;background:#fbfdff}
+table.cmp tbody tr:last-child td{border-bottom:0}
+table.cmp .yes{color:var(--teal);font-weight:900}
+table.cmp .no{color:#c3cedb}
+table.cmp .pr{font-weight:900;color:var(--navy);font-size:16px}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
+.qa{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qa summary{cursor:pointer;list-style:none;padding:18px 22px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";color:var(--teal);font-size:22px;font-weight:800;transition:.2s}
+.qa[open] summary::after{transform:rotate(45deg)}
+.qa p{padding:0 22px 20px;color:var(--muted);font-size:15px}
+
+.ctaband{background:var(--navy);color:#fff;text-align:center;padding:60px 20px}
+.ctaband h2{font-size:clamp(23px,3.4vw,32px);font-weight:900}
+.ctaband p{color:#c3d3e3;margin:14px auto 0;max-width:600px;font-size:17px}
+.ctaband .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+
+footer{background:var(--navy2);color:#aebfd0;padding:38px 20px 26px;font-size:14px;text-align:center}
+footer .nm{color:#fff;font-weight:900}
+footer a{color:#cfe0ee}
+
+@media(max-width:940px){.plans{grid-template-columns:repeat(2,1fr);margin-top:-30px}.plan.feat{transform:none}}
+@media(max-width:560px){.plans{grid-template-columns:1fr}.band{padding:44px 0}}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap">
-  <div class="logo">
-    <svg class="mark" viewBox="0 0 100 100" width="36" height="36" aria-hidden="true" focusable="false"><path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00C6A7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/><rect x="60" y="58" width="7" height="18" fill="#3ED6E3"/><rect x="71" y="46" width="7" height="30" fill="#00C6A7"/><rect x="82" y="34" width="7" height="42" fill="#00C6A7"/></svg>
-    <div class="lockup"><span style="font-weight:800;font-size:19px">ZIMAM</span><span class="tag" data-i18n="الباقات والتسعير">الباقات والتسعير</span></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="زمام">
+      <svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true">
+        <path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00c6a7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
+        <rect x="60" y="58" width="7" height="18" fill="#3ed6e3"/><rect x="71" y="46" width="7" height="30" fill="#00c6a7"/><rect x="82" y="34" width="7" height="42" fill="#00c6a7"/>
+      </svg>
+      <span class="lock"><span class="nm">زمام</span><span class="tg">الباقات والتسعير</span></span>
+    </a>
+    <nav class="nav">
+      <a class="lnk" href="/">الرئيسية</a>
+      <a class="lnk" href="/#modules">المزايا</a>
+      <a class="btn btn-ghost btn-sm" href="/billing">اشتراكي</a>
+      <a class="btn btn-primary btn-sm" href="#contact">اطلب عرضاً</a>
+    </nav>
   </div>
-  <div class="row">
-    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
-    <a class="btn btn-ghost btn-sm" href="/landing" data-i18n="← الرئيسية">← الرئيسية</a>
-    <a class="btn btn-ghost btn-sm" id="billing-btn" href="/billing" data-i18n="اشتراكي">اشتراكي</a>
+</header>
+
+<!-- ===== HEADER ===== -->
+<section class="phead">
+  <div class="wrap">
+    <span class="pill">💡 السعر يتبع قيمة أعمالك لا عدد موظفيك</span>
+    <h1>باقة تناسب كل مرحلة من مشروعك</h1>
+    <p>اشتراك سنوي متدرّج بعدد المشاريع النشطة — وكل الباقات تشمل <b style="color:#fff">مستخدمين غير محدودين</b>. أسعار بالريال السعودي.</p>
   </div>
-</div></div>
+</section>
 
-<div class="wrap">
-  <div class="hero">
-    <h1 data-i18n="باقة تناسب كل مرحلة من مشروعك">باقة تناسب كل مرحلة من مشروعك</h1>
-    <p data-i18n="سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.">سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.</p>
-  </div>
+<!-- ===== PLANS ===== -->
+<section class="band">
+  <div class="wrap">
+    <div class="plans">
 
-  <div id="upgrade-banner"></div>
+      <div class="plan">
+        <div class="pname">البداية</div><div class="pen">Starter</div>
+        <div class="projects">مشروع واحد نشط</div>
+        <div class="price">9,900 <small>ر.س/سنة</small></div>
+        <div class="seg">≈ 990 ر.س شهرياً</div>
+        <ul>
+          <li>المزايا الست كاملة</li>
+          <li>مستخدمون غير محدودون</li>
+          <li>تحقّق آلي للمستخلصات</li>
+          <li>دعم فني أساسي</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact">ابدأ بالبداية</a>
+      </div>
 
-  <div class="plans-grid" id="plans-grid"></div>
-  <p class="center gateway-note">🔒 <span data-i18n="الدفع عبر بوابة Moyasar الآمنة والمرخّصة — بيانات بطاقتك لا تمر عبر خوادمنا أبداً.">الدفع عبر بوابة Moyasar الآمنة والمرخّصة — بيانات بطاقتك لا تمر عبر خوادمنا أبداً.</span></p>
-  <p class="center muted" id="vat-note" style="font-size:13px;margin-top:4px"></p>
+      <div class="plan feat">
+        <div class="tag">★ الأكثر طلباً</div>
+        <div class="pname">النمو</div><div class="pen">Growth</div>
+        <div class="projects">حتى 3 مشاريع نشطة</div>
+        <div class="price">27,000 <small>ر.س/سنة</small></div>
+        <div class="seg">≈ 2,700 ر.س شهرياً</div>
+        <ul>
+          <li>كل مزايا البداية</li>
+          <li>حتى 3 مشاريع في آنٍ واحد</li>
+          <li>لوحات ربحية ومقارنة المقاولين</li>
+          <li>تفويض مديري المشاريع</li>
+          <li>دعم فني ذو أولوية</li>
+        </ul>
+        <a class="btn btn-primary" href="#contact">اطلب عرض النمو</a>
+      </div>
 
-  <section class="compare">
-    <div class="sec-title center" style="margin-bottom:18px"><h2 style="font-size:24px" data-i18n="مقارنة سريعة">مقارنة سريعة</h2></div>
-    <div class="panel" style="overflow:auto">
+      <div class="plan">
+        <div class="pname">الاحترافي</div><div class="pen">Professional</div>
+        <div class="projects">حتى 8 مشاريع نشطة</div>
+        <div class="price">65,000 <small>ر.س/سنة</small></div>
+        <div class="seg">≈ 6,500 ر.س شهرياً</div>
+        <ul>
+          <li>كل مزايا النمو</li>
+          <li>حتى 8 مشاريع في آنٍ واحد</li>
+          <li>مدير حساب مخصّص</li>
+          <li>أولوية في التدريب والدعم</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact">اطلب العرض</a>
+      </div>
+
+      <div class="plan">
+        <div class="pname">المؤسسي</div><div class="pen">Enterprise</div>
+        <div class="projects">مشاريع غير محدودة / عملاقة</div>
+        <div class="price">من 149,000 <small>ر.س/سنة</small></div>
+        <div class="seg">حسب حجم الأعمال</div>
+        <ul>
+          <li>مشاريع غير محدودة</li>
+          <li>تكامل ومتطلّبات خاصة</li>
+          <li>اتفاقية مستوى خدمة (SLA)</li>
+          <li>دعم مؤسسي مخصّص</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact">تواصل مع المبيعات</a>
+      </div>
+
+    </div>
+
+    <p class="price-note">جميع الأسعار غير شاملة ضريبة القيمة المضافة (15%). يمكنك الترقية في أي وقت مع نمو أعمالك.</p>
+
+    <div style="height:34px"></div>
+    <div class="addons">
       <table>
-        <thead><tr><th data-i18n="الميزة">الميزة</th><th>Starter</th><th>Growth</th><th>Team</th><th>Enterprise</th></tr></thead>
+        <tr><td>رسوم تأسيس وتدريب (مرّة واحدة)</td><td style="color:var(--muted);font-weight:600">إعداد البيانات، ربط المشاريع، تدريب الفريق</td><td>4,900 / 9,900 / 24,900 ر.س</td></tr>
+        <tr><td>مشروع إضافي</td><td style="color:var(--muted);font-weight:600">فوق حدّ الباقة أو مشروع عملاق لمرّة</td><td>~ 9,000 ر.س / مشروع</td></tr>
+        <tr><td>خصم الدفع السنوي</td><td style="color:var(--muted);font-weight:600">مقابل الاشتراك الشهري</td><td>~ 20% أوفر</td></tr>
+        <tr><td>عرض الإطلاق (السنة الأولى)</td><td style="color:var(--muted);font-weight:600">عدد محدود من العملاء الأوائل</td><td>خصم 25–30%</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== COMPARE ===== -->
+<section class="band alt">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker">مقارنة سريعة</div><h2>ماذا تحصل في كل باقة</h2></div>
+    <div class="cmp-wrap">
+      <table class="cmp">
+        <thead><tr>
+          <th>الميزة</th><th>البداية</th><th class="hl">النمو ★</th><th>الاحترافي</th><th>المؤسسي</th>
+        </tr></thead>
         <tbody>
-          <tr><td data-i18n="عدد المشاريع">عدد المشاريع</td><td>1</td><td>2</td><td data-i18n="حتى 5">حتى 5</td><td data-i18n="مخصّص">مخصّص</td></tr>
-          <tr><td data-i18n="سعة التخزين المجمّعة">سعة التخزين المجمّعة</td><td>5 <span data-i18n="ج.ب">ج.ب</span></td><td>10 <span data-i18n="ج.ب">ج.ب</span></td><td>20 <span data-i18n="ج.ب">ج.ب</span></td><td data-i18n="مخصّصة">مخصّصة</td></tr>
-          <tr><td data-i18n="جداول الكميات والمستخلصات">جداول الكميات والمستخلصات</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-          <tr><td data-i18n="مقاولو الباطن">مقاولو الباطن</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-          <tr><td data-i18n="المستخدمون">المستخدمون</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td></tr>
-          <tr><td data-i18n="دعم مخصّص">دعم مخصّص</td><td>—</td><td>—</td><td data-i18n="أولوية">أولوية</td><td data-i18n="مدير حساب">مدير حساب</td></tr>
+          <tr><td>المشاريع النشطة</td><td>1</td><td>حتى 3</td><td>حتى 8</td><td>غير محدود</td></tr>
+          <tr><td>المستخدمون</td><td>غير محدود</td><td>غير محدود</td><td>غير محدود</td><td>غير محدود</td></tr>
+          <tr><td>الشاشات الست (الربحية الكاملة)</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>التحقّق الآلي للمستخلصات</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>لوحات ومقارنة المقاولين</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>تفويض مديري المشاريع</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>مدير حساب مخصّص</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>تكامل ومتطلّبات خاصة + SLA</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+          <tr><td>الدعم</td><td>أساسي</td><td>أولوية</td><td>مخصّص</td><td>مؤسسي</td></tr>
+          <tr><td>السعر السنوي (ر.س)</td><td class="pr">9,900</td><td class="pr">27,000</td><td class="pr">65,000</td><td class="pr">من 149,000</td></tr>
         </tbody>
       </table>
     </div>
-  </section>
-
-  <section class="faq">
-    <div class="sec-title center" style="margin-bottom:12px"><h2 style="font-size:24px" data-i18n="أسئلة شائعة">أسئلة شائعة</h2></div>
-    <details><summary data-i18n="ماذا يحدث إذا تجاوزت عدد المشاريع المسموح؟">ماذا يحدث إذا تجاوزت عدد المشاريع المسموح؟</summary><p data-i18n="لا يمكنك إضافة مشروع جديد يتجاوز حدّ باقتك — رقِّ باقتك من هذه الصفحة وسيُحتسب لك فرق السعر تناسبياً لبقية الشهر الحالي فقط.">لا يمكنك إضافة مشروع جديد يتجاوز حدّ باقتك — رقِّ باقتك من هذه الصفحة وسيُحتسب لك فرق السعر تناسبياً لبقية الشهر الحالي فقط.</p></details>
-        <details><summary data-i18n="هل يمكنني تخفيض باقتي لاحقاً؟">هل يمكنني تخفيض باقتي لاحقاً؟</summary><p data-i18n="نعم، تواصل مع الدعم لتخفيض باقتك مع بداية دورة الفوترة القادمة.">نعم، تواصل مع الدعم لتخفيض باقتك مع بداية دورة الفوترة القادمة.</p></details>
-    <details><summary data-i18n="هل بيانات بطاقتي آمنة؟">هل بيانات بطاقتي آمنة؟</summary><p data-i18n="بيانات بطاقتك تُدخَل مباشرة في نافذة Moyasar المرخّصة (متوافقة مع PCI-DSS) ولا تصل خوادمنا في أي وقت.">بيانات بطاقتك تُدخَل مباشرة في نافذة Moyasar المرخّصة (متوافقة مع PCI-DSS) ولا تصل خوادمنا في أي وقت.</p></details>
-    <details><summary data-i18n="ماذا عن باقة Enterprise؟">ماذا عن باقة Enterprise؟</summary><p data-i18n="لاحتياجات أكبر من 5 مشاريع أو سعة مخصّصة، تواصل مع فريق المبيعات لعرض سعر يناسب حجم أعمالك.">لاحتياجات أكبر من 5 مشاريع أو سعة مخصّصة، تواصل مع فريق المبيعات لعرض سعر يناسب حجم أعمالك.</p></details>
-  </section>
-</div>
-
-<footer><div class="wrap">ZIMAM · <span id="footer-brand">مُقدَّم من شركة بصير التقنية</span></div></footer>
-
-<!-- نافذة التسجيل الجديد -->
-<div class="overlay" id="signup-ov"><div class="modal">
-  <span class="modal-x" onclick="closeSignup()">✕</span>
-  <h2 style="margin-bottom:2px" data-i18n="إنشاء حساب جديد">إنشاء حساب جديد</h2>
-  <p class="muted" style="margin-top:0;font-size:13.5px" id="signup-plan-line"></p>
-  <div id="signup-err" class="note note-err hide" role="alert"></div>
-  <div class="field"><label for="su-company" data-i18n="اسم الشركة *">اسم الشركة *</label><input id="su-company" placeholder="مثال: شركة البناء الحديثة"></div>
-  <div class="formgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="field"><label for="su-owner" data-i18n="اسم المالك *">اسم المالك *</label><input id="su-owner" placeholder="الاسم الكامل"></div>
-    <div class="field"><label for="su-phone" data-i18n="الجوال">الجوال</label><input id="su-phone" placeholder="05xxxxxxxx" inputmode="tel"></div>
   </div>
-  <div class="formgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="field"><label for="su-username" data-i18n="اسم المستخدم للدخول *">اسم المستخدم للدخول *</label><input id="su-username" placeholder="بالإنجليزية" autocomplete="username"></div>
-    <div class="field"><label for="su-email" data-i18n="البريد الإلكتروني">البريد الإلكتروني</label><input id="su-email" placeholder="للإيصالات" inputmode="email"></div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker">الأسئلة الشائعة</div><h2>أسئلة عن الباقات</h2></div>
+    <div class="faq">
+      <details class="qa"><summary>لماذا التسعير بعدد المشاريع لا بعدد المستخدمين؟</summary><p>لأن قيمة زمام تكبر مع حجم وعدد مشاريعك، لا مع عدد موظفيك. التسعير بالمستخدم يعاقب التبنّي ويمنعك من إضافة فريق الموقع الذي يُدخل بيانات الصرف والإنتاجية — وهي وقود النظام. لذلك كل الباقات تشمل مستخدمين غير محدودين.</p></details>
+      <details class="qa"><summary>ماذا يعني «مشروع نشط»؟</summary><p>المشروع قيد التنفيذ والمتابعة داخل النظام. يمكنك أرشفة مشروع مكتمل وفتح غيره ضمن حدّ باقتك، أو إضافة مشروع إضافي عند تجاوز الحدّ (~9,000 ر.س/مشروع).</p></details>
+      <details class="qa"><summary>هل أستطيع الترقية لاحقاً؟</summary><p>نعم. تبدأ بالباقة المناسبة لمرحلتك، ومع نمو أعمالك وظهور الوفر رقمياً ترتقي للباقة الأعلى في أي وقت.</p></details>
+      <details class="qa"><summary>كيف يتم الدفع؟</summary><p>الدفع سنوي (موصى به — أوفر ~20% عن الشهري). تواصل معنا لطلب عرض وتفعيل باقتك، ويتولّى فريق بصير التأسيس والتدريب.</p></details>
+      <details class="qa"><summary>هل الأسعار شاملة الضريبة؟</summary><p>الأسعار المعروضة غير شاملة ضريبة القيمة المضافة (15%)، وتُضاف عند إصدار الفاتورة.</p></details>
+    </div>
   </div>
-  <div class="field"><label for="su-pass" data-i18n="كلمة المرور * (6 أحرف فأكثر)">كلمة المرور * (6 أحرف فأكثر)</label><input id="su-pass" type="password" autocomplete="new-password"></div>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <div class="field"><label for="su-proj" data-i18n="اسم أول مشروع *">اسم أول مشروع *</label><input id="su-proj" placeholder="مثال: برج الرياض"></div>
-  <div class="note note-info" id="su-summary"></div>
-  <button class="btn btn-primary btn-block" id="su-go" style="font-size:15px" onclick="submitBundleSignup()" data-i18n="متابعة للدفع الآمن ←">متابعة للدفع الآمن ←</button>
-</div></div>
+</section>
 
-<!-- نافذة Moyasar (الدفع المباشر من المتصفح) -->
-<div class="overlay" id="mysr-ov"><div class="modal">
-  <span class="modal-x" onclick="closeMysr()">✕</span>
-  <h2 style="margin-bottom:4px" data-i18n="الدفع الآمن">الدفع الآمن</h2>
-  <p class="muted" style="margin-top:0;font-size:13px" id="mysr-amt"></p>
-  <div id="mysr-mount" class="mysr-form"></div>
-</div></div>
+<!-- ===== CONTACT ===== -->
+<section class="ctaband" id="contact">
+  <div class="wrap">
+    <h2>جاهز تبدأ؟ اطلب عرضاً على مشروع حقيقي</h2>
+    <p>سنُريك ربحية بنودك الحقيقية بالأرقام. عرض الإطلاق متاح لعدد محدود من العملاء الأوائل.</p>
+    <div class="row">
+      <a class="btn btn-primary btn-lg" href="mailto:info@basir.net?subject=طلب%20عرض%20زمام">✉️ info@basir.net</a>
+      <a class="btn btn-ghost btn-lg" id="wa" href="#">💬 تواصل عبر واتساب</a>
+      <a class="btn btn-ghost btn-lg" href="/app">دخول العملاء</a>
+    </div>
+  </div>
+</section>
 
-<!-- تواصل المبيعات (Enterprise) -->
-<div class="overlay" id="ent-ov"><div class="modal">
-  <span class="modal-x" onclick="document.getElementById('ent-ov').classList.remove('open')">✕</span>
-  <h2 data-i18n="تواصل مع المبيعات">تواصل مع المبيعات</h2>
-  <p class="muted" data-i18n="باقة Enterprise مخصّصة حسب عدد مشاريعك وسعتك. تواصل معنا وسنُجهّز لك عرضاً مناسباً خلال يوم عمل.">باقة Enterprise مخصّصة حسب عدد مشاريعك وسعتك. تواصل معنا وسنُجهّز لك عرضاً مناسباً خلال يوم عمل.</p>
-  <div class="note note-info" id="ent-contact"></div>
-</div></div>
+<footer>
+  <span class="nm">زمام</span> · منتج من شركة بصير — <a href="mailto:info@basir.net">info@basir.net</a> ·
+  © <span id="yr"></span> جميع الحقوق محفوظة
+</footer>
 
-<div class="toast" id="toast"><span></span></div>
-
-<script src="/saas/shared.js"></script>
 <script>
-var CFG=null, ME=null, selBundle='growth', PLAN_ORDER=['starter','growth','team'];
-Object.assign(I18N_EN, {
-  'الباقات والتسعير':'Plans & Pricing', '← الرئيسية':'← Home', 'اشتراكي':'My subscription',
-  'الباقات والتسعير — نظام زمام':'Plans & Pricing — ZIMAM',
-  'باقة تناسب كل مرحلة من مشروعك':'A plan for every stage of your project',
-  'سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.':'A fixed monthly price covering a number of projects and pooled storage — all system features on every plan. Upgrade or downgrade any time.',
-  'الدفع عبر بوابة Moyasar الآمنة والمرخّصة — بيانات بطاقتك لا تمر عبر خوادمنا أبداً.':'Payment via the secure, licensed Moyasar gateway — your card details never pass through our servers.',
-  'مقارنة سريعة':'Quick comparison', 'الميزة':'Feature', 'عدد المشاريع':'Number of projects', 'حتى 5':'Up to 5', 'مخصّص':'Custom',
-  'سعة التخزين المجمّعة':'Pooled storage', 'ج.ب':'GB', 'مخصّصة':'Custom',
-  'جداول الكميات والمستخلصات':'BOQ & claims', 'مقاولو الباطن':'Subcontractors', 'المستخدمون':'Users', 'غير محدود':'Unlimited',
-  'دعم مخصّص':'Dedicated support', 'أولوية':'Priority', 'مدير حساب':'Account manager',
-  'أسئلة شائعة':'FAQ',
-  'ماذا يحدث إذا تجاوزت عدد المشاريع المسموح؟':'What happens if I exceed my allowed project count?',
-  'لا يمكنك إضافة مشروع جديد يتجاوز حدّ باقتك — رقِّ باقتك من هذه الصفحة وسيُحتسب لك فرق السعر تناسبياً لبقية الشهر الحالي فقط.':'You can\'t add a new project beyond your plan\'s limit — upgrade your plan from this page and only the prorated price difference for the rest of the current month is charged.',
-  'هل يمكنني تخفيض باقتي لاحقاً؟':'Can I downgrade my plan later?',
-  'نعم، تواصل مع الدعم لتخفيض باقتك مع بداية دورة الفوترة القادمة.':'Yes, contact support to downgrade your plan starting from the next billing cycle.',
-  'هل بيانات بطاقتي آمنة؟':'Is my card data safe?',
-  'بيانات بطاقتك تُدخَل مباشرة في نافذة Moyasar المرخّصة (متوافقة مع PCI-DSS) ولا تصل خوادمنا في أي وقت.':'Your card details are entered directly into the licensed Moyasar widget (PCI-DSS compliant) and never reach our servers.',
-  'ماذا عن باقة Enterprise؟':'What about the Enterprise plan?',
-  'لاحتياجات أكبر من 5 مشاريع أو سعة مخصّصة، تواصل مع فريق المبيعات لعرض سعر يناسب حجم أعمالك.':'For needs beyond 5 projects or custom storage, contact our sales team for a quote that fits the size of your business.',
-  'مُقدَّم من شركة بصير التقنية':'Powered by Bassir Technology',
-  'إنشاء حساب جديد':'Create a new account', 'اسم الشركة *':'Company name *', 'اسم المالك *':'Owner name *', 'الجوال':'Mobile',
-  'اسم المستخدم للدخول *':'Login username *', 'البريد الإلكتروني':'Email',
-  'كلمة المرور * (6 أحرف فأكثر)':'Password * (6+ characters)', 'اسم أول مشروع *':'First project name *',
-  'متابعة للدفع الآمن ←':'Continue to secure payment ←', 'الدفع الآمن':'Secure payment', 'تواصل مع المبيعات':'Contact sales',
-  'باقة Enterprise مخصّصة حسب عدد مشاريعك وسعتك. تواصل معنا وسنُجهّز لك عرضاً مناسباً خلال يوم عمل.':'The Enterprise plan is tailored to your project count and storage needs. Contact us and we\'ll prepare a suitable quote within one business day.',
-  'تعذّر تحميل الباقات':'Could not load plans', 'الأكثر طلباً':'Most popular', 'شهرياً':'Monthly',
-  'يشمل':'Includes', 'مشروع واحد':'1 project', 'مشاريع':'projects', 'سعة':'capacity', 'مجمّعة لكل مشاريعك':'pooled across all your projects',
-  'كل مزايا النظام':'All system features', 'تجديد شهري تلقائي':'Automatic monthly renewal', 'ابدأ الآن':'Get started', 'رقِّ إلى هذه الباقة':'Upgrade to this plan',
-  'باقتك الحالية':'Your current plan', 'سعر مخصّص حسب حجم أعمالك':'Custom pricing based on your scale', 'تواصل معنا':'Contact us',
-  'الأسعار شاملة ضريبة القيمة المضافة':'Prices are VAT-inclusive at', 'تُضاف ضريبة القيمة المضافة':'VAT of', 'على الأسعار أعلاه.':'is added to the prices above.',
-  'أكمل الحقول المطلوبة (*)':'Complete the required fields (*)', 'كلمة المرور 6 أحرف على الأقل':'Password must be at least 6 characters',
-  'جارٍ التحويل للدفع…':'Redirecting to payment…', 'تعذّر التسجيل':'Could not sign up', 'تعذّر الاتصال بالخادم':'Could not connect to the server',
-  'الإجمالي الآن:':'Total now:', 'ر.س':'SAR', '(شامل الضريبة)':'(VAT inclusive)', '(شامل ضريبة ':'(plus VAT ',
-  'عن أول شهر، ثم يتجدد تلقائياً شهرياً.':'for the first month, then it renews automatically every month.',
-  'التسجيل في باقة «':'Signing up for the "', '»':'" plan',
-  'لتحديث باقتك، سجّل الدخول من صفحة الاشتراك أولاً.':'To change your plan, please log in from the subscription page first.',
-  'تمّت الترقية بنجاح':'Upgrade successful', 'جارٍ تجهيز نافذة الدفع…':'Preparing the payment window…', 'تعذّر بدء الترقية':'Could not start the upgrade',
-  'للتواصل: ':'Contact: '
-});
-applyDir(); translateStaticDOM();
-window.onLangChange = function(){ if(CFG) renderPlans(); updateVatNote(); };
-
-function load(){
-  Promise.all([
-    fetch('/api/saas/public/config').then(r=>r.json()),
-    TOKEN ? api('GET','/api/saas/me') : Promise.resolve(null)
-  ]).then(function(res){
-    CFG = res[0];
-    if (res[1] && res[1].ok && res[1].d.saasManaged) ME = res[1].d;
-    renderPlans(); updateVatNote(); renderUpgradeBanner();
-    document.getElementById('footer-brand').textContent = (CFG.brand&&CFG.brand.name)||'';
-  }).catch(function(){ toast(T('تعذّر تحميل الباقات')); });
-}
-function priceWithVat(net){ if(!CFG) return net; if(CFG.priceInclusiveVat) return net; return Math.round((net*(1+(CFG.vatRate||0)/100))*100)/100; }
-function updateVatNote(){
-  var vr=(CFG&&CFG.vatRate)||0;
-  document.getElementById('vat-note').textContent = CFG&&CFG.priceInclusiveVat
-    ? (T('الأسعار شاملة ضريبة القيمة المضافة')+' '+vr+'%.')
-    : (T('تُضاف ضريبة القيمة المضافة')+' '+vr+'% '+T('على الأسعار أعلاه.'));
-}
-function renderUpgradeBanner(){
-  var el=document.getElementById('upgrade-banner');
-  if (ME && ME.plan) el.innerHTML = '<div class="upgrade-note">'+T('باقتك الحالية')+': <strong>'+esc(ME.plan.nameAr||ME.plan.name)+'</strong> — '+ME.plan.usedProjects+'/'+ME.plan.maxProjects+' '+T('مشاريع')+'</div>';
-  else el.innerHTML = '';
-}
-function planFeatures(b){
-  var f = [ (b.maxProjects===1?T('مشروع واحد'):(b.maxProjects+' '+T('مشاريع'))), b.storageGB+' '+T('ج.ب')+' '+T('مجمّعة لكل مشاريعك'), T('كل مزايا النظام'), T('تجديد شهري تلقائي') ];
-  return f.map(function(x){return '<li>'+x+'</li>'}).join('');
-}
-function planCard(id, feat){
-  var b = CFG.bundles[id]; if(!b) return '';
-  var net=b.price, total=priceWithVat(net);
-  var isCurrent = ME && ME.plan && ME.plan.id===id;
-  var btn = isCurrent
-    ? '<button class="btn btn-ghost btn-block" disabled>'+T('باقتك الحالية')+'</button>'
-    : (ME && ME.plan
-        ? '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="startUpgrade(\''+id+'\')">'+T('رقِّ إلى هذه الباقة')+'</button>'
-        : '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="openSignup(\''+id+'\')">'+T('ابدأ الآن')+'</button>');
-  return '<div class="plan'+(feat?' feat':'')+'">'+(feat?'<span class="tag">'+T('الأكثر طلباً')+'</span>':'')+
-    '<h3>'+esc(b.nameAr||b.name)+'</h3><div class="desc"></div>'+
-    '<div class="amt">'+money(net)+' <small>'+T('ر.س')+' / '+T('شهرياً')+'</small></div>'+
-    '<div class="vat">'+(CFG.priceInclusiveVat?T('شامل'):'+ ')+' '+T('ضريبة القيمة المضافة')+' '+(CFG.vatRate||0)+'% = '+money(total)+' '+T('ر.س')+'</div>'+
-    '<ul>'+planFeatures(b)+'</ul>'+btn+'</div>';
-}
-function entCard(){
-  return '<div class="plan enterprise"><h3>Enterprise</h3><div class="desc"></div>'+
-    '<div class="amt">'+T('سعر مخصّص حسب حجم أعمالك')+'</div><div class="vat">&nbsp;</div>'+
-    '<ul><li>'+T('مخصّص')+'</li><li>'+T('كل مزايا النظام')+'</li><li>'+T('دعم مخصّص')+' — '+T('مدير حساب')+'</li></ul>'+
-    '<button class="btn btn-ghost btn-block" onclick="openEnterprise()">'+T('تواصل معنا')+'</button></div>';
-}
-function renderPlans(){
-  document.getElementById('plans-grid').innerHTML =
-    planCard('starter',false) + planCard('growth',true) + planCard('team',false) + entCard();
-}
-
-// ---------- تسجيل جديد ----------
-function openSignup(id){
-  selBundle = id;
-  var b = CFG.bundles[id];
-  document.getElementById('signup-plan-line').textContent = T('التسجيل في باقة «')+(b.nameAr||b.name)+T('»');
-  updateSignupSummary();
-  document.getElementById('signup-ov').classList.add('open');
-}
-function closeSignup(){ document.getElementById('signup-ov').classList.remove('open'); }
-function updateSignupSummary(){
-  var b=CFG.bundles[selBundle], total=priceWithVat(b.price);
-  document.getElementById('su-summary').innerHTML = T('الإجمالي الآن:')+' <strong>'+money(total)+' '+T('ر.س')+'</strong> '+
-    (CFG.priceInclusiveVat?T('(شامل الضريبة)'):(T('(شامل ضريبة ')+(CFG.vatRate||0)+'%)'))+' — '+T('عن أول شهر، ثم يتجدد تلقائياً شهرياً.');
-}
-function val(id){return (document.getElementById(id).value||'').trim()}
-function showErr(id,m){ var e=document.getElementById(id); e.textContent=m; e.classList.remove('hide'); }
-
-function submitBundleSignup(){
-  document.getElementById('signup-err').classList.add('hide');
-  var body={
-    company:val('su-company'), ownerName:val('su-owner'), phone:val('su-phone'),
-    username:val('su-username'), email:val('su-email'), password:val('su-pass'),
-    project:{ name:val('su-proj') }, bundleId:selBundle
-  };
-  if(!body.company||!body.ownerName||!body.username||!body.password||!body.project.name) return showErr('signup-err',T('أكمل الحقول المطلوبة (*)'));
-  if(body.password.length<6) return showErr('signup-err',T('كلمة المرور 6 أحرف على الأقل'));
-  var btn=document.getElementById('su-go'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> '+T('جارٍ التحويل للدفع…');
-  fetch('/api/saas/public/bundle-signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-    .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
-    .then(function(res){
-      btn.disabled=false; btn.textContent=T('متابعة للدفع الآمن ←');
-      if(!res.ok) return showErr('signup-err', res.d.error||T('تعذّر التسجيل'));
-      if(res.d.redirectUrl){ window.location = res.d.redirectUrl; return; } // sim
-      closeSignup();
-      openMoyasarWidget(res.d.checkout);
-    }).catch(function(){ btn.disabled=false; btn.textContent=T('متابعة للدفع الآمن ←'); showErr('signup-err',T('تعذّر الاتصال بالخادم')); });
-}
-
-// ---------- ترقية باقة لمستأجر حالي ----------
-function startUpgrade(id){
-  if (!ME) return toast(T('لتحديث باقتك، سجّل الدخول من صفحة الاشتراك أولاً.'));
-  toast(T('جارٍ تجهيز نافذة الدفع…'));
-  api('POST','/api/saas/bundle/upgrade',{bundleId:id}).then(function(r){
-    if(!r.ok) return toast(r.d.error||T('تعذّر بدء الترقية'));
-    if(r.d.upgraded && !r.d.needsPayment){ toast('✅ '+T('تمّت الترقية بنجاح')); ME=null; load(); return; }
-    if(r.d.needsPayment) openMoyasarWidget(r.d.checkout);
-  });
-}
-
-// ---------- نافذة Moyasar (moyasar.js) ----------
-var MYSR_LOADED=false;
-function loadMysrScript(cb){
-  if(MYSR_LOADED) return cb();
-  var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://cdn.moyasar.com/mpf/1.15.0/moyasar.css'; document.head.appendChild(l);
-  var s=document.createElement('script'); s.src='https://cdn.moyasar.com/mpf/1.15.0/moyasar.js';
-  s.onload=function(){ MYSR_LOADED=true; cb(); };
-  document.head.appendChild(s);
-}
-function openMoyasarWidget(checkout){
-  document.getElementById('mysr-amt').textContent = money(checkout.amount/100)+' '+T('ر.س');
-  document.getElementById('mysr-mount').innerHTML='';
-  document.getElementById('mysr-ov').classList.add('open');
-  loadMysrScript(function(){
-    Moyasar.init({
-      element: '.mysr-form',
-      amount: checkout.amount,
-      currency: checkout.currency || 'SAR',
-      description: checkout.description || 'ZIMAM subscription',
-      publishable_api_key: checkout.publishableKey,
-      callback_url: checkout.callbackUrl,
-      credit_card: { save_card: true },
-      methods: ['creditcard']
-    });
-  });
-}
-function closeMysr(){ document.getElementById('mysr-ov').classList.remove('open'); document.getElementById('mysr-mount').innerHTML=''; }
-
-function openEnterprise(){
-  var phone=(CFG.brand&&CFG.brand.supportPhone)||'', email=(CFG.brand&&CFG.brand.supportEmail)||'';
-  document.getElementById('ent-contact').textContent = T('للتواصل: ')+[phone,email].filter(Boolean).join(' · ');
-  document.getElementById('ent-ov').classList.add('open');
-}
-load();
+document.getElementById('yr').textContent = new Date().getFullYear();
+/* رقم واتساب — ضع الرقم هنا بصيغة دولية بدون + أو أصفار (مثال: 9665XXXXXXXX) */
+var WHATSAPP = ''; // <<< أدخل رقم التواصل هنا (نفس الرقم في landing.html)
+(function(){
+  var msg = encodeURIComponent('السلام عليكم، أرغب بطلب عرض لنظام زمام (الباقات).');
+  var href = WHATSAPP ? ('https://wa.me/'+WHATSAPP+'?text='+msg) : 'mailto:info@basir.net?subject=طلب%20عرض%20زمام';
+  var w=document.getElementById('wa'); if(w) w.href=href;
+})();
 </script>
 </body>
 </html>

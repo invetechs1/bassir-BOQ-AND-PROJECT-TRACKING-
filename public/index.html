@@ -366,6 +366,7 @@
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
   <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
   <div class="nav-tab" data-tab="overhead" onclick="switchTab('overhead')" title="توزيع المصاريف غير المباشرة"><span data-i18n="🧮 التكاليف العامة">🧮 التكاليف العامة</span></div>
+  <div class="nav-tab" id="nav-team" data-tab="team" onclick="switchTab('team')" style="display:none" title="فريق المشروع وصلاحياته"><span data-i18n="👥 الفريق والصلاحيات">👥 الفريق والصلاحيات</span></div>
 </div>
 
 <div class="main">
@@ -782,6 +783,18 @@
     <iframe id="overhead-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
+  <!-- ===================== فريق المشروع وصلاحياته ===================== -->
+  <div class="tab-panel" id="tab-team">
+    <div class="card">
+      <div class="spread" style="margin-bottom:10px">
+        <div class="card-title" data-i18n="👥 فريق هذا المشروع">👥 فريق هذا المشروع</div>
+        <button class="btn btn-primary btn-sm" onclick="openTeamMemberModal(null)" data-i18n="+ إضافة عضو للفريق">+ إضافة عضو للفريق</button>
+      </div>
+      <div class="alert info" style="font-size:12px;margin-bottom:12px" data-i18n="💡 حدّد هنا بالضبط ما يستطيع كل عضو مشاهدته أو إضافته أو تعديله أو حذفه في كل صفحة من صفحات هذا المشروع تحديداً. الأدمن والعميل (مالك الشركة) لديهما دائماً كل الصلاحيات بصرف النظر عن هذا الجدول.">💡 حدّد هنا بالضبط ما يستطيع كل عضو مشاهدته أو إضافته أو تعديله أو حذفه في كل صفحة من صفحات هذا المشروع تحديداً. الأدمن والعميل (مالك الشركة) لديهما دائماً كل الصلاحيات بصرف النظر عن هذا الجدول.</div>
+      <div id="team-list"></div>
+    </div>
+  </div>
+
 </div><!-- /main -->
 
 <!-- ===================== MODALS ===================== -->
@@ -1072,6 +1085,31 @@
     <div style="display:flex;gap:10px;margin-top:8px">
       <button class="btn btn-green" onclick="addUser()" data-i18n="+ إضافة المستخدم">+ إضافة المستخدم</button>
       <button class="btn btn-ghost" onclick="closeModal('users-modal')" data-i18n="إغلاق">إغلاق</button>
+    </div>
+    <div class="alert info" style="margin-top:10px;font-size:11px" data-i18n="👥 لضبط صلاحيات مستخدم داخل مشروع معيّن (ما يراه/يضيفه/يعدّله/يحذفه في كل صفحة)، افتح المشروع ثم تبويب «الفريق والصلاحيات».">👥 لضبط صلاحيات مستخدم داخل مشروع معيّن (ما يراه/يضيفه/يعدّله/يحذفه في كل صفحة)، افتح المشروع ثم تبويب «الفريق والصلاحيات».</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="team-member-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-title"><span id="tm-title" data-i18n="إضافة عضو للفريق">إضافة عضو للفريق</span><span class="modal-close" onclick="closeModal('team-member-modal')">✕</span></div>
+    <div class="f-field" id="tm-user-wrap">
+      <label data-i18n="المستخدم">المستخدم</label>
+      <select id="tm-user" onchange="tmUserChanged()"></select>
+    </div>
+    <div id="tm-user-fixed" style="display:none;font-weight:700;margin-bottom:8px"></div>
+    <div style="overflow:auto;margin-top:10px">
+      <table style="width:100%;font-size:12.5px">
+        <thead><tr>
+          <th style="text-align:right" data-i18n="الصفحة">الصفحة</th>
+          <th data-i18n="عرض">عرض</th><th data-i18n="إضافة">إضافة</th><th data-i18n="تعديل">تعديل</th><th data-i18n="حذف">حذف</th>
+        </tr></thead>
+        <tbody id="tm-matrix"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-green" onclick="saveTeamMember()" data-i18n="💾 حفظ الصلاحيات">💾 حفظ الصلاحيات</button>
+      <button class="btn btn-ghost" onclick="closeModal('team-member-modal')" data-i18n="إلغاء">إلغاء</button>
     </div>
   </div>
 </div>
@@ -1789,13 +1827,32 @@ const ERR_CODES = {
   pm_item_split_needs_owner: {ar:'تقسيم البند إلى بنود فرعية يتطلب موافقة مالك الشركة', en:'Splitting an item into sub-items requires the company owner\'s approval'},
   pm_new_item_qty_zero: {ar:'البند الجديد يبدأ بكمية منفذة صفر', en:'A new item starts with zero executed quantity'},
   pm_cannot_approve_requests: {ar:'مدير المشروع لا يعتمد طلبات التعديل — الاعتماد لمالك الشركة', en:'A project manager cannot approve edit requests — approval belongs to the company owner'},
-  edit_request_must_start_pending: {ar:'طلب التعديل الجديد يبدأ بانتظار الموافقة', en:'A new edit request must start as pending'}
+  edit_request_must_start_pending: {ar:'طلب التعديل الجديد يبدأ بانتظار الموافقة', en:'A new edit request must start as pending'},
+  permission_denied: {ar:'لا تملك صلاحية كافية لهذا الإجراء في هذا المشروع', en:'You do not have sufficient permission for this action on this project'},
+  team_manage_denied: {ar:'إدارة فريق المشروع صلاحية أدمن النظام أو عميل الشركة فقط', en:'Managing the project team is restricted to the system admin or the company\'s client'},
+  user_not_in_company: {ar:'هذا المستخدم ليس من موظفي نفس الشركة', en:'This user does not belong to the same company'},
+  already_team_member: {ar:'هذا المستخدم مُضاف أصلاً لفريق المشروع', en:'This user is already a member of the project team'},
+  not_team_member: {ar:'هذا المستخدم ليس عضواً في فريق المشروع', en:'This user is not a member of the project team'},
+  no_project_access: {ar:'لا تملك صلاحية على هذا المشروع', en:'You do not have access to this project'}
 };
+const PAGE_LABELS_AR = { items:'جدول الكميات', prod:'الإنتاجية', invoice:'المستخلصات', villas:'الوحدات', subs:'مقاولو الباطن', blocked:'المعوقات', archive:'الأرشيف',
+  warehouse:'المستودع', expenses:'المصاريف', matprod:'المواد مقابل الإنتاجية', wir:'طلبات الاستلام (WIR)', subprices:'أسعار الباطن', unitcost:'تكلفة الوحدة', overhead:'المصاريف غير المباشرة' };
+const PAGE_LABELS_EN = { items:'BOQ', prod:'Productivity', invoice:'Claims', villas:'Units', subs:'Subcontractors', blocked:'Blockers', archive:'Archive',
+  warehouse:'Warehouse', expenses:'Expenses', matprod:'Materials vs Productivity', wir:'WIR', subprices:'Sub Prices', unitcost:'Unit Cost', overhead:'Overhead' };
+const ACTION_LABELS_AR = { view:'المشاهدة', add:'الإضافة', edit:'التعديل', delete:'الحذف' };
+const ACTION_LABELS_EN = { view:'view', add:'add', edit:'edit', delete:'delete' };
 function ERR_MSG(code, extra){
   const m = ERR_CODES[code];
   const base = m ? (LANG === 'en' ? m.en : m.ar) : code;
   if (code === 'consultant_approval_required' && extra && extra.itemId) {
     return base + ' (' + (LANG === 'en' ? 'item' : 'البند') + ' ' + extra.itemId + ')';
+  }
+  if (code === 'permission_denied' && extra && extra.page) {
+    const pageLbl = (LANG === 'en' ? PAGE_LABELS_EN : PAGE_LABELS_AR)[extra.page] || extra.page;
+    const actLbl = (LANG === 'en' ? ACTION_LABELS_EN : ACTION_LABELS_AR)[extra.action] || extra.action;
+    return LANG === 'en'
+      ? ('You do not have "' + actLbl + '" permission on "' + pageLbl + '" for this project')
+      : ('لا تملك صلاحية «' + actLbl + '» على «' + pageLbl + '» في هذا المشروع');
   }
   return base;
 }
@@ -2049,8 +2106,6 @@ async function doLogin(){
     API.token = d.token;
     localStorage.setItem('azoom_token', d.token);
     $('login-pass').value = '';
-    // موظف الماليّة يرفع سند الدفع فقط — لا داعي للوحة التحكم الكاملة، يذهب مباشرة لصفحة المصاريف
-    if (d.user && d.user.role === 'finance') { location.href = '/expenses'; return; }
     await refreshState();
     hideLogin();
   } catch(e) {
@@ -2447,6 +2502,7 @@ function renderAll(){
   renderHeader(); renderProjects(); renderKPIs(); renderCharts(); renderAlerts(); renderClaimSummary();
   renderItemFilters(); renderItemsTable(); renderPlan(); renderBuilder(); renderHistory();
   renderBlocked(); renderVillaFilters(); renderVillaGrid(); renderProd(); renderSubs(); renderArchive(); updateTabCounts();
+  updateTeamNavVisibility(); applyPagePerms();
 }
 
 function renderHeader(){
@@ -2755,6 +2811,202 @@ async function editUserPhone(id){
   } catch(e) { alert(e.message); }
 }
 
+// ============================================================
+//  فريق المشروع وصلاحياته (Team & Permissions)
+// ============================================================
+const PAGE_DEFS = [
+  {key:'items', label:'جدول الكميات', cols:['view','add','edit','delete']},
+  {key:'prod', label:'الإنتاجية', cols:['view','add','edit','delete']},
+  {key:'invoice', label:'المستخلصات', cols:['view','add','edit','delete']},
+  {key:'villas', label:'الوحدات', cols:['view','add','edit','delete']},
+  {key:'subs', label:'مقاولو الباطن', cols:['view','add','edit','delete']},
+  {key:'blocked', label:'المعوقات', cols:['view','add','edit','delete']},
+  {key:'archive', label:'الأرشيف', cols:['view']},
+  {key:'warehouse', label:'المستودع', cols:['view','add','edit','delete']},
+  {key:'expenses', label:'المصاريف', cols:['view','add','edit','delete']},
+  {key:'matprod', label:'المواد مقابل الإنتاجية', cols:['view','edit']},
+  {key:'wir', label:'طلبات الاستلام (WIR)', cols:['view','add','edit','delete']},
+  {key:'subprices', label:'أسعار الباطن', cols:['view','add','edit','delete']},
+  {key:'unitcost', label:'تكلفة الوحدة', cols:['view']},
+  {key:'overhead', label:'المصاريف غير المباشرة', cols:['view']}
+];
+const tmFullPerm = () => ({view:true, add:true, edit:true, delete:true});
+const tmViewPerm = () => ({view:true, add:false, edit:false, delete:false});
+const tmNoPerm = () => ({view:false, add:false, edit:false, delete:false});
+const tmAddOnlyPerm = () => ({view:true, add:true, edit:false, delete:false});
+// نفس جدول DEFAULT_PERMS في server.js — يُستخدم فقط لتعبئة المصفوفة ابتدائياً بصلاحيات الدور الحالية
+const TEAM_DEFAULT_PERMS = {
+  pmo: {items:tmFullPerm(), prod:tmFullPerm(), invoice:tmFullPerm(), villas:tmFullPerm(), subs:tmFullPerm(), blocked:tmFullPerm(), archive:tmViewPerm(),
+        warehouse:tmFullPerm(), expenses:tmFullPerm(), matprod:tmFullPerm(), wir:tmFullPerm(), subprices:tmViewPerm(), unitcost:tmViewPerm(), overhead:tmViewPerm()},
+  pm: {items:tmFullPerm(), prod:tmFullPerm(), invoice:tmFullPerm(), villas:tmFullPerm(), subs:tmFullPerm(), blocked:tmFullPerm(), archive:tmViewPerm(),
+       warehouse:tmAddOnlyPerm(), expenses:tmFullPerm(), matprod:tmViewPerm(), wir:tmFullPerm(), subprices:tmAddOnlyPerm(), unitcost:tmViewPerm(), overhead:tmNoPerm()},
+  finance: {items:tmFullPerm(), prod:tmFullPerm(), invoice:tmFullPerm(), villas:tmFullPerm(), subs:tmViewPerm(), blocked:tmFullPerm(), archive:tmViewPerm(),
+            warehouse:tmViewPerm(), expenses:tmViewPerm(), matprod:tmViewPerm(), wir:tmViewPerm(), subprices:tmViewPerm(), unitcost:tmViewPerm(), overhead:tmNoPerm()}
+};
+
+let teamData = {team:[], managerUserId:null};
+let tmEditingUserId = null; // null = إضافة عضو جديد، رقم = تعديل صلاحيات عضو موجود
+
+// تبديل ظهور تبويب «الفريق والصلاحيات» فقط — خفيف، يُستدعى من renderAll() في كل مرة
+function updateTeamNavVisibility(){
+  const navTeam = $('nav-team');
+  if (navTeam) navTeam.style.display = isManagerial() ? '' : 'none';
+}
+
+// تحميل وعرض قائمة الفريق الكاملة — يُستدعى فقط عند فتح التبويب أو بعد حفظ/حذف عضو
+async function renderTeam(){
+  if (!isManagerial()) return;
+  const p = proj();
+  const list = $('team-list');
+  if (!p || !p.id) { if (list) list.innerHTML = ''; return; }
+  try {
+    teamData = await API.req('GET', '/api/projects/' + p.id + '/team');
+  } catch(e) { if (list) list.innerHTML = '<div class="empty-state"><p>' + esc(e.message) + '</p></div>'; return; }
+  if (!list) return;
+  if (!teamData.team.length) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>' + T('لا يوجد أعضاء مُضافون لفريق هذا المشروع بعد — بصلاحيات مخصَّصة. أعضاء الشركة الذين لا يُضافون هنا يحتفظون بصلاحياتهم الكاملة الافتراضية حسب دورهم.') + '</p></div>';
+    return;
+  }
+  list.innerHTML = teamData.team.map(m => {
+    const u = m.user;
+    const name = u ? u.name : ('#' + m.userId);
+    const roleLbl = u ? T(ROLE_LABELS[u.role] || u.role) : '';
+    const customCount = Object.keys(m.permissions || {}).length;
+    return '<div class="sc-item"><span class="sc-item-name" style="white-space:normal">' +
+      (u ? (ROLE_ICONS[u.role]||'👤') : '👤') + ' <strong style="color:var(--text)">' + esc(name) + '</strong>' +
+      (roleLbl ? ' — ' + roleLbl : '') +
+      '<br><span style="font-size:11px;color:var(--text3)">' + customCount + ' ' + T('صفحة بصلاحيات مخصَّصة') + '</span></span>' +
+      '<span><button class="mini-btn" onclick="openTeamMemberModal(' + m.userId + ')">✏️ ' + T('الصلاحيات') + '</button> ' +
+      '<button class="mini-btn red" onclick="removeTeamMember(' + m.userId + ')">🗑</button></span></div>';
+  }).join('');
+}
+
+function tmMatrixHtml(perms){
+  return PAGE_DEFS.map(pd => {
+    const cur = (perms && perms[pd.key]) || {};
+    const cells = ['view','add','edit','delete'].map(act => {
+      if (!pd.cols.includes(act)) return '<td></td>';
+      const checked = cur[act] ? ' checked' : '';
+      return '<td style="text-align:center"><input type="checkbox" data-page="' + pd.key + '" data-action="' + act + '"' + checked + '></td>';
+    }).join('');
+    return '<tr><td>' + T(pd.label) + '</td>' + cells + '</tr>';
+  }).join('');
+}
+
+function openTeamMemberModal(userId){
+  tmEditingUserId = userId || null;
+  const p = proj();
+  if (!p || !p.id) return;
+  if (tmEditingUserId) {
+    const m = teamData.team.find(x => x.userId === tmEditingUserId);
+    if (!m) return;
+    $('tm-title').textContent = T('صلاحيات عضو الفريق');
+    $('tm-user-wrap').style.display = 'none';
+    $('tm-user-fixed').style.display = '';
+    $('tm-user-fixed').textContent = (m.user ? m.user.name : ('#' + tmEditingUserId)) + (m.user ? (' — ' + T(ROLE_LABELS[m.user.role] || m.user.role)) : '');
+    const roleDefaults = TEAM_DEFAULT_PERMS[m.user ? m.user.role : 'pm'] || {};
+    const merged = {};
+    PAGE_DEFS.forEach(pd => merged[pd.key] = (m.permissions && m.permissions[pd.key]) || roleDefaults[pd.key] || tmNoPerm());
+    $('tm-matrix').innerHTML = tmMatrixHtml(merged);
+  } else {
+    $('tm-title').textContent = T('إضافة عضو للفريق');
+    $('tm-user-wrap').style.display = '';
+    $('tm-user-fixed').style.display = 'none';
+    const existingIds = new Set(teamData.team.map(x => x.userId));
+    const candidates = state.users.filter(u => ['pmo','pm','finance'].includes(u.role) && u.companyId === p.companyId && !existingIds.has(u.id));
+    $('tm-user').innerHTML = candidates.length
+      ? candidates.map(u => '<option value="' + u.id + '">' + esc(u.name) + ' — ' + T(ROLE_LABELS[u.role]) + '</option>').join('')
+      : '<option value="">' + T('لا يوجد مستخدمون متاحون للإضافة') + '</option>';
+    tmUserChanged();
+  }
+  $('team-member-modal').classList.add('open');
+}
+
+function tmUserChanged(){
+  const uid = Number($('tm-user').value) || null;
+  const u = uid ? state.users.find(x => x.id === uid) : null;
+  $('tm-matrix').innerHTML = tmMatrixHtml(u ? (TEAM_DEFAULT_PERMS[u.role] || {}) : {});
+}
+
+function tmReadMatrix(){
+  const perms = {};
+  PAGE_DEFS.forEach(pd => { perms[pd.key] = {view:false, add:false, edit:false, delete:false}; });
+  $('tm-matrix').querySelectorAll('input[type=checkbox]').forEach(cb => {
+    perms[cb.dataset.page][cb.dataset.action] = cb.checked;
+  });
+  return perms;
+}
+
+async function saveTeamMember(){
+  const p = proj();
+  const permissions = tmReadMatrix();
+  try {
+    if (tmEditingUserId) {
+      await API.req('PATCH', '/api/projects/' + p.id + '/team/' + tmEditingUserId, {permissions});
+    } else {
+      const userId = Number($('tm-user').value);
+      if (!userId) { alert(T('اختر مستخدماً')); return; }
+      await API.req('POST', '/api/projects/' + p.id + '/team', {userId, permissions});
+    }
+    closeModal('team-member-modal');
+    await renderTeam();
+  } catch(e) { alert(e.message); }
+}
+
+async function removeTeamMember(userId){
+  if (!confirm(T('إزالة هذا العضو من فريق المشروع؟ سيرجع لصلاحياته الكاملة الافتراضية حسب دوره.'))) return;
+  const p = proj();
+  try {
+    await API.req('DELETE', '/api/projects/' + p.id + '/team/' + userId);
+    await renderTeam();
+  } catch(e) { alert(e.message); }
+}
+
+// هل يملك المستخدم الحالي صلاحية action على صفحة page في المشروع الحالي؟ أدمن النظام والعميل دائماً نعم.
+// غياب myPerms (مشروع قديم لم يُحمَّل عبره بعد) = سلوك اليوم المفتوح، لا تقييد.
+function can(page, action){
+  if (isAdmin() || state.me.role === 'client') return true;
+  const p = proj();
+  if (!p || !p.myPerms || !p.myPerms[page]) return true;
+  return !!p.myPerms[page][action];
+}
+
+// إخفاء تبويبات التنقّل (ورابط الوحدات المستقلة المُضمَّنة) التي لا يملك المستخدم صلاحية "عرض" عليها
+function applyPagePerms(){
+  const p = proj();
+  if (!p || !p.id) return;
+  PAGE_DEFS.forEach(pd => {
+    const tab = document.querySelector('.nav-tab[data-tab="' + pd.key + '"]');
+    if (tab) tab.style.display = can(pd.key, 'view') ? '' : 'none';
+  });
+  const planTab = document.querySelector('.nav-tab[data-tab="plan"]');
+  if (planTab) planTab.style.display = can('items', 'view') ? '' : 'none';
+}
+
+Object.assign(I18N_EN, {
+  '👥 الفريق والصلاحيات':'👥 Team & Permissions',
+  '👥 فريق هذا المشروع':'👥 This project\'s team',
+  '+ إضافة عضو للفريق':'+ Add team member',
+  '💡 حدّد هنا بالضبط ما يستطيع كل عضو مشاهدته أو إضافته أو تعديله أو حذفه في كل صفحة من صفحات هذا المشروع تحديداً. الأدمن والعميل (مالك الشركة) لديهما دائماً كل الصلاحيات بصرف النظر عن هذا الجدول.':
+    '💡 Set exactly what each member can view, add, edit or delete on every page of this specific project. The system admin and the client (company owner) always keep full permissions regardless of this table.',
+  '👥 لضبط صلاحيات مستخدم داخل مشروع معيّن (ما يراه/يضيفه/يعدّله/يحذفه في كل صفحة)، افتح المشروع ثم تبويب «الفريق والصلاحيات».':
+    '👥 To set a user\'s permissions inside a specific project (what they can view/add/edit/delete on each page), open the project then the "Team & Permissions" tab.',
+  'إضافة عضو للفريق':'Add team member',
+  'صلاحيات عضو الفريق':'Team member permissions',
+  'المستخدم':'User',
+  'الصفحة':'Page',
+  'إضافة':'Add',
+  '💾 حفظ الصلاحيات':'💾 Save permissions',
+  'الصلاحيات':'Permissions',
+  'صفحة بصلاحيات مخصَّصة':'page(s) with custom permissions',
+  'لا يوجد أعضاء مُضافون لفريق هذا المشروع بعد — بصلاحيات مخصَّصة. أعضاء الشركة الذين لا يُضافون هنا يحتفظون بصلاحياتهم الكاملة الافتراضية حسب دورهم.':
+    'No members have been added to this project\'s team yet with custom permissions. Company staff not added here keep their full default permissions for their role.',
+  'اختر مستخدماً':'Select a user',
+  'لا يوجد مستخدمون متاحون للإضافة':'No users available to add',
+  'إزالة هذا العضو من فريق المشروع؟ سيرجع لصلاحياته الكاملة الافتراضية حسب دوره.':
+    'Remove this member from the project team? They will revert to their full default permissions for their role.'
+});
+
 // ---- الشركات (أدمن النظام) ----
 function openCompanies(){
   if (!isAdmin()) { alert(T('إدارة الشركات صلاحية أدمن النظام فقط')); return; }
@@ -3019,6 +3271,7 @@ function switchTab(id){
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $('tab-' + id).classList.add('active');
   if (id === 'pricedb') onOpenPricedb();
+  if (id === 'team') renderTeam();
   if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
@@ -8091,8 +8344,6 @@ async function boot(){
   if (!API.token) { showLogin(); return; }
   try {
     await refreshState();
-    // موظف الماليّة ليس له مكان في لوحة التحكم الكاملة — صفحة المصاريف فقط
-    if (state && state.me && state.me.role === 'finance') { location.href = '/expenses'; return; }
     hideLogin();
   } catch(e) {
     if (e.status === 401) {

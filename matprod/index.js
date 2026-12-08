@@ -11,7 +11,7 @@
 const path = require('path');
 
 module.exports = function initMatProd(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const MP_DIR = path.join(DATA_DIR, 'matprod');
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
@@ -33,12 +33,13 @@ module.exports = function initMatProd(ctx) {
   }
   const stdKey = (itemId, materialId) => itemId + '|' + materialId;
 
-  // صلاحية الإدارة (تعيين المعدّل القياسي والتفاوت): أدمن/عميل/مدير مشاريع فقط — ليس مدير المشروع
-  function canManage(user, project) { return canAccessProject(user, project) && ['admin', 'client', 'pmo'].includes(user.role); }
-  function getProjectOr(req, res) {
+  // صلاحية الإدارة (تعيين المعدّل القياسي والتفاوت) — تُفرض الآن عبر صلاحيات فريق المشروع (صفحة matprod)
+  function canManage(user, project) { return hasPerm(user, project, 'matprod', 'edit'); }
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'matprod', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على المواد مقابل الإنتاجية' }); return null; }
     return p;
   }
 
@@ -139,7 +140,7 @@ module.exports = function initMatProd(ctx) {
   app.get('/matprod', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'matprod.html')));
 
   app.get('/api/projects/:id/material-vs-productivity', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const wh = loadWarehouse(p.id);
     const mp = loadMp(p.id);
     const villaFilter = req.query.villa ? String(req.query.villa) : null;
@@ -156,8 +157,7 @@ module.exports = function initMatProd(ctx) {
   });
 
   app.post('/api/projects/:id/matprod/std-rate', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'تعيين المعدّل القياسي صلاحية الإدارة/المالك' });
+    const p = getProjectOr(req, res, 'edit'); if (!p) return;
     const b = req.body || {};
     const itemId = String(b.itemId || '').trim();
     const materialId = String(b.materialId || '').trim();
@@ -172,8 +172,7 @@ module.exports = function initMatProd(ctx) {
   });
 
   app.post('/api/projects/:id/matprod/tolerance', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'تعيين هامش التفاوت صلاحية الإدارة/المالك' });
+    const p = getProjectOr(req, res, 'edit'); if (!p) return;
     const pct = Number((req.body || {}).tolerancePct);
     if (!(pct >= 0) || pct > 100) return res.status(400).json({ error: 'هامش التفاوت يجب أن يكون بين 0 و100' });
     const mp = loadMp(p.id);

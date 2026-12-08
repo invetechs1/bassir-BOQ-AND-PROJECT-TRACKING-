@@ -134,9 +134,11 @@ function renderAll(){
 
   document.getElementById('rows-count').textContent = rep.totalRows+' '+T('بند');
   document.getElementById('rows-body').innerHTML = (rep.rows||[]).length ? rep.rows.map(function(r){
-    var subRateCell = DATA.canSetRate
-      ? '<input type="number" min="0" step="0.01" value="'+(r.subRate!=null?r.subRate:'')+'" style="width:92px" placeholder="—" onchange="setRate(\''+esc(r.itemId)+'\',this.value)">'
-      : (r.subRate!=null?num(r.subRate):'—');
+    var hasRate = r.subRate != null;
+    var canEditThis = hasRate ? DATA.canEditRate : DATA.canAddRate;
+    var subRateCell = canEditThis
+      ? '<input type="number" min="0" step="0.01" value="'+(hasRate?r.subRate:'')+'" style="width:92px" placeholder="—" onchange="setRate(\''+esc(r.itemId)+'\',this.value)">'
+      : (hasRate?num(r.subRate):'—');
     var rowCls = r.status==='loss' ? ' class="row-loss"' : '';
     return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
       '<td class="amount">'+num(r.ourRate)+'</td>'+

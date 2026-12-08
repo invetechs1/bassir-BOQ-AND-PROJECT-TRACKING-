@@ -350,19 +350,109 @@ function auth(req, res, next) {
 const isAdmin = u => u.role === 'admin';
 const adminOnly = (req, res, next) => isAdmin(req.user) ? next() : res.status(403).json({ error: 'admin_only' });
 
-// من يرى المشروع؟ الأدمن: الكل · العميل ومدير المشاريع: مشاريع شركتهم · مدير المشروع: المعيّن له فقط
+// من يرى المشروع؟ الأدمن: الكل · العميل ومدير المشاريع: مشاريع شركتهم · مدير المشروع: المعيّن له أو ضمن فريق المشروع
 function canAccessProject(user, p) {
   if (isAdmin(user)) return true;
   // الماليّة تصل لمشاريع شركتها (لرفع سند الدفع فقط — تُفرض القيود في وحدة المصاريف)
   if (user.role === 'client' || user.role === 'pmo' || user.role === 'finance') return !!user.companyId && p.companyId === user.companyId;
-  if (user.role === 'pm') return p.managerUserId === user.id;
+  if (user.role === 'pm') return p.managerUserId === user.id || ((p.team || []).some(m => m.userId === user.id));
   return false;
 }
-// من يدير مشاريع الشركة (إنشاء/حذف/تعيين مدراء)؟ الأدمن أو عميل الشركة نفسها
+// من يدير مشاريع الشركة (إنشاء/حذف/تعيين مدراء/ضبط فريق المشروع وصلاحياته)؟ الأدمن أو عميل الشركة نفسها
 const canAdminCompany = (user, companyId) => isAdmin(user) || (user.role === 'client' && !!user.companyId && user.companyId === companyId);
 // من يدير مستخدمي الشركة؟ الأدمن (أي شركة وأي دور) أو العميل (موظفو شركته بأدوار pmo/pm/finance فقط)
 const canManageUser = (actor, target) => isAdmin(actor) ||
   (actor.role === 'client' && ['pmo','pm','finance'].includes(target.role) && target.companyId === actor.companyId);
+
+// ---------- صلاحيات الفريق لكل مشروع (عرض/إضافة/تعديل/حذف لكل صفحة) ----------
+// صفحات النظام القابلة لضبط صلاحياتها لكل عضو فريق مشروع. «archive» عرض فقط (تجميع من الصفحات الأخرى).
+// «pricedb» (قاعدة أسعار الشركة) و«plan» (خطة عمل مشتقة بلا تخزين خاص) خارج النطاق — ليسا بيانات مشروع مستقلة.
+const PAGES = ['items', 'prod', 'invoice', 'villas', 'subs', 'blocked', 'archive',
+  'warehouse', 'expenses', 'matprod', 'wir', 'subprices', 'unitcost', 'overhead'];
+const fullPerm = () => ({ view: true, add: true, edit: true, delete: true });
+const viewPerm = () => ({ view: true, add: false, edit: false, delete: false });
+const noPerm = () => ({ view: false, add: false, edit: false, delete: false });
+// الافتراضي لكل دور — يطابق تماماً السلوك الفعلي الحالي اليوم؛ لا يتغيّر شيء لأي مستخدم قائم
+// إلا إذا أضافه العميل صراحةً لفريق مشروع وخصّص صلاحياته. القيود التفصيلية الحالية (مَن يعتمد/يعدّل سعر العقد
+// إلخ) مفروضة في أماكنها أصلاً بشكل مستقل ولا تتغيّر — هذا طبقة إضافية فوقها فقط، لا تُخفّف شيئاً قائماً.
+// صلاحية مدير المشروع الخاصة على أسعار الباطن المعتمدة وأصناف/حركات المستودع: يضيف سعراً/صنفاً/حركة
+// جديدة لم تكن موجودة من قبل (إضافة)، لكن لا يُعدّل سعراً أو سعر صنف مثبَّتاً سلفاً ولا يحذف أي حركة —
+// يبقى ذلك بيد الإدارة/المالك فقط.
+const addOnlyPerm = () => ({ view: true, add: true, edit: false, delete: false });
+const DEFAULT_PERMS = {
+  pmo: {
+    items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: fullPerm(), blocked: fullPerm(), archive: viewPerm(),
+    warehouse: fullPerm(), expenses: fullPerm(), matprod: fullPerm(), wir: fullPerm(), subprices: viewPerm(), unitcost: viewPerm(), overhead: viewPerm()
+  },
+  pm: {
+    items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: fullPerm(), blocked: fullPerm(), archive: viewPerm(),
+    warehouse: addOnlyPerm(), expenses: fullPerm(), matprod: viewPerm(), wir: fullPerm(), subprices: addOnlyPerm(), unitcost: viewPerm(), overhead: noPerm()
+  },
+  finance: {
+    items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: viewPerm(), blocked: fullPerm(), archive: viewPerm(),
+    warehouse: viewPerm(), expenses: viewPerm(), matprod: viewPerm(), wir: viewPerm(), subprices: viewPerm(), unitcost: viewPerm(), overhead: noPerm()
+  }
+};
+// هل يملك المستخدم صلاحية (عرض/إضافة/تعديل/حذف) على صفحة معيّنة ضمن هذا المشروع تحديداً؟
+// الأدمن والعميل (ضمن شركته) دائماً كل شيء — لا تتأثر هذه الطبقة الجديدة بهما إطلاقاً.
+function hasPerm(user, project, pageKey, action) {
+  if (isAdmin(user)) return true;
+  if (user.role === 'client') return !!user.companyId && project.companyId === user.companyId;
+  const member = ((project && project.team) || []).find(m => m.userId === user.id);
+  if (member && member.permissions && member.permissions[pageKey]) return !!member.permissions[pageKey][action];
+  const d = (DEFAULT_PERMS[user.role] || {})[pageKey];
+  return !!(d && d[action]);
+}
+function resolveMyPerms(user, project) {
+  const out = {};
+  PAGES.forEach(pg => { out[pg] = { view: hasPerm(user, project, pg, 'view'), add: hasPerm(user, project, pg, 'add'), edit: hasPerm(user, project, pg, 'edit'), delete: hasPerm(user, project, pg, 'delete') }; });
+  return out;
+}
+// مقارنة قائمة مخزّنة بأخرى واردة (بحسب id) لمعرفة ما أُضيف/عُدّل/حُذف — تُستخدم لفرض صلاحيات الصفحة
+// كقيد إضافي عام فوق كل القيود التفصيلية القائمة أصلاً في مسار الحفظ الشامل (لا تُخفّف أي قيد منها).
+function diffIds(storedArr, incomingArr, ignoreFields) {
+  const strip = o => { if (!ignoreFields || !o) return o; const c = { ...o }; ignoreFields.forEach(f => delete c[f]); return c; };
+  const storedMap = new Map((storedArr || []).map(x => [x.id, x]));
+  const incomingIds = new Set((incomingArr || []).map(x => x.id));
+  let added = false, edited = false, removed = false;
+  (incomingArr || []).forEach(x => {
+    const s = storedMap.get(x.id);
+    if (!s) added = true;
+    else if (JSON.stringify(strip(s)) !== JSON.stringify(strip(x))) edited = true;
+  });
+  (storedArr || []).forEach(s => { if (!incomingIds.has(s.id)) removed = true; });
+  return { added, edited, removed };
+}
+// يفحص الأقسام المضمّنة في المشروع (لا مسارات REST مستقلة لها) ويعيد أول رفض صلاحية يصادفه، أو null
+function checkSectionPerms(user, stored, data) {
+  const sections = [
+    ['items', stored.boqItems, data.boqItems, ['blocker']],
+    ['prod', stored.workLogs, data.workLogs, null],
+    ['invoice', stored.mustakhlasat, data.mustakhlasat, null],
+    ['villas', stored.villas, data.villas, null],
+    ['subs', stored.subcontractors, data.subcontractors, null],
+    ['subs', stored.subMustakhlasat, data.subMustakhlasat, null],
+    ['subs', stored.subAdvances, data.subAdvances, null],
+    ['blocked', stored.blockerLog, data.blockerLog, null]
+  ];
+  for (const [page, storedArr, incomingArr, ignoreFields] of sections) {
+    const d = diffIds(storedArr, incomingArr, ignoreFields);
+    if (d.added && !hasPerm(user, stored, page, 'add')) return { page, action: 'add' };
+    if (d.edited && !hasPerm(user, stored, page, 'edit')) return { page, action: 'edit' };
+    if (d.removed && !hasPerm(user, stored, page, 'delete')) return { page, action: 'delete' };
+  }
+  // حقل blocker على بند BOQ يخصّ صفحة العوائق لا صفحة البنود
+  {
+    const storedMap = new Map((stored.boqItems || []).map(x => [x.id, x]));
+    for (const it of (data.boqItems || [])) {
+      const s = storedMap.get(it.id);
+      if (s && JSON.stringify(s.blocker || null) !== JSON.stringify(it.blocker || null) && !hasPerm(user, stored, 'blocked', 'edit')) {
+        return { page: 'blocked', action: 'edit' };
+      }
+    }
+  }
+  return null;
+}
 
 // ---------- طبقة البيع والاشتراكات (SaaS: مستأجرون/باقات/فوترة/دفع Tap/لوحة مالك) ----------
 // تُركّب هنا لتُسجّل مساراتها قبل الملفات الثابتة والمسار الشامل، وتوفّر حُرّاس الصلاحية للمشاريع.
@@ -379,44 +469,44 @@ const SAAS = require('./saas')({
 const EXPENSES = require('./expenses')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject,
+  auth, isAdmin, loadProject, canAccessProject, hasPerm,
   companyIntegration, setIntegrationStatus
 });
 
 const WAREHOUSE = require('./warehouse')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 const MATPROD = require('./matprod')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 const WIR = require('./wir')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 const SUBPRICES = require('./subprices')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 const UNITCOST = require('./unitcost')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 const OVERHEAD = require('./overhead')({
   app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
   readJSON, writeJSON, fs,
-  auth, isAdmin, loadProject, canAccessProject
+  auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
 // ---------- المصادقة ----------
@@ -459,7 +549,8 @@ function visibleCompanies(actor) {
 }
 
 app.get('/api/state', auth, (req, res) => {
-  const projects = listProjects().filter(p => canAccessProject(req.user, p));
+  const projects = listProjects().filter(p => canAccessProject(req.user, p))
+    .map(p => ({ ...p, myPerms: resolveMyPerms(req.user, p) }));
   res.json({ me: sanitizeUser(req.user), users: visibleUsers(req.user).map(sanitizeUser), companies: visibleCompanies(req.user), projects });
 });
 
@@ -528,6 +619,10 @@ app.put('/api/projects/:id', auth, (req, res) => {
   const { baseVersion, data } = req.body || {};
   if (!data) return res.status(400).json({ error: 'data_incomplete' });
   if (Number(baseVersion) !== stored.version) return res.status(409).json({ error: 'conflict', version: stored.version });
+  // صلاحيات فريق المشروع (عرض/إضافة/تعديل/حذف لكل صفحة) — قيد إضافي عام فوق كل القيود التفصيلية أدناه،
+  // لا يُخفّف أياً منها. الأدمن والعميل يتجاوزانه دائماً (hasPerm).
+  const permDenied = checkSectionPerms(req.user, stored, data);
+  if (permDenied) return res.status(403).json({ error: 'permission_denied', page: permDenied.page, action: permDenied.action });
   // تعيين مدير المشروع: أدمن أو عميل الشركة فقط · نقل المشروع بين الشركات: الأدمن فقط
   const canAssign = canAdminCompany(req.user, stored.companyId);
   const managerUserId = canAssign ? (data.managerUserId ?? null) : stored.managerUserId;
@@ -1049,6 +1144,67 @@ app.delete('/api/projects/:id', auth, (req, res) => {
   if (!canAdminCompany(req.user, stored.companyId)) return res.status(403).json({ error: 'delete_project_denied' });
   fs.unlinkSync(projectFile(id));
   res.json({ ok: true });
+});
+
+// ---------- فريق المشروع وصلاحياته (عرض/إضافة/تعديل/حذف لكل صفحة لكل عضو) ----------
+// ضبط الفريق صلاحية صاحب الشركة (أو الأدمن) — نفس مستوى صلاحية إنشاء/حذف المشروع وتعيين مديره
+function sanitizePerms(raw) {
+  const out = {};
+  PAGES.forEach(pg => {
+    const r = (raw || {})[pg];
+    if (!r) return;
+    out[pg] = { view: !!r.view, add: !!r.add, edit: !!r.edit, delete: !!r.delete };
+  });
+  return out;
+}
+app.get('/api/projects/:id/team', auth, (req, res) => {
+  const p = loadProject(Number(req.params.id));
+  if (!p) return res.status(404).json({ error: 'project_not_found' });
+  if (!canAccessProject(req.user, p)) return res.status(403).json({ error: 'no_project_access' });
+  if (!canAdminCompany(req.user, p.companyId)) return res.status(403).json({ error: 'team_manage_denied' });
+  const users = new Map(loadUsers().map(u => [u.id, u]));
+  const team = (p.team || []).map(m => {
+    const u = users.get(m.userId);
+    return { userId: m.userId, addedAt: m.addedAt, permissions: m.permissions, user: u ? sanitizeUser(u) : null };
+  });
+  res.json({ team, managerUserId: p.managerUserId || null });
+});
+app.post('/api/projects/:id/team', auth, (req, res) => {
+  const p = loadProject(Number(req.params.id));
+  if (!p) return res.status(404).json({ error: 'project_not_found' });
+  if (!canAdminCompany(req.user, p.companyId)) return res.status(403).json({ error: 'team_manage_denied' });
+  const userId = Number((req.body || {}).userId);
+  const target = loadUsers().find(u => u.id === userId);
+  if (!target) return res.status(404).json({ error: 'user_not_found' });
+  if (target.companyId !== p.companyId) return res.status(400).json({ error: 'user_not_in_company' });
+  p.team = p.team || [];
+  if (p.team.some(m => m.userId === userId)) return res.status(400).json({ error: 'already_team_member' });
+  p.team.push({ userId, addedAt: new Date().toISOString(), permissions: sanitizePerms((req.body || {}).permissions) });
+  p.version = (p.version || 1) + 1;
+  saveProject(p);
+  res.json({ ok: true, team: p.team });
+});
+app.patch('/api/projects/:id/team/:userId', auth, (req, res) => {
+  const p = loadProject(Number(req.params.id));
+  if (!p) return res.status(404).json({ error: 'project_not_found' });
+  if (!canAdminCompany(req.user, p.companyId)) return res.status(403).json({ error: 'team_manage_denied' });
+  const userId = Number(req.params.userId);
+  const m = (p.team || []).find(x => x.userId === userId);
+  if (!m) return res.status(404).json({ error: 'not_team_member' });
+  m.permissions = sanitizePerms((req.body || {}).permissions);
+  p.version = (p.version || 1) + 1;
+  saveProject(p);
+  res.json({ ok: true, team: p.team });
+});
+app.delete('/api/projects/:id/team/:userId', auth, (req, res) => {
+  const p = loadProject(Number(req.params.id));
+  if (!p) return res.status(404).json({ error: 'project_not_found' });
+  if (!canAdminCompany(req.user, p.companyId)) return res.status(403).json({ error: 'team_manage_denied' });
+  const userId = Number(req.params.userId);
+  p.team = (p.team || []).filter(m => m.userId !== userId);
+  p.version = (p.version || 1) + 1;
+  saveProject(p);
+  res.json({ ok: true, team: p.team });
 });
 
 // ---------- المستخدمون ----------

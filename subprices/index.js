@@ -16,7 +16,7 @@
 const path = require('path');
 
 module.exports = function initSubPrices(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const SP_DIR = path.join(DATA_DIR, 'subprices');
   const EXP_DIR = path.join(DATA_DIR, 'expenses');
@@ -35,12 +35,11 @@ module.exports = function initSubPrices(ctx) {
   function loadExpenses(pid) { const o = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] }); o.items = o.items || []; return o; }
   function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
 
-  // من يثبّت السعر المعتمد؟ الأدمن أو العميل (مالك الشركة) فقط — صراحة لا مدير المشروع
-  const canSetRate = (user, project) => canAccessProject(user, project) && ['admin', 'client'].includes(user.role);
-  function getProjectOr(req, res) {
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'subprices', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على أسعار الباطن' }); return null; }
     return p;
   }
 
@@ -120,26 +119,35 @@ module.exports = function initSubPrices(ctx) {
   app.get('/subprices', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'subprices.html')));
 
   app.get('/api/projects/:id/subprices', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const sp = loadSp(p.id);
     const villaFilter = req.query.villa ? String(req.query.villa) : null;
     res.json({
       report: analyze(p, sp.rates, loadExpenses(p.id), loadWarehouse(p.id), villaFilter),
       rates: sp.rates,
-      canSetRate: canSetRate(req.user, p),
+      canAddRate: hasPerm(req.user, p, 'subprices', 'add'),
+      canEditRate: hasPerm(req.user, p, 'subprices', 'edit'),
+      canDeleteRate: hasPerm(req.user, p, 'subprices', 'delete'),
       unitLabel: (p.info && p.info.unitLabel) || 'وحدة',
       boqItems: (p.boqItems || []).map(it => ({ id: it.id, desc: it.desc, unit: it.unit }))
     });
   });
 
+  // تثبيت سعر لبند لم يكن له سعر معتمد قبل = "إضافة"، وتغيير سعر قائم = "تعديل"، وإخلاء الحقل = "حذف" —
+  // كل إجراء منها يُفرض بصلاحيته الخاصة (مثلاً: مدير المشروع يضيف سعراً جديداً لأول مرة لكن لا يُعدّل أو يحذف سعراً مثبَّتاً سلفاً)
   app.post('/api/projects/:id/subprices/rate', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canSetRate(req.user, p)) return res.status(403).json({ error: 'تثبيت السعر المعتمد صلاحية الإدارة/المالك فقط' });
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const b = req.body || {};
     const itemId = String(b.itemId || '').trim();
     if (!itemId || !(p.boqItems || []).some(it => it.id === itemId)) return res.status(400).json({ error: 'بند غير صحيح' });
     const sp = loadSp(p.id);
-    if (b.rate === null || b.rate === '' || Number(b.rate) <= 0) delete sp.rates[itemId];
+    const hadRate = sp.rates[itemId] != null;
+    const clearing = (b.rate === null || b.rate === '' || Number(b.rate) <= 0);
+    const action = clearing ? 'delete' : (hadRate ? 'edit' : 'add');
+    if (!hasPerm(req.user, p, 'subprices', action)) {
+      return res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على أسعار الباطن' });
+    }
+    if (clearing) delete sp.rates[itemId];
     else sp.rates[itemId] = round2(b.rate);
     sp.updatedBy = req.user.name; sp.updatedAt = now();
     saveSp(p.id, sp);

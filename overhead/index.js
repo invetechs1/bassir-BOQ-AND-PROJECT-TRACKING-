@@ -21,7 +21,7 @@
 const path = require('path');
 
 module.exports = function initOverhead(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const EXP_DIR = path.join(DATA_DIR, 'expenses');
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
@@ -32,8 +32,9 @@ module.exports = function initOverhead(ctx) {
   function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
   function loadSubPrices(pid) { const o = readJSON(path.join(SP_DIR, pid + '.json'), { rates: {} }); o.rates = o.rates || {}; return o; }
 
-  // العرض يكشف الرواتب — يقتصر على أدمن النظام/العميل/مدير المشاريع (ليس مدير المشروع ولا الماليّة)
-  const canView = (user, project) => canAccessProject(user, project) && ['admin', 'client', 'pmo'].includes(user.role);
+  // العرض يكشف الرواتب — يقتصر افتراضياً على أدمن النظام/العميل/مدير المشاريع (ليس مدير المشروع ولا الماليّة)،
+  // وقابل للتخصيص الآن عبر صلاحيات فريق المشروع (صفحة overhead)
+  const canView = (user, project) => hasPerm(user, project, 'overhead', 'view');
   function getProjectOr(req, res) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
@@ -135,6 +136,7 @@ module.exports = function initOverhead(ctx) {
       const net = round2(p.value - subLabor - material - itemOverhead);
       return {
         itemId: p.itemId, itemDesc: it ? it.desc : ('#' + p.itemId), itemUnit: it ? it.unit : '',
+        totalQty: it ? (Number(it.totalQty) || 0) : 0, parentId: it ? (it.parentId || null) : null,
         produced: p.produced, ourRate: it ? (Number(it.unitRate) || 0) : 0, value: p.value,
         subProduced, subRate, subLabor, material, itemOverhead, net,
         netMarginPct: p.value > 0 ? round2((net / p.value) * 100) : null

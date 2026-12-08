@@ -20,7 +20,7 @@ module.exports = function initExpenses(ctx) {
   const {
     app, DATA_DIR, PUBLIC_DIR,
     readJSON, writeJSON, fs,
-    auth, isAdmin, loadProject, canAccessProject,
+    auth, isAdmin, loadProject, canAccessProject, hasPerm,
     companyIntegration, setIntegrationStatus
   } = ctx;
 
@@ -36,10 +36,11 @@ module.exports = function initExpenses(ctx) {
   const now = () => new Date().toISOString();
   const TYPES = ['material', 'salary', 'other'];
 
-  // من يدير (إضافة/تعديل/مزامنة)؟ admin/client/pmo/pm — كل الأدوار التشغيلية على المشروع.
+  // من يدير (إضافة/تعديل/مزامنة)؟ — تُفرض الآن عبر صلاحيات فريق المشروع (صفحة expenses)، بنفس الافتراضي
+  // السابق (admin/client/pmo/pm) لمن لم يُخصَّص له فريق مشروع صراحةً.
   // الحذف مستثنى عمداً من هذا الفحص (انظر أسفل) — أي مستخدم يملك صلاحية الوصول لهذا المشروع يمكنه الحذف،
   // بصرف النظر عن دوره، لأن هذه وحدة تتبّع تكاليف وليست دفتر محاسبة (انظر التعليق أعلى الملف).
-  const canManage = user => isAdmin(user) || ['client', 'pmo', 'pm'].includes(user.role);
+  const canManage = (user, project, action) => hasPerm(user, project, 'expenses', action || 'add');
   // من يعتمد/يرفض المصروف؟ أدمن النظام والعميل (مالك الشركة) فقط — وليس مدير المشاريع (pmo) ولا
   // مدير المشروع (pm) ولا الماليّة (finance). مدير المشروع يُدخل المصروف فقط؛ المالك يعتمده.
   const canApprove = user => isAdmin(user) || user.role === 'client';
@@ -69,11 +70,12 @@ module.exports = function initExpenses(ctx) {
     return (exp.approvals || []).map((a, idx) => ({ ...a, id: idOfApproval(a, idx) }));
   }
 
-  function loadProjectOr404(req, res) {
+  function loadProjectOr404(req, res, action) {
     const id = Number(req.params.id);
     const p = loadProject(id);
     if (!p) { res.status(404).json({ error: 'project_not_found' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'no_project_access' }); return null; }
+    if (action && !hasPerm(req.user, p, 'expenses', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على المصاريف' }); return null; }
     return p;
   }
 
@@ -266,7 +268,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- GET: البنود + ملخص الربحية + الصلاحيات ----------
   app.get('/api/projects/:id/expenses', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
+    const project = loadProjectOr404(req, res, 'view'); if (!project) return;
     const store = loadExpenses(project.id);
     const awaiting = awaitingPaymentList(store.items || []);
     res.json({
@@ -279,8 +281,8 @@ module.exports = function initExpenses(ctx) {
       subCharges: outstandingSubCharges(store.items || []),
       // ملخّص «بانتظار التحويل» لتنبيه الماليّة داخل التطبيق فور اعتماد المالك (القائمة الكاملة عبر /awaiting-payment)
       awaitingPayment: { count: awaiting.length, total: round2(awaiting.reduce((s, x) => s + x.remaining, 0)), latest: awaiting[0] || null },
-      canManage: canManage(req.user),
-      canDelete: req.user.role !== 'finance', // أي دور عدا الماليّة (انظر تعليق DELETE أدناه)
+      canManage: canManage(req.user, project, 'add'),
+      canDelete: req.user.role !== 'finance' && hasPerm(req.user, project, 'expenses', 'delete'), // أي دور عدا الماليّة (انظر تعليق DELETE أدناه)
       canApprove: canApprove(req.user),
       canPay: canPay(req.user),
       canRedo: canRedo(req.user),
@@ -298,7 +300,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- GET: تقرير توزيع المواد ومراقبة التكلفة (المواد راحت وين + تكلفة الوحدة مقابل المستهدف) ----------
   app.get('/api/projects/:id/material-report', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
+    const project = loadProjectOr404(req, res, 'view'); if (!project) return;
     const store = loadExpenses(project.id);
     res.json({
       report: materialReport(project, store.items || [], store.materialTargets || {}),
@@ -325,14 +327,13 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- GET: المصاريف المحمّلة على كل مقاول باطن وغير المسوَّاة بعد (يستدعيها بنّاء مستخلص الباطن) ----------
   app.get('/api/projects/:id/sub-charges', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
+    const project = loadProjectOr404(req, res, 'view'); if (!project) return;
     res.json({ bySub: outstandingSubCharges(loadExpenses(project.id).items || []) });
   });
 
   // ---------- POST: تسوية المصاريف المحمّلة على مقاول بعد خصمها في مستخلصه (تمنع الخصم المزدوج) ----------
   app.post('/api/projects/:id/sub-charges/settle', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canManage(req.user)) return res.status(403).json({ error: 'غير مصرّح' });
+    const project = loadProjectOr404(req, res, 'edit'); if (!project) return;
     const subId = Number((req.body || {}).subId);
     const musNo = String((req.body || {}).musNo || '').trim();
     if (!subId || !musNo) return res.status(400).json({ error: 'subId و musNo مطلوبان' });
@@ -350,8 +351,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- POST: إضافة مصروف — مدير المشروع يُدخلها فقط، بلا اعتماد ولا دفع (خطوة منفصلة للمالك) ----------
   app.post('/api/projects/:id/expenses', auth, async (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canManage(req.user)) return res.status(403).json({ error: 'إضافة المصاريف ليست من صلاحيتك' });
+    const project = loadProjectOr404(req, res, 'add'); if (!project) return;
     const err = validateExpense(req.body || {}, project);
     if (err) return res.status(400).json({ error: err });
     const store = loadExpenses(project.id);
@@ -373,8 +373,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- PUT: تعديل مصروف — تعديل البيانات الأساسية فقط، لا يمسّ الاعتماد ولا الدفع ----------
   app.put('/api/projects/:id/expenses/:expId', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canManage(req.user)) return res.status(403).json({ error: 'تعديل المصاريف ليس من صلاحيتك' });
+    const project = loadProjectOr404(req, res, 'edit'); if (!project) return;
     const store = loadExpenses(project.id);
     const exp = (store.items || []).find(x => x.id === req.params.expId);
     if (!exp) return res.status(404).json({ error: 'المصروف غير موجود' });
@@ -422,7 +421,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- DELETE: حذف مصروف — متاح لكل الأدوار المُدارة (عدا الماليّة)، إلا بعد الاعتماد فللمعتمِد فقط ----------
   app.delete('/api/projects/:id/expenses/:expId', auth, (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
+    const project = loadProjectOr404(req, res, 'delete'); if (!project) return;
     // الماليّة تصل للمشروع لرفع سند الدفع فقط (انظر canAccessProject في server.js) — لا تملك حذفاً
     if (req.user.role === 'finance') return res.status(403).json({ error: 'حذف المصاريف ليس من صلاحية الماليّة' });
     const store = loadExpenses(project.id);
@@ -585,8 +584,7 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- POST: دفع مصروف واحد يدوياً لـ Bassir ERP ----------
   app.post('/api/projects/:id/expenses/:expId/sync', auth, async (req, res) => {
-    const project = loadProjectOr404(req, res); if (!project) return;
-    if (!canManage(req.user)) return res.status(403).json({ error: 'مزامنة المصاريف ليست من صلاحيتك' });
+    const project = loadProjectOr404(req, res, 'edit'); if (!project) return;
     const store = loadExpenses(project.id);
     const exp = (store.items || []).find(x => x.id === req.params.expId);
     if (!exp) return res.status(404).json({ error: 'المصروف غير موجود' });

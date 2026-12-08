@@ -11,7 +11,7 @@
 const path = require('path');
 
 module.exports = function initWarehouse(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
   const EXP_DIR = path.join(DATA_DIR, 'expenses');
@@ -41,12 +41,11 @@ module.exports = function initWarehouse(ctx) {
     return by;
   }
 
-  // صلاحية الإدارة (أمين المستودع): أدمن/عميل/مدير مشاريع/مدير مشروع ممن يملك وصولاً للمشروع
-  function canManage(user, project) { return canAccessProject(user, project) && ['admin', 'client', 'pmo', 'pm'].includes(user.role); }
-  function getProjectOr(req, res) {
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'warehouse', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على المستودع' }); return null; }
     return p;
   }
 
@@ -88,7 +87,7 @@ module.exports = function initWarehouse(ctx) {
   app.get('/warehouse', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'warehouse.html')));
 
   app.get('/api/projects/:id/warehouse', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const db = loadWh(p.id);
     const matName = id => { const m = db.materials.find(x => x.id === id); return m ? m.name : '?'; };
     const subName = id => { const s = (p.subcontractors || []).find(x => x.id === id); return s ? s.name : ('#' + id); };
@@ -104,13 +103,14 @@ module.exports = function initWarehouse(ctx) {
       boqItems: (p.boqItems || []).map(it => ({ id: it.id, desc: it.desc, unit: it.unit })),
       villas: (p.villas || []).map(v => ({ no: v.no, sheet: v.sheet })),
       unitLabel: (p.info && p.info.unitLabel) || 'وحدة',
-      canManage: canManage(req.user, p)
+      canAdd: hasPerm(req.user, p, 'warehouse', 'add'),
+      canEdit: hasPerm(req.user, p, 'warehouse', 'edit'),
+      canDelete: hasPerm(req.user, p, 'warehouse', 'delete')
     });
   });
 
   app.post('/api/projects/:id/warehouse/materials', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
+    const p = getProjectOr(req, res, 'add'); if (!p) return;
     const name = String((req.body || {}).name || '').trim();
     const unit = String((req.body || {}).unit || '').trim();
     const unitPrice = round2((req.body || {}).unitPrice);
@@ -129,8 +129,7 @@ module.exports = function initWarehouse(ctx) {
   });
 
   app.post('/api/projects/:id/warehouse/receipts', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
+    const p = getProjectOr(req, res, 'add'); if (!p) return;
     const b = req.body || {}; const db = loadWh(p.id);
     let mat;
     if (b.materialId) {
@@ -152,8 +151,7 @@ module.exports = function initWarehouse(ctx) {
   // تسعير رجعي لصنف قديم بلا سعر (أُنشئ قبل اعتماد نموذج الدفعة) — لا يُعدّل سعر دفعة مُسعَّرة أصلاً
   // (لو أردت تغيير سعر دفعة لها حركات فعلية، أنشئ دفعة جديدة بسعرها الصحيح بدل تعديل القديمة).
   app.patch('/api/projects/:id/warehouse/materials/:matId/price', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
+    const p = getProjectOr(req, res, 'edit'); if (!p) return;
     const db = loadWh(p.id);
     const mat = db.materials.find(m => m.id === req.params.matId);
     if (!mat) return res.status(404).json({ error: 'الصنف غير موجود' });
@@ -166,8 +164,7 @@ module.exports = function initWarehouse(ctx) {
   });
 
   app.post('/api/projects/:id/warehouse/issues', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'إدارة المستودع صلاحية فريق المشروع' });
+    const p = getProjectOr(req, res, 'add'); if (!p) return;
     const b = req.body || {}; const db = loadWh(p.id);
     const mat = db.materials.find(m => m.id === b.materialId); if (!mat) return res.status(400).json({ error: 'اختر مادة صحيحة' });
     const qty = round2(b.qty); if (!(qty > 0)) return res.status(400).json({ error: 'أدخل كمية صحيحة' });
@@ -184,8 +181,7 @@ module.exports = function initWarehouse(ctx) {
   });
 
   app.delete('/api/projects/:id/warehouse/:kind/:itemId', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'غير مصرّح' });
+    const p = getProjectOr(req, res, 'delete'); if (!p) return;
     const db = loadWh(p.id); const kind = req.params.kind; const id = req.params.itemId;
     if (kind === 'receipts') { db.receipts = db.receipts.filter(x => x.id !== id); }
     else if (kind === 'issues') { db.issues = db.issues.filter(x => x.id !== id); }

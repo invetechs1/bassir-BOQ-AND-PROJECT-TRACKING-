@@ -16,7 +16,7 @@
 const path = require('path');
 
 module.exports = function initUnitCost(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
   const SP_DIR = path.join(DATA_DIR, 'subprices');
@@ -25,10 +25,11 @@ module.exports = function initUnitCost(ctx) {
   function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
   function loadSubPrices(pid) { const o = readJSON(path.join(SP_DIR, pid + '.json'), { rates: {} }); o.rates = o.rates || {}; return o; }
 
-  function getProjectOr(req, res) {
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'unitcost', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على تكلفة الوحدة' }); return null; }
     return p;
   }
 
@@ -199,7 +200,7 @@ module.exports = function initUnitCost(ctx) {
   app.get('/unitcost', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'unitcost.html')));
 
   app.get('/api/projects/:id/unit-cost', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const villaFilter = req.query.villa ? String(req.query.villa) : null;
     const executorFilter = req.query.executor ? String(req.query.executor) : null;
     const sp = loadSubPrices(p.id);

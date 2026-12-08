@@ -11,6 +11,14 @@
   .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .bucket-chip{display:inline-block;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:700;margin:3px}
   tr.row-neg{background:#2a1414}
+  .desc-text{max-width:clamp(100px,16vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+  [data-tip]{position:relative}
+  [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:100%;right:50%;transform:translateX(50%);background:var(--bg4);color:var(--text);padding:4px 10px;border-radius:4px;font-size:11px;white-space:normal;max-width:340px;width:max-content;border:1px solid var(--border);z-index:200}
+  .item-no{font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:600;white-space:nowrap}
+  .group-toggle{background:none;border:none;color:inherit;cursor:pointer;font-size:13px;padding:0 4px 0 0}
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+  .pill.blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(88,166,255,0.3)}
+  tr.grp-child td:first-child{padding-inline-start:18px}
 </style>
 </head>
 <body>
@@ -64,7 +72,7 @@
     <div class="panel">
       <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 صافي الربح لكل بند">📋 صافي الربح لكل بند</strong><span class="hint" id="rows-count"></span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="قيمة التنفيذ">قيمة التنفيذ</th><th data-i18n="تكلفة الباطن">تكلفة الباطن</th><th data-i18n="تكلفة المواد">تكلفة المواد</th><th data-i18n="حصة التوزيع">حصة التوزيع</th><th data-i18n="صافي الربح">صافي الربح</th><th data-i18n="هامش الربح %">هامش الربح %</th></tr></thead>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الكمية المقترحة">الكمية المقترحة</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="قيمة التنفيذ">قيمة التنفيذ</th><th data-i18n="تكلفة الباطن">تكلفة الباطن</th><th data-i18n="تكلفة المواد">تكلفة المواد</th><th data-i18n="حصة التوزيع">حصة التوزيع</th><th data-i18n="صافي الربح">صافي الربح</th><th data-i18n="هامش الربح %">هامش الربح %</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
     </div>
@@ -156,17 +164,79 @@ function renderAll(){
   }).join('') || ('<span class="hint">'+T('لا مصاريف غير مباشرة في هذه الفترة')+'</span>');
 
   document.getElementById('rows-count').textContent = rep.rows.length+' '+T('بند');
-  document.getElementById('rows-body').innerHTML = rep.rows.length ? rep.rows.map(function(r){
-    var rowCls = r.net<0 ? ' class="row-neg"' : '';
-    return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
-      '<td class="amount">'+num(r.produced)+' '+esc(r.itemUnit||'')+'</td>'+
-      '<td class="amount">'+num(r.value)+'</td>'+
-      '<td class="amount">'+(r.subRate!=null?num(r.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
-      '<td class="amount">'+num(r.material)+'</td>'+
-      '<td class="amount">'+num(r.itemOverhead)+'</td>'+
-      '<td class="amount" style="color:'+(r.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(r.net)+'</td>'+
-      '<td class="amount">'+(r.netMarginPct!=null?(r.netMarginPct+'%'):'—')+'</td></tr>';
-  }).join('') : ('<tr><td colspan="8" class="muted center">'+T('لا تنفيذ مسجَّل في هذه الفترة')+'</td></tr>');
+  document.getElementById('rows-body').innerHTML = rep.rows.length ? buildRowsHtml(rep.rows) : ('<tr><td colspan="9" class="muted center">'+T('لا تنفيذ مسجَّل في هذه الفترة')+'</td></tr>');
+}
+
+var expandedGroups = new Set();
+function toggleGroup(id){
+  if(expandedGroups.has(id)) expandedGroups.delete(id); else expandedGroups.add(id);
+  renderAll();
+}
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+function aggregateGroup(kids){
+  var produced=0,value=0,subLabor=0,material=0,itemOverhead=0,net=0;
+  var unit = (kids[0]&&kids[0].itemUnit)||'';
+  var allSubRated = kids.every(function(k){return k.subRate!=null});
+  var qtys = kids.map(function(k){return Number(k.totalQty)||0});
+  var commonQty = qtys.length && qtys.every(function(q){return Math.abs(q-qtys[0])<0.01}) ? qtys[0] : null;
+  kids.forEach(function(k){
+    produced+=Number(k.produced)||0; value+=Number(k.value)||0; subLabor+=Number(k.subLabor)||0;
+    material+=Number(k.material)||0; itemOverhead+=Number(k.itemOverhead)||0; net+=Number(k.net)||0;
+  });
+  produced=round2(produced); value=round2(value); subLabor=round2(subLabor); material=round2(material); itemOverhead=round2(itemOverhead); net=round2(net);
+  return { produced, value, subLabor, material, itemOverhead, net, unit, commonQty, allSubRated,
+    netMarginPct: value>0 ? round2((net/value)*100) : null };
+}
+function rowCells(r){
+  return '<td class="amount">'+(r.totalQty>0?(num(r.totalQty)+' '+esc(r.itemUnit||'')):'—')+'</td>'+
+    '<td class="amount">'+num(r.produced)+' '+esc(r.itemUnit||'')+'</td>'+
+    '<td class="amount">'+num(r.value)+'</td>'+
+    '<td class="amount">'+(r.subRate!=null?num(r.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
+    '<td class="amount">'+num(r.material)+'</td>'+
+    '<td class="amount">'+num(r.itemOverhead)+'</td>'+
+    '<td class="amount" style="color:'+(r.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(r.net)+'</td>'+
+    '<td class="amount">'+(r.netMarginPct!=null?(r.netMarginPct+'%'):'—')+'</td>';
+}
+function buildRowsHtml(rows){
+  var boqById={}; (DATA.boqItems||[]).forEach(function(it){ boqById[it.id]=it; });
+  var childrenMap={};
+  rows.forEach(function(r){ if(r.parentId){ (childrenMap[r.parentId]=childrenMap[r.parentId]||[]).push(r); } });
+  var handled={}, out=[];
+  rows.forEach(function(r){
+    if(r.parentId){
+      if(handled[r.parentId]) return;
+      handled[r.parentId]=true;
+      var kids=childrenMap[r.parentId];
+      var parentInfo=boqById[r.parentId];
+      var desc=(parentInfo&&parentInfo.desc)||'';
+      var g=aggregateGroup(kids);
+      var expanded=expandedGroups.has(r.parentId);
+      out.push('<tr class="'+(g.net<0?'row-neg':'')+'">'+
+        '<td><button class="group-toggle" onclick="toggleGroup(\''+esc(r.parentId)+'\')" data-tip="'+T('عرض/إخفاء البنود الفرعية')+'">'+(expanded?'▾':'▸')+'</button>'+
+        '<span class="item-no">'+esc(r.parentId)+'</span> '+
+        '<div class="desc-text" style="font-weight:700" data-tip="'+esc(desc)+'">📁 '+esc(desc)+' <span class="pill blue">'+kids.length+' '+T('فرعي')+'</span></div></td>'+
+        '<td class="amount">'+(g.commonQty!=null?(num(g.commonQty)+' '+esc(g.unit)):'—')+'</td>'+
+        '<td class="amount">'+num(g.produced)+' '+esc(g.unit)+'</td>'+
+        '<td class="amount">'+num(g.value)+'</td>'+
+        '<td class="amount">'+(g.allSubRated?num(g.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
+        '<td class="amount">'+num(g.material)+'</td>'+
+        '<td class="amount">'+num(g.itemOverhead)+'</td>'+
+        '<td class="amount" style="color:'+(g.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(g.net)+'</td>'+
+        '<td class="amount">'+(g.netMarginPct!=null?(g.netMarginPct+'%'):'—')+'</td></tr>');
+      if(expanded) kids.forEach(function(k){
+        out.push('<tr class="grp-child'+(k.net<0?' row-neg':'')+'">'+
+          '<td><span class="item-no">↳ '+esc(k.itemId)+'</span> '+
+          '<div class="desc-text" data-tip="'+esc(k.itemDesc||'')+'">'+esc(k.itemDesc||'')+'</div></td>'+
+          rowCells(k)+'</tr>');
+      });
+    } else {
+      out.push('<tr class="'+(r.net<0?'row-neg':'')+'">'+
+        '<td><span class="item-no">'+esc(r.itemId)+'</span> '+
+        '<div class="desc-text" data-tip="'+esc(r.itemDesc||'')+'">'+esc(r.itemDesc||'')+'</div></td>'+
+        rowCells(r)+'</tr>');
+    }
+  });
+  return out.join('');
 }
 
 Object.assign(I18N_EN, {
@@ -185,8 +255,9 @@ Object.assign(I18N_EN, {
   'رواتب':'Salaries', 'إيجارات':'Rents', 'أدوات':'Tools', 'نثريات متنوّعة':'Misc',
   'لا مصاريف غير مباشرة في هذه الفترة':'No overhead expenses in this period',
   '📋 صافي الربح لكل بند':'📋 Net profit per item',
-  'البند':'Item', 'المنفَّذ':'Executed', 'قيمة التنفيذ':'Executed value', 'تكلفة الباطن':'Sub labor cost',
+  'البند':'Item', 'الكمية المقترحة':'Proposed qty', 'المنفَّذ':'Executed', 'قيمة التنفيذ':'Executed value', 'تكلفة الباطن':'Sub labor cost',
   'تكلفة المواد':'Material cost', 'حصة التوزيع':'Allocated overhead', 'صافي الربح':'Net profit', 'هامش الربح %':'Profit margin %',
+  'عرض/إخفاء البنود الفرعية':'Show/hide sub-items', 'فرعي':'sub-item(s)',
   'بلا سعر معتمد':'No approved rate', 'بند منفَّذ في الفترة':'item(s) executed in the period', 'بند':'item(s)',
   'لا تنفيذ مسجَّل في هذه الفترة':'No execution recorded in this period',
   '✅ المشروع رابح صافياً في هذه الفترة':'✅ Project is net profitable this period',

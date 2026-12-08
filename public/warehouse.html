@@ -257,12 +257,12 @@ function renderMovNote(){
     T('فمعناه كمية دُفع عليها ولم تدخل المستودع (اربط فاتورة المادة بصنف المستودع من صفحة المصاريف لتظهر المشتراة).');
 }
 function renderAll(){
-  var cm=DATA.canManage;
+  var canAdd=DATA.canAdd, canEdit=DATA.canEdit, canDelete=DATA.canDelete;
   document.getElementById('k-mats').textContent=(DATA.materials||[]).length;
   document.getElementById('k-rc').textContent=(DATA.receipts||[]).length;
   document.getElementById('k-is').textContent=(DATA.issues||[]).length;
   document.getElementById('k-low').textContent=(DATA.stock||[]).filter(function(s){return s.balance<=0 && (s.received>0||s.issued>0)}).length;
-  ['rc-form-panel','is-form-panel','mat-form-panel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=cm?'':'none';});
+  ['rc-form-panel','is-form-panel','mat-form-panel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=canAdd?'':'none';});
   fillMaterialSelects(); isBearerChanged(); renderMovNote();
   if(!document.getElementById('rc-date').value) document.getElementById('rc-date').value=new Date().toISOString().slice(0,10);
   if(!document.getElementById('is-date').value) document.getElementById('is-date').value=new Date().toISOString().slice(0,10);
@@ -304,13 +304,13 @@ function renderAll(){
   // التوريد
   document.getElementById('rc-count').textContent=(DATA.receipts||[]).length+' '+T('حركة');
   document.getElementById('rc-body').innerHTML=(DATA.receipts||[]).length?(DATA.receipts||[]).map(function(r){
-    return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.materialName)+'</td><td class="amount" style="color:var(--green);font-weight:700">+'+num(r.qty)+'</td><td class="amount">'+num(r.unitPrice)+'</td><td>'+esc(r.supplier||'—')+'</td><td>'+esc(r.note||'—')+'</td><td class="hint">'+esc(r.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'receipts\',\''+r.id+'\')">🗑</button>':'')+'</td></tr>';
+    return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.materialName)+'</td><td class="amount" style="color:var(--green);font-weight:700">+'+num(r.qty)+'</td><td class="amount">'+num(r.unitPrice)+'</td><td>'+esc(r.supplier||'—')+'</td><td>'+esc(r.note||'—')+'</td><td class="hint">'+esc(r.by||'')+'</td><td>'+(canDelete?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'receipts\',\''+r.id+'\')">🗑</button>':'')+'</td></tr>';
   }).join(''):('<tr><td colspan="8" class="muted center">'+T('لا حركات توريد')+'</td></tr>');
   // الصرف
   document.getElementById('is-count').textContent=(DATA.issues||[]).length+' '+T('حركة');
   document.getElementById('is-body').innerHTML=(DATA.issues||[]).length?(DATA.issues||[]).map(function(x){
     var chip=x.bearer==='sub'?('<span class="chip c-sub">🧱 '+esc(x.recipient)+'</span>'):('<span class="chip c-own">🏢 '+T('ذاتي')+'</span>');
-    return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.materialName)+'</td><td class="amount" style="color:var(--red);font-weight:700">−'+num(x.qty)+'</td><td>'+chip+'</td><td class="hint">'+esc(x.boqItemId||'—')+'</td><td>'+(x.villaNo?('<span class="chip c-own">🏠 '+esc(x.villaNo)+'</span>'):'<span class="hint">—</span>')+'</td><td class="hint">'+esc(x.by||'')+'</td><td>'+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'issues\',\''+x.id+'\')">🗑</button>':'')+'</td></tr>';
+    return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.materialName)+'</td><td class="amount" style="color:var(--red);font-weight:700">−'+num(x.qty)+'</td><td>'+chip+'</td><td class="hint">'+esc(x.boqItemId||'—')+'</td><td>'+(x.villaNo?('<span class="chip c-own">🏠 '+esc(x.villaNo)+'</span>'):'<span class="hint">—</span>')+'</td><td class="hint">'+esc(x.by||'')+'</td><td>'+(canDelete?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'issues\',\''+x.id+'\')">🗑</button>':'')+'</td></tr>';
   }).join(''):('<tr><td colspan="8" class="muted center">'+T('لا حركات صرف')+'</td></tr>');
   // حسب الجهة
   document.getElementById('recipient-box').innerHTML=(DATA.byRecipient||[]).length?(DATA.byRecipient||[]).map(function(s){
@@ -326,9 +326,9 @@ function renderAll(){
     var b=balOf[m.id]||0;
     var noPrice=!(Number(m.unitPrice)>0);
     var priceCell=noPrice?('<span class="chip bal-neg" style="padding:1px 7px">⚠ '+T('بدون سعر')+'</span>'):('<span class="amount">'+num(m.unitPrice)+'</span>');
-    var priceBtn=(cm&&noPrice)?('<button class="btn btn-ghost btn-sm" onclick="setMaterialPrice(\''+m.id+'\')" title="'+T('تسعير هذا الصنف (دفعة قديمة قبل نموذج التسعير)')+'">💲 '+T('تسعير')+'</button>'):'';
+    var priceBtn=(canEdit&&noPrice)?('<button class="btn btn-ghost btn-sm" onclick="setMaterialPrice(\''+m.id+'\')" title="'+T('تسعير هذا الصنف (دفعة قديمة قبل نموذج التسعير)')+'">💲 '+T('تسعير')+'</button>'):'';
     var boqCell=m.boqItemId?boqDescOf(m.boqItemId):'<span class="hint">—</span>';
-    return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.unit||'—')+'</td><td class="amount">'+priceCell+'</td><td class="hint">'+boqCell+'</td><td class="amount '+(b<=0?'bal-neg':'bal-ok')+'">'+num(b)+'</td><td>'+priceBtn+' '+(cm?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'materials\',\''+m.id+'\')">🗑</button>':'')+'</td></tr>';
+    return '<tr><td><strong>'+esc(m.name)+'</strong></td><td>'+esc(m.unit||'—')+'</td><td class="amount">'+priceCell+'</td><td class="hint">'+boqCell+'</td><td class="amount '+(b<=0?'bal-neg':'bal-ok')+'">'+num(b)+'</td><td>'+priceBtn+' '+(canDelete?'<button class="btn btn-ghost btn-sm" onclick="delItem(\'materials\',\''+m.id+'\')">🗑</button>':'')+'</td></tr>';
   }).join(''):('<tr><td colspan="6" class="muted center">'+T('لا أصناف بعد')+'</td></tr>');
 }
 function isBearerChanged(){ var el=document.getElementById('is-sub-f'); if(el) el.style.display=document.getElementById('is-bearer').value==='sub'?'':'none'; }

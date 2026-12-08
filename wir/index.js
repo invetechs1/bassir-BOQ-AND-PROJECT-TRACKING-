@@ -13,7 +13,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 module.exports = function initWir(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const WIR_DIR = path.join(DATA_DIR, 'wir');
   fs.mkdirSync(WIR_DIR, { recursive: true });
@@ -31,12 +31,14 @@ module.exports = function initWir(ctx) {
 
   // تسجيل اعتماد جديد: فريق المشروع كاملاً (قد يرفع الاستلام يدوياً أي عضو). التوثيق (confirm) هو الخطوة
   // الموثوقة — تُستثنى عمداً من مدير المشروع حتى لا يُصادق أحد على نفسه.
-  const canManage = (user, project) => canAccessProject(user, project) && ['admin', 'client', 'pmo', 'pm'].includes(user.role);
+  // أفعال CRUD العامة تُفرض الآن عبر صلاحيات فريق المشروع (صفحة wir)؛ التوثيق (confirm) يبقى كما هو — صلاحية خاصة منفصلة
+  const canManage = (user, project) => hasPerm(user, project, 'wir', 'add') || hasPerm(user, project, 'wir', 'edit') || hasPerm(user, project, 'wir', 'delete');
   const canConfirm = (user, project) => canAccessProject(user, project) && ['admin', 'client', 'pmo'].includes(user.role);
-  function getProjectOr(req, res) {
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'wir', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على التحقّق الآلي' }); return null; }
     return p;
   }
 
@@ -129,7 +131,7 @@ module.exports = function initWir(ctx) {
   app.get('/wir', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'wir.html')));
 
   app.get('/api/projects/:id/wir', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const wir = loadWir(p.id);
     res.json({
       report: analyze(p, wir),
@@ -149,8 +151,7 @@ module.exports = function initWir(ctx) {
 
   // ---------- POST: تسجيل اعتماد استشاري جديد (مستند أصلي إلزامي) ----------
   app.post('/api/projects/:id/wir/acceptances', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'تسجيل الاعتمادات ليس من صلاحيتك' });
+    const p = getProjectOr(req, res, 'add'); if (!p) return;
     const b = req.body || {};
     const wirNo = String(b.wirNo || '').trim();
     const itemId = String(b.itemId || '').trim();
@@ -177,7 +178,7 @@ module.exports = function initWir(ctx) {
 
   // ---------- POST: توثيق اعتماد (أدمن/عميل/مدير مشاريع — ليس مدير المشروع) ----------
   app.post('/api/projects/:id/wir/acceptances/:accId/confirm', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     if (!canConfirm(req.user, p)) return res.status(403).json({ error: 'توثيق الاعتماد صلاحية الإدارة/المالك — ليس مدير المشروع' });
     const wir = loadWir(p.id);
     const acc = wir.acceptances.find(a => a.id === req.params.accId);
@@ -190,8 +191,7 @@ module.exports = function initWir(ctx) {
 
   // ---------- POST: ربط اعتماد موثَّق بمطالبة (كامل كميته) — يُقفله فوراً ----------
   app.post('/api/projects/:id/wir/consume', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'ربط الاعتمادات بالمطالبات ليس من صلاحيتك' });
+    const p = getProjectOr(req, res, 'edit'); if (!p) return;
     const b = req.body || {};
     const accId = String(b.accId || '').trim();
     const claimant = b.claimant === 'sub' ? 'sub' : 'client';
@@ -220,8 +220,7 @@ module.exports = function initWir(ctx) {
 
   // ---------- DELETE: حذف اعتماد لم يُستهلَك بعد ----------
   app.delete('/api/projects/:id/wir/acceptances/:accId', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
-    if (!canManage(req.user, p)) return res.status(403).json({ error: 'حذف الاعتمادات ليس من صلاحيتك' });
+    const p = getProjectOr(req, res, 'delete'); if (!p) return;
     const wir = loadWir(p.id);
     const acc = wir.acceptances.find(a => a.id === req.params.accId);
     if (!acc) return res.status(404).json({ error: 'الاعتماد غير موجود' });

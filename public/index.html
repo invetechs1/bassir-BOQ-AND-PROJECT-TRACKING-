@@ -362,6 +362,7 @@
   <div class="nav-tab" data-tab="expenses" onclick="switchTab('expenses')" title="مصاريف وربحية المشروع"><span data-i18n="💰 المصاريف والربحية">💰 المصاريف والربحية</span></div>
   <div class="nav-tab" data-tab="warehouse" onclick="switchTab('warehouse')" title="المستودع — توريد وصرف المواد"><span data-i18n="📦 المستودع">📦 المستودع</span></div>
   <div class="nav-tab" data-tab="matprod" onclick="switchTab('matprod')" title="المواد مقابل الإنتاجية"><span data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</span></div>
+  <div class="nav-tab" data-tab="standards" onclick="switchTab('standards')" title="المعادلات — الإنتاجية المثالية مقابل المواد"><span data-i18n="🧪 المعادلات">🧪 المعادلات</span></div>
   <div class="nav-tab" data-tab="wir" onclick="switchTab('wir')" title="التحقّق الآلي للمستخلصات"><span data-i18n="🔍 التحقّق الآلي">🔍 التحقّق الآلي</span></div>
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
   <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
@@ -761,6 +762,10 @@
   <!-- ===================== المواد مقابل الإنتاجية (مضمّنة داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-matprod">
     <iframe id="matprod-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <div class="tab-panel" id="tab-standards">
+    <iframe id="standards-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
   <!-- ===================== التحقّق الآلي للمستخلصات (WIR، مضمّن داخل النظام) ===================== -->
@@ -3275,7 +3280,7 @@ function switchTab(id){
   if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
-const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead' };
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', standards: '/standards', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');
@@ -3283,6 +3288,10 @@ function refreshEmbeddedIframe(id){
   if (!ifr || !path) return;
   ifr.src = path + '?embed=1&project=' + state.currentProjectId;
 }
+// السماح لصفحة مضمّنة (مثل «المواد والإنتاجية») بطلب فتح تبويب آخر (مثل «المعادلات»)
+window.addEventListener('message', function(ev){
+  if (ev.data && ev.data.type === 'zimam:open-tab' && ev.data.tab && EMBEDDED_TAB_PATHS[ev.data.tab]) switchTab(ev.data.tab);
+});
 
 // ============================================================
 //  الأرشيف والمستندات (صور التقارير اليومية + اعتمادات الاستشاري + مرفقات المستخلصات)

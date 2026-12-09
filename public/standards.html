@@ -1,0 +1,297 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المعادلات — الإنتاجية المثالية مقابل المواد — نظام بصير</title>
+<link rel="stylesheet" href="/saas/saas.css">
+<style>
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .hint{font-size:11.5px;color:var(--text3)}
+  .chip{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .st-ok{background:#0c3324;color:#7ff0bb;border:1px solid #1c6b47}
+  .st-pend{background:#3a2a07;color:#ffd27a;border:1px solid #7a5712}
+  .st-none{background:#1a2740;color:var(--text3);border:1px solid var(--line)}
+  .intro{background:#0e2e3333;border:1px solid #1c6b47;border-radius:14px;padding:14px 18px;margin-bottom:16px;line-height:1.7;font-size:13px}
+  .intro b{color:#7ff0bb}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .derived{background:#0f2744;border:1px solid #27508c;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:13px;color:#cfe0ee}
+  .derived b{color:#3ed6e3}
+  .pending-row{background:#2a2007}
+  .mini-btn{padding:3px 9px;font-size:12px;border-radius:7px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--text);font-family:inherit}
+  .mini-btn.green{background:#0c3324;border-color:#1c6b47;color:#7ff0bb}
+  .mini-btn.red{background:#3a1414;border-color:#7a2626;color:#ff9d9d}
+  @media(max-width:620px){.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo"><span class="mark">ب</span><span data-i18n="🧪 المعادلات">🧪 المعادلات</span></div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="btn btn-ghost btn-sm" href="/matprod" data-i18n="📊 المواد والإنتاجية">📊 المواد والإنتاجية</a>
+    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div></div>
+
+<div class="wrap" style="padding:24px 20px">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="note note-err hide"></div>
+    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="pbar">
+      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
+      <div style="min-width:170px"><label style="margin-bottom:4px" data-i18n="هامش التفاوت المسموح %">هامش التفاوت المسموح %</label>
+        <input type="number" id="tol-input" min="0" max="100" step="1" onchange="saveTolerance()"></div>
+    </div>
+
+    <div class="intro">
+      <b>ما هذه الصفحة؟</b> هنا يُعرّف المهندس «الإنتاجية المثالية» لكل بند+مادة مرّة واحدة: كم تنتج الوحدة الواحدة من المادة (جالون/كيس) من وحدة البند (م²/م³). ومنها يحسب النظام معدّل الاستهلاك المثالي، ويقارن به استهلاك كل مقاول في صفحة «المواد والإنتاجية». يقترحها مدير المشروع، ويعتمدها المالك.
+    </div>
+
+    <div class="panel" style="margin-bottom:16px" id="form-panel">
+      <div class="spread" style="margin-bottom:10px"><strong id="form-title" data-i18n="➕ إضافة معيار جديد">➕ إضافة معيار جديد</strong>
+        <button class="mini-btn" id="form-reset" onclick="resetForm()" style="display:none" data-i18n="إلغاء التعديل">إلغاء التعديل</button></div>
+      <div class="form-grid">
+        <div class="field"><label data-i18n="البند">البند</label><select id="f-item" onchange="onPairChange()"></select></div>
+        <div class="field"><label data-i18n="المادة">المادة</label><select id="f-mat" onchange="onPairChange()"></select></div>
+        <div class="field"><label><span data-i18n="محتوى الوحدة (اختياري)">محتوى الوحدة (اختياري)</span></label>
+          <div class="row" style="gap:6px"><input type="number" id="f-content" min="0" step="any" placeholder="مثال: 4" style="flex:1" oninput="renderDerived()">
+            <input id="f-content-unit" placeholder="لتر/كجم/حبة" style="width:110px"></div></div>
+        <div class="field"><label><span data-i18n="الإنتاجية المثالية — الوحدة الواحدة تنتج">الإنتاجية المثالية — الوحدة الواحدة تنتج</span> <span id="f-output-unit" class="hint"></span></label>
+          <input type="number" id="f-output" min="0" step="any" placeholder="مثال: 50" oninput="renderDerived()"></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label data-i18n="ملاحظة (اختياري)">ملاحظة (اختياري)</label><input id="f-note" placeholder="مثال: طبقتان، حسب المواصفة"></div>
+      <div class="derived" id="derived">—</div>
+      <div class="row" style="margin-top:12px;gap:8px">
+        <button class="btn btn-primary" id="f-save" onclick="submitStd()">—</button>
+        <span class="hint" id="f-hint"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 المعايير المعرّفة">📋 المعايير المعرّفة</strong>
+        <span class="hint" id="rows-count"></span></div>
+      <div style="overflow:auto"><table>
+        <thead><tr>
+          <th data-i18n="البند">البند</th><th data-i18n="المادة">المادة</th>
+          <th data-i18n="محتوى الوحدة">محتوى الوحدة</th>
+          <th data-i18n="الوحدة تنتج">الوحدة تنتج</th>
+          <th data-i18n="معدّل الاستهلاك">معدّل الاستهلاك</th>
+          <th data-i18n="الحالة">الحالة</th><th data-i18n="إجراءات">إجراءات</th>
+        </tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script src="/saas/shared.js"></script>
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, EDIT=null;
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){ document.getElementById('proj-sel').value=id; loadProject(); }
+});
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:3})}
+function esc2(s){return esc(String(s==null?'':s))}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; fetchData(); }
+function fetchData(){
+  api('GET','/api/projects/'+PID+'/standards').then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر التحميل')); return; }
+    DATA=r.d; EDIT=null; renderAll();
+  });
+}
+
+function itemUnitOf(id){ var it=(DATA.boqItems||[]).find(function(x){return x.id===id}); return it?it.unit:''; }
+function matUnitOf(id){ var m=(DATA.materials||[]).find(function(x){return x.id===id}); return m?m.unit:''; }
+
+function renderAll(){
+  document.getElementById('tol-input').value=DATA.tolerancePct;
+  document.getElementById('tol-input').disabled=!DATA.canApprove;
+  // selects
+  var fi=document.getElementById('f-item'), fm=document.getElementById('f-mat');
+  fi.innerHTML='<option value="">— '+T('اختر البند')+' —</option>'+(DATA.boqItems||[]).map(function(it){return '<option value="'+esc2(it.id)+'">'+esc2((it.desc||'').slice(0,40))+' ('+esc2(it.unit||'')+')</option>'}).join('');
+  fm.innerHTML='<option value="">— '+T('اختر المادة')+' —</option>'+(DATA.materials||[]).map(function(m){return '<option value="'+esc2(m.id)+'">'+esc2(m.name)+' ('+esc2(m.unit||'')+')</option>'}).join('');
+  // form permission
+  var canP=DATA.canPropose;
+  document.getElementById('form-panel').style.display=canP?'':'none';
+  document.getElementById('f-save').textContent = DATA.canApprove ? T('حفظ واعتماد') : T('إرسال للاعتماد');
+  document.getElementById('f-hint').textContent = DATA.canApprove ? '' : T('سيظهر معلّقاً حتى يعتمده المالك');
+  renderDerived(); renderRows();
+}
+
+function onPairChange(){
+  var itemId=document.getElementById('f-item').value, matId=document.getElementById('f-mat').value;
+  document.getElementById('f-output-unit').textContent = itemId ? ('('+T('بوحدة')+' '+esc(itemUnitOf(itemId))+')') : '';
+  // لو الزوج معرّف مسبقاً، املأ النموذج بقيمته
+  if(itemId && matId){
+    var row=(DATA.rows||[]).find(function(r){return r.itemId===itemId && r.materialId===matId});
+    var src = row && (row.pending || row.approved);
+    if(src){
+      document.getElementById('f-content').value = src.packContent!=null?src.packContent:'';
+      document.getElementById('f-content-unit').value = src.packContentUnit||'';
+      document.getElementById('f-output').value = src.idealOutput!=null?src.idealOutput:'';
+      document.getElementById('f-note').value = src.note||'';
+      document.getElementById('form-title').textContent='✏️ '+T('تعديل معيار');
+      document.getElementById('form-reset').style.display='';
+    }
+  }
+  renderDerived();
+}
+function renderDerived(){
+  var itemId=document.getElementById('f-item').value, matId=document.getElementById('f-mat').value;
+  var out=Number(document.getElementById('f-output').value);
+  var d=document.getElementById('derived');
+  if(!(out>0) || !itemId || !matId){ d.textContent=T('أدخل «الوحدة الواحدة تنتج…» ليُحسب معدّل الاستهلاك المثالي.'); return; }
+  var rate=1/out, iu=itemUnitOf(itemId)||T('وحدة'), mu=matUnitOf(matId)||T('وحدة');
+  d.innerHTML=T('المعدّل المشتق:')+' <b>'+num(rate)+'</b> '+esc(mu)+' / '+esc(iu)+' &nbsp;—&nbsp; '+T('أي كل')+' 1 '+esc(iu)+' '+T('يستهلك')+' <b>'+num(rate)+'</b> '+esc(mu)+'، '+T('والوحدة الواحدة من')+' '+esc(mu)+' '+T('تنتج')+' <b>'+num(out)+'</b> '+esc(iu)+'.';
+}
+function resetForm(){
+  ['f-content','f-content-unit','f-output','f-note'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('f-item').value=''; document.getElementById('f-mat').value='';
+  document.getElementById('form-title').textContent='➕ '+T('إضافة معيار جديد');
+  document.getElementById('form-reset').style.display='none';
+  document.getElementById('f-output-unit').textContent=''; renderDerived();
+}
+function fillForm(itemId,matId){
+  document.getElementById('f-item').value=itemId; document.getElementById('f-mat').value=matId;
+  onPairChange();
+  document.getElementById('form-panel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function submitStd(){
+  var itemId=document.getElementById('f-item').value, matId=document.getElementById('f-mat').value;
+  if(!itemId||!matId){ toast(T('اختر البند والمادة')); return; }
+  var out=Number(document.getElementById('f-output').value);
+  if(!(out>0)){ toast(T('أدخل الإنتاجية المثالية للوحدة')); return; }
+  var body={ itemId:itemId, materialId:matId, action:'set',
+    idealOutput:out,
+    packContent:document.getElementById('f-content').value,
+    packContentUnit:document.getElementById('f-content-unit').value,
+    note:document.getElementById('f-note').value };
+  api('POST','/api/projects/'+PID+'/standards/propose',body).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); return; }
+    DATA=r.d; renderAll(); resetForm(); toast('✅ '+(DATA.canApprove?T('تم الحفظ والاعتماد'):T('أُرسل للاعتماد')));
+  });
+}
+function proposeDelete(itemId,matId){
+  if(!confirm(T('حذف هذا المعيار؟'))) return;
+  api('POST','/api/projects/'+PID+'/standards/propose',{itemId:itemId,materialId:matId,action:'delete'}).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر الحذف')); return; }
+    DATA=r.d; renderAll(); toast('✅ '+(DATA.canApprove?T('تم الحذف'):T('أُرسل طلب الحذف للاعتماد')));
+  });
+}
+function decide(itemId,matId,decision){
+  api('POST','/api/projects/'+PID+'/standards/approve',{itemId:itemId,materialId:matId,decision:decision}).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر التنفيذ')); return; }
+    DATA=r.d; renderAll(); toast('✅ '+(decision==='approve'?T('تم الاعتماد'):T('تم الرفض')));
+  });
+}
+
+function renderRows(){
+  var rows=DATA.rows||[];
+  document.getElementById('rows-count').textContent=rows.length+' '+T('معيار')+(DATA.pendingCount?(' · '+DATA.pendingCount+' '+T('بانتظار الاعتماد')):'');
+  document.getElementById('rows-body').innerHTML = rows.length ? rows.map(function(r){
+    var a=r.approved, pd=r.pending;
+    var def = pd || a || {};
+    var content = def.packContent!=null ? (num(def.packContent)+' '+esc2(def.packContentUnit||'')) : '<span class="hint">—</span>';
+    var outCell = def.idealOutput!=null ? (num(def.idealOutput)+' '+esc2(r.itemUnit||'')) : '—';
+    var rateCell = def.rate!=null ? (num(def.rate)+' '+esc2(r.materialUnit||'')+' / '+esc2(r.itemUnit||'')) : '—';
+    var statusCell, actions='';
+    if(pd){
+      var pa = pd.action==='delete' ? T('طلب حذف') : (a?T('تعديل معلّق'):T('جديد معلّق'));
+      statusCell='<span class="chip st-pend">⏳ '+pa+'</span>'+(pd.byName?('<div class="hint">'+T('اقترحه')+' '+esc2(pd.byName)+'</div>'):'');
+      if(DATA.canApprove){
+        actions='<button class="mini-btn green" onclick="decide(\''+esc2(r.itemId)+'\',\''+esc2(r.materialId)+'\',\'approve\')">✔ '+T('اعتماد')+'</button> '+
+                '<button class="mini-btn red" onclick="decide(\''+esc2(r.itemId)+'\',\''+esc2(r.materialId)+'\',\'reject\')">✖ '+T('رفض')+'</button>';
+      } else { actions='<span class="hint">'+T('بانتظار المالك')+'</span>'; }
+    } else if(a){
+      statusCell='<span class="chip st-ok">✅ '+T('معتمد')+'</span>'+(a.byName?('<div class="hint">'+T('اعتمده')+' '+esc2(a.byName)+'</div>'):'');
+      if(DATA.canPropose){
+        actions='<button class="mini-btn" onclick="fillForm(\''+esc2(r.itemId)+'\',\''+esc2(r.materialId)+'\')">✏️ '+(DATA.canApprove?T('تعديل'):T('اقتراح تعديل'))+'</button> '+
+                '<button class="mini-btn red" onclick="proposeDelete(\''+esc2(r.itemId)+'\',\''+esc2(r.materialId)+'\')">🗑 '+(DATA.canApprove?T('حذف'):T('طلب حذف'))+'</button>';
+      }
+    } else { statusCell='<span class="chip st-none">—</span>'; }
+    return '<tr'+(pd?' class="pending-row"':'')+'>'+
+      '<td><span class="item-no">'+esc2(r.itemId)+'</span> '+esc2((r.itemDesc||'').slice(0,26))+'</td>'+
+      '<td>'+esc2(r.materialName)+'</td>'+
+      '<td class="amount">'+content+'</td>'+
+      '<td class="amount">'+outCell+'</td>'+
+      '<td class="amount">'+rateCell+'</td>'+
+      '<td>'+statusCell+'</td>'+
+      '<td>'+(actions||'<span class="hint">—</span>')+'</td></tr>';
+  }).join('') : ('<tr><td colspan="7" class="muted center">'+T('لا توجد معايير بعد — أضِف أول معيار من النموذج أعلاه')+'</td></tr>');
+}
+
+function saveTolerance(){
+  var pct=Number(document.getElementById('tol-input').value);
+  api('POST','/api/projects/'+PID+'/matprod/tolerance',{tolerancePct:pct}).then(function(r){
+    if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); document.getElementById('tol-input').value=DATA.tolerancePct; return; }
+    DATA=r.d; renderAll(); toast('✅ '+T('تم حفظ هامش التفاوت'));
+  });
+}
+
+Object.assign(I18N_EN, {
+  'المعادلات — الإنتاجية المثالية مقابل المواد — نظام بصير':'Standards — Ideal productivity vs materials — Bassir',
+  '🧪 المعادلات':'🧪 Standards', '→ النظام':'→ System', '📊 المواد والإنتاجية':'📊 Materials & Productivity', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in','اسم المستخدم':'Username','كلمة المرور':'Password','دخول':'Log in','فشل الدخول':'Login failed',
+  'المشروع':'Project','لا مشاريع':'No projects','مشروع':'Project','هامش التفاوت المسموح %':'Allowed tolerance %',
+  'تعذّر التحميل':'Failed to load','تعذّر الحفظ':'Failed to save','تعذّر الحذف':'Failed to delete','تعذّر التنفيذ':'Action failed',
+  '➕ إضافة معيار جديد':'➕ Add a new standard','إضافة معيار جديد':'Add a new standard','تعديل معيار':'Edit standard','إلغاء التعديل':'Cancel edit',
+  'البند':'Item','المادة':'Material','اختر البند':'Choose item','اختر المادة':'Choose material',
+  'محتوى الوحدة (اختياري)':'Unit content (optional)','محتوى الوحدة':'Unit content',
+  'الإنتاجية المثالية — الوحدة الواحدة تنتج':'Ideal output — one unit produces','بوحدة':'in','الوحدة تنتج':'Unit produces',
+  'ملاحظة (اختياري)':'Note (optional)','معدّل الاستهلاك':'Consumption rate','الحالة':'Status','إجراءات':'Actions',
+  'حفظ واعتماد':'Save & approve','إرسال للاعتماد':'Send for approval','سيظهر معلّقاً حتى يعتمده المالك':'Will stay pending until the owner approves',
+  'أدخل «الوحدة الواحدة تنتج…» ليُحسب معدّل الاستهلاك المثالي.':'Enter “one unit produces…” to compute the ideal consumption rate.',
+  'المعدّل المشتق:':'Derived rate:','أي كل':'i.e. each','يستهلك':'consumes','والوحدة الواحدة من':'and one unit of','تنتج':'produces',
+  'اختر البند والمادة':'Choose item and material','أدخل الإنتاجية المثالية للوحدة':'Enter the ideal output per unit',
+  'تم الحفظ والاعتماد':'Saved & approved','أُرسل للاعتماد':'Sent for approval','حذف هذا المعيار؟':'Delete this standard?',
+  'تم الحذف':'Deleted','أُرسل طلب الحذف للاعتماد':'Delete request sent for approval','تم الاعتماد':'Approved','تم الرفض':'Rejected',
+  '📋 المعايير المعرّفة':'📋 Defined standards','معيار':'standard(s)','بانتظار الاعتماد':'awaiting approval','بانتظار المالك':'awaiting owner',
+  'طلب حذف':'Delete request','تعديل معلّق':'Pending edit','جديد معلّق':'Pending new','اقترحه':'Proposed by','اعتمده':'Approved by',
+  'معتمد':'Approved','اعتماد':'Approve','رفض':'Reject','تعديل':'Edit','اقتراح تعديل':'Propose edit','حذف':'Delete','طلب حذف ':'Request delete',
+  'لا توجد معايير بعد — أضِف أول معيار من النموذج أعلاه':'No standards yet — add the first one using the form above',
+  'تم حفظ هامش التفاوت':'Tolerance saved','وحدة':'unit'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange=function(){ if(DATA) renderAll(); };
+boot();
+</script>
+</body>
+</html>

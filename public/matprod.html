@@ -63,19 +63,19 @@
 
     <div class="panel" style="margin-bottom:14px">
       <div class="spread" style="margin-bottom:8px">
-        <strong data-i18n="⚙ المعدّل القياسي والتفاوت">⚙ المعدّل القياسي والتفاوت</strong>
-        <div class="row" style="align-items:center;gap:8px">
-          <span class="hint" data-i18n="هامش التفاوت المسموح %">هامش التفاوت المسموح %</span>
-          <input type="number" id="tol-input" min="0" max="100" step="1" style="width:80px" onchange="saveTolerance()">
+        <strong data-i18n="⚙ المعايير وهامش التفاوت">⚙ المعايير وهامش التفاوت</strong>
+        <div class="row" style="align-items:center;gap:10px">
+          <span class="hint"><span data-i18n="هامش التفاوت المسموح">هامش التفاوت المسموح</span>: <strong id="tol-view">—</strong>%</span>
+          <a class="btn btn-ghost btn-sm" id="std-link" href="/standards" data-i18n="🧪 صفحة المعادلات">🧪 صفحة المعادلات</a>
         </div>
       </div>
-      <p class="hint" style="margin:0" data-i18n="عيّن معدّلاً قياسياً (وحدة مادة / وحدة إنتاجية) لكل بند+مادة في الجدول أدناه ليُحتسب التجاوز.">عيّن معدّلاً قياسياً (وحدة مادة / وحدة إنتاجية) لكل بند+مادة في الجدول أدناه ليُحتسب التجاوز.</p>
+      <p class="hint" style="margin:0" data-i18n="تُعرّف «المعدّلات القياسية» وهامش التفاوت من صفحة «المعادلات» (يقترحها مدير المشروع ويعتمدها المالك). هذه الشاشة للعرض والمقارنة فقط.">تُعرّف «المعدّلات القياسية» وهامش التفاوت من صفحة «المعادلات» (يقترحها مدير المشروع ويعتمدها المالك). هذه الشاشة للعرض والمقارنة فقط.</p>
     </div>
 
     <div class="panel">
       <div class="spread" style="margin-bottom:8px"><strong id="rows-title" data-i18n="📋 التفصيل حسب البند والجهة">📋 التفصيل حسب البند والجهة</strong><span class="hint" id="rows-count"></span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الجهة">الجهة</th><th id="th-villa">الوحدة</th><th data-i18n="الإنتاجية">الإنتاجية</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية المسحوبة">الكمية المسحوبة</th><th data-i18n="المعدّل الفعلي">المعدّل الفعلي</th><th data-i18n="المعدّل القياسي">المعدّل القياسي</th><th data-i18n="الفرق">الفرق</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الجهة">الجهة</th><th id="th-villa">الوحدة</th><th data-i18n="الإنتاجية">الإنتاجية</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية المسحوبة">الكمية المسحوبة</th><th data-i18n="المتوقّع">المتوقّع</th><th data-i18n="المعدّل الفعلي">المعدّل الفعلي</th><th data-i18n="المعدّل القياسي">المعدّل القياسي</th><th data-i18n="الفرق (كمية)">الفرق (كمية)</th><th data-i18n="قيمة الهدر">قيمة الهدر</th><th data-i18n="الحالة">الحالة</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
       <p class="hint" style="margin-top:8px" id="unassigned-note"></p>
@@ -99,6 +99,7 @@ window.addEventListener('message', function(ev){
   }
 });
 function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function rate(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:3})}
 function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}})})}
 
 function boot(){
@@ -141,9 +142,14 @@ function pickVilla(no){ VILLA_FILTER=(VILLA_FILTER===no)?'':no; document.getElem
 function sevLabel(s){ return {red:T('🔴 تجاوز شديد'),orange:T('🟠 تجاوز'),yellow:T('🟡 فوق الهامش'),ok:T('✅ ضمن الهامش'),none:T('— لا يوجد معيار/إنتاجية')}[s]||'—'; }
 function sevClass(s){ return 'sev-'+(s||'none'); }
 
+function money(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}
 function renderAll(){
   var rep=DATA.report;
-  document.getElementById('tol-input').value=DATA.tolerancePct;
+  document.getElementById('tol-view').textContent=DATA.tolerancePct;
+  // رابط صفحة المعادلات: داخل التطبيق (مضمّن) يفتح التبويب، وإلا صفحة مستقلة
+  var sl=document.getElementById('std-link');
+  if(sl){ if(EMBED){ sl.href='#'; sl.onclick=function(e){e.preventDefault(); if(window.parent) window.parent.postMessage({type:'zimam:open-tab',tab:'standards'},'*');}; }
+    else { sl.href='/standards?project='+PID; } }
   var ulAr=DATA.unitLabel||'وحدة', ul=T(ulAr);
 
   // بانر الحكم
@@ -154,8 +160,10 @@ function renderAll(){
   document.getElementById('verdict-title').textContent=m[0]+(rep.villaFilter?(' — '+ul+' '+rep.villaFilter):'');
   document.getElementById('verdict-title').style.color=m[3];
   document.getElementById('verdict-sub').textContent=rep.flaggedCount+' '+T('من')+' '+rep.totalRows+' '+T('حالة متجاوزة أو قريبة من الحد');
-  document.getElementById('verdict-amt').textContent=rep.flaggedCount;
-  document.getElementById('verdict-amt').style.color=m[3];
+  var amt=document.getElementById('verdict-amt');
+  if(rep.totalWasteValue>0){ amt.innerHTML=money(rep.totalWasteValue)+' <span style="font-size:14px">'+T('ر.س هدر')+'</span>'; }
+  else { amt.textContent=rep.flaggedCount; }
+  amt.style.color=m[3];
 
   // شريط الوحدات
   document.getElementById('villa-panel-title').textContent = LANG==='en' ? ('🏠 By '+ul) : ('🏠 حسب ال'+ulAr);
@@ -183,10 +191,10 @@ function renderAll(){
   document.getElementById('rows-body').innerHTML=(rep.rows||[]).length?(rep.rows||[]).map(function(r){
     var recipName = r.recipientKey==='own' ? T(r.recipientName) : r.recipientName;
     var recipChip=r.recipientKey==='own'?('<span class="chip c-own">🏢 '+esc(recipName)+'</span>'):('<span class="chip c-sub">🧱 '+esc(recipName)+'</span>');
-    var stdCell=DATA.canManage
-      ? '<input type="number" min="0" step="0.001" value="'+(r.standardRate!=null?r.standardRate:'')+'" style="width:92px" placeholder="—" onchange="setStdRate(\''+esc(r.itemId)+'\',\''+esc(r.materialId)+'\',this.value)">'
-      : (r.standardRate!=null?num(r.standardRate):'—');
-    var diffCell = r.diffPct!=null ? ((r.diffPct>=0?'+':'')+r.diffPct+'%'+(r.excess!=null && r.excess>0?(' ('+num(r.excess)+' '+esc(r.materialUnit||'')+')'):'')) : '—';
+    var stdCell = r.standardRate!=null ? rate(r.standardRate) : (r.standardPending?('<span class="chip sev-yellow">'+T('⏳ بانتظار الاعتماد')+'</span>'):'<span class="hint">'+T('بلا معيار')+'</span>');
+    var expCell = r.expectedQty!=null ? (num(r.expectedQty)+' '+esc(r.materialUnit||'')) : '—';
+    var diffCell = r.excess!=null ? ((r.excess>0?'+':'')+num(r.excess)+' '+esc(r.materialUnit||'')+(r.diffPct!=null?(' <span class="hint">('+(r.diffPct>=0?'+':'')+r.diffPct+'%)</span>'):'')) : '—';
+    var wasteCell = r.wasteValue>0 ? ('<strong style="color:#ff9d9d">'+money(r.wasteValue)+'</strong> '+T('ر.س')) : '<span class="hint">—</span>';
     var rowCls = r.severity==='red'?' class="row-red"':(r.severity==='orange'?' class="row-orange"':'');
     return '<tr'+rowCls+'><td><span class="item-no">'+esc(r.itemId)+'</span> '+esc((r.itemDesc||'').slice(0,26))+'</td>'+
       '<td>'+recipChip+'</td>'+
@@ -194,32 +202,19 @@ function renderAll(){
       '<td class="amount">'+(r.hasProductivity?(num(r.productivityQty)+' '+esc(r.itemUnit||'')):'<span class="hint">'+T('لا إنتاجية')+'</span>')+'</td>'+
       '<td>'+esc(r.materialName)+'</td>'+
       '<td class="amount">'+num(r.materialQty)+' '+esc(r.materialUnit||'')+'</td>'+
-      '<td class="amount">'+(r.actualRate!=null?num(r.actualRate):'—')+'</td>'+
+      '<td class="amount">'+expCell+'</td>'+
+      '<td class="amount">'+(r.actualRate!=null?rate(r.actualRate):'—')+'</td>'+
       '<td class="amount">'+stdCell+'</td>'+
       '<td class="amount">'+diffCell+'</td>'+
+      '<td class="amount">'+wasteCell+'</td>'+
       '<td><span class="chip '+sevClass(r.severity)+'">'+sevLabel(r.severity)+'</span></td></tr>';
-  }).join(''):('<tr><td colspan="10" class="muted center">'+T('لا بيانات بعد — تحتاج إنتاجية مطبَّقة ومواد مصروفة مربوطة ببند')+'</td></tr>');
+  }).join(''):('<tr><td colspan="12" class="muted center">'+T('لا بيانات بعد — تحتاج إنتاجية مطبَّقة ومواد مصروفة مربوطة ببند')+'</td></tr>');
 
   document.getElementById('unassigned-note').textContent = rep.unassignedIssuesQty>0
     ? ('⚠ '+T('يوجد')+' '+num(rep.unassignedIssuesQty)+' '+T('كمية مواد صُرفت دون ربط ببند جدول الكميات — اربطها من صفحة المستودع ليدخل تحليلها.'))
     : '';
 }
 
-function setStdRate(itemId, materialId, val){
-  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
-  api('POST','/api/projects/'+PID+'/matprod/std-rate'+q,{itemId:itemId,materialId:materialId,rate:(val===''?null:Number(val))}).then(function(r){
-    if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); return; }
-    DATA.report=r.d.report; DATA.standards=r.d.standards; renderAll(); toast('✅ '+T('تم حفظ المعدّل القياسي'));
-  });
-}
-function saveTolerance(){
-  var pct=Number(document.getElementById('tol-input').value);
-  var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
-  api('POST','/api/projects/'+PID+'/matprod/tolerance'+q,{tolerancePct:pct}).then(function(r){
-    if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); return; }
-    DATA.tolerancePct=r.d.tolerancePct; DATA.report=r.d.report; renderAll(); toast('✅ '+T('تم حفظ هامش التفاوت'));
-  });
-}
 Object.assign(I18N_EN, {
   'المواد مقابل الإنتاجية — نظام بصير':'Materials vs Productivity — Bassir System',
   '📊 المواد مقابل الإنتاجية':'📊 Materials vs Productivity',
@@ -227,13 +222,14 @@ Object.assign(I18N_EN, {
   'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
   'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project',
   'فشل الدخول':'Login failed', 'تعذّر التحميل':'Failed to load', 'تعذّر الحفظ':'Failed to save',
-  '⚙ المعدّل القياسي والتفاوت':'⚙ Standard rate & tolerance',
-  'هامش التفاوت المسموح %':'Allowed tolerance margin %',
-  'عيّن معدّلاً قياسياً (وحدة مادة / وحدة إنتاجية) لكل بند+مادة في الجدول أدناه ليُحتسب التجاوز.':'Set a standard rate (material unit / productivity unit) for each item+material in the table below so exceedance can be calculated.',
+  '⚙ المعايير وهامش التفاوت':'⚙ Standards & tolerance',
+  'هامش التفاوت المسموح':'Allowed tolerance', '🧪 صفحة المعادلات':'🧪 Standards page',
+  'تُعرّف «المعدّلات القياسية» وهامش التفاوت من صفحة «المعادلات» (يقترحها مدير المشروع ويعتمدها المالك). هذه الشاشة للعرض والمقارنة فقط.':'Standard rates and the tolerance are defined on the “Standards” page (proposed by the project manager, approved by the owner). This screen is for viewing and comparison only.',
   '📋 التفصيل حسب البند والجهة':'📋 Breakdown by item & party',
   'البند':'Item', 'الجهة':'Party', 'الإنتاجية':'Productivity', 'المادة':'Material',
-  'الكمية المسحوبة':'Quantity drawn', 'المعدّل الفعلي':'Actual rate', 'المعدّل القياسي':'Standard rate',
-  'الفرق':'Difference', 'الحالة':'Status',
+  'الكمية المسحوبة':'Quantity drawn', 'المتوقّع':'Expected', 'المعدّل الفعلي':'Actual rate', 'المعدّل القياسي':'Standard rate',
+  'الفرق (كمية)':'Difference (qty)', 'قيمة الهدر':'Waste value', 'ر.س هدر':'SAR waste', 'ر.س':'SAR',
+  '⏳ بانتظار الاعتماد':'⏳ Awaiting approval', 'بلا معيار':'No standard', 'الحالة':'Status',
   '🔴 تجاوز شديد':'🔴 Severe excess', '🟠 تجاوز':'🟠 Excess', '🟡 فوق الهامش':'🟡 Above margin',
   '✅ ضمن الهامش':'✅ Within margin', '— لا يوجد معيار/إنتاجية':'— No standard/productivity',
   '✅ لا توجد مؤشرات هدر':'✅ No waste indicators', '🟡 مؤشرات تجاوز طفيفة':'🟡 Minor excess indicators',
@@ -243,7 +239,6 @@ Object.assign(I18N_EN, {
   'صف':'row(s)', 'لا إنتاجية':'No productivity',
   'لا بيانات بعد — تحتاج إنتاجية مطبَّقة ومواد مصروفة مربوطة ببند':'No data yet — needs applied productivity and dispensed materials linked to an item',
   'يوجد':'There are', 'كمية مواد صُرفت دون ربط ببند جدول الكميات — اربطها من صفحة المستودع ليدخل تحليلها.':'material quantity dispensed without being linked to a BOQ item — link it from the Warehouse page for it to be included in the analysis.',
-  'تم حفظ المعدّل القياسي':'Standard rate saved', 'تم حفظ هامش التفاوت':'Tolerance margin saved',
   'ذاتي (تنفيذ مباشر)':'Self (direct execution)',
   'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
 });

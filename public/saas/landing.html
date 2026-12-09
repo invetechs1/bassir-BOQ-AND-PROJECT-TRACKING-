@@ -1,312 +1,655 @@
 <!doctype html>
-<html dir="rtl" lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>نظام زمام — إدارة المشاريع والمستخلصات</title>
-<meta name="description" content="نظام سحابي لإدارة جداول الكميات والمستخلصات والإنتاجية ومقاولي الباطن. اشترك أونلاين وابدأ خلال دقائق.">
-<link rel="stylesheet" href="/saas/saas.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>زمام — نظام إدارة ربحية المشاريع والمستخلصات | من شركة بصير</title>
+<meta name="description" content="زمام نظام سحابي سعودي لإدارة ربحية مشاريع المقاولات: جداول الكميات، المستودع بالتسعير بالدفعة، التحقق الآلي للمستخلصات، أسعار الباطن، تكلفة الوحدة لكل منفّذ، والمصاريف العمومية — فتعرف صافي ربحك الحقيقي لكل بند.">
+<meta property="og:title" content="زمام — رؤية واضحة لربحية كل بند في مشروعك">
+<meta property="og:description" content="من المواد إلى المستخلص إلى الصافي الحقيقي. نظام سحابي سعودي من شركة بصير.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-.hero{padding:70px 0 40px;text-align:center}
-.hero h1{font-size:44px;font-weight:800;letter-spacing:-1px;background:linear-gradient(120deg,#F3F7FA,#8fe0d8 60%,#00C6A7);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p.sub{font-size:19px;color:var(--text2);max-width:680px;margin:14px auto 26px}
-.position-tag{color:var(--brand);font-weight:700;font-size:13px;letter-spacing:.04em;margin-bottom:10px}
-.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.pill{display:inline-flex;gap:8px;align-items:center;background:#0e2b4e55;border:1px solid #245089;color:#bcd6ff;padding:6px 14px;border-radius:999px;font-size:13px;margin-bottom:22px}
-.feat-grid{margin:30px 0}
-.feat{padding:22px}
-.feat .ic{width:46px;height:46px;border-radius:12px;background:#0e223f;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
-.feat h3{font-size:17px;margin-bottom:4px}
-.feat p{color:var(--text3);font-size:14px;margin:0}
-section{padding:36px 0}
-.sec-title{text-align:center;margin-bottom:26px}
-.sec-title h2{font-size:30px}
-.sec-title p{color:var(--text3)}
-.steps{counter-reset:s}
-.step{display:flex;gap:16px;align-items:flex-start;padding:14px 0}
-.step .n{counter-increment:s;min-width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));color:#021316;display:grid;place-items:center;font-weight:800}
-.step .n::before{content:counter(s)}
-footer{border-top:1px solid var(--line);padding:26px 0;color:var(--text3);font-size:13px;text-align:center}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:520px){.formgrid{grid-template-columns:1fr}.hero h1{font-size:33px}}
-/* لماذا تشتري + قبل/بعد */
-.why .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#0e3a41,#143a6e);display:grid;place-items:center;font-size:22px;margin-bottom:12px}
-.ba{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
-.ba .col{border-radius:16px;padding:20px}
-.ba .before{background:#271314;border:1px solid #5b2020}
-.ba .after{background:#0c2a1c;border:1px solid #1c6b47}
-.ba h4{margin:0 0 12px;font-size:16px}
-.ba ul{margin:0;padding:0;list-style:none}
-.ba li{margin:8px 0;font-size:13.8px;color:var(--text2);display:flex;gap:9px;align-items:flex-start}
-.ba .before li::before{content:"✕";color:#ff7a7a;font-weight:800}
-.ba .after li::before{content:"✓";color:var(--green);font-weight:800}
-@media(max-width:560px){.ba{grid-template-columns:1fr}}
-/* دليل الاستخدام */
-.tut-stage{margin:24px 0}
-.tut-stage .st-head{display:flex;align-items:center;gap:10px;color:var(--brand);font-size:15px;font-weight:800;margin-bottom:12px}
-.tut-stage .st-head .dot{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--brand),var(--accent));color:#021316;display:grid;place-items:center;font-weight:800;font-size:14px}
-.tut-step{display:flex;gap:14px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--surface);margin-bottom:10px;transition:.15s}
-.tut-step:hover{border-color:var(--brand)}
-.tut-step .num{min-width:36px;height:36px;border-radius:10px;background:#0e223f;color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px}
-.tut-step .body{flex:1}
-.tut-step .body h4{margin:0 0 4px;font-size:15.5px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.tut-step .body p{margin:0;color:var(--text3);font-size:13.8px;line-height:1.75}
-.tut-chip{display:inline-block;background:#0e2b55;color:#9dc0ff;border:1px solid #27508c;border-radius:7px;font-size:11.5px;padding:2px 8px;font-weight:700}
+:root{
+  --navy:#0f2744; --navy2:#0b1d33; --teal:#0d9488; --teal2:#00c6a7; --cyan:#3ed6e3;
+  --ink:#0f1f33; --muted:#5b7085; --soft:#8498ac;
+  --bg:#f5f9fc; --card:#ffffff; --line:#e4edf5; --shadow:0 18px 50px -24px rgba(15,39,68,.35);
+  --grad:linear-gradient(135deg,#0f2744 0%,#0d9488 100%);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Tajawal',system-ui,'Segoe UI',sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.3;margin:0;font-weight:800}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.hide{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:12px 22px;border:1px solid transparent;cursor:pointer;transition:.18s;white-space:nowrap}
+.btn-primary{background:var(--teal);color:#fff;box-shadow:0 10px 24px -10px rgba(13,148,136,.7)}
+.btn-primary:hover{background:#0b7d73;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-dark{background:var(--navy);color:#fff}
+.btn-dark:hover{background:var(--navy2)}
+.btn-lg{padding:15px 30px;font-size:16.5px;border-radius:14px}
+.btn-sm{padding:8px 15px;font-size:14px;border-radius:10px}
+
+/* ===== TOP BAR ===== */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(11,29,51,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;height:66px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .lock{display:flex;flex-direction:column;line-height:1.1}
+.brand .nm{color:#fff;font-weight:900;font-size:21px;letter-spacing:.5px}
+.brand .tg{color:var(--cyan);font-size:11.5px;font-weight:600}
+.nav{display:flex;align-items:center;gap:4px;margin-inline-start:auto}
+.nav a.lnk{color:#cdd9e6;font-size:15px;font-weight:600;padding:8px 13px;border-radius:9px}
+.nav a.lnk:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav .sep{width:1px;height:26px;background:rgba(255,255,255,.14);margin:0 6px}
+.burger{display:none;margin-inline-start:auto;background:none;border:0;color:#fff;font-size:26px;cursor:pointer}
+@media(max-width:1060px){
+  .nav{position:fixed;inset:66px 0 auto 0;flex-direction:column;align-items:stretch;gap:2px;background:var(--navy2);padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.1);display:none;margin:0;max-height:calc(100vh - 66px);overflow:auto}
+  .nav.open{display:flex}
+  .nav .sep{display:none}
+  .nav a.lnk,.nav .btn{width:100%;justify-content:center}
+  .burger{display:block}
+}
+
+/* ===== HERO ===== */
+.hero{position:relative;background:var(--grad);color:#fff;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(900px 420px at 85% -10%,rgba(62,214,227,.25),transparent 60%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;padding:74px 20px 86px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#eafdfb;font-size:13.5px;font-weight:600;padding:7px 16px;border-radius:999px;margin-bottom:22px}
+.hero h1{font-size:clamp(30px,5.2vw,52px);font-weight:900;letter-spacing:-.5px}
+.hero h1 .hl{color:var(--cyan)}
+.hero .sub{max-width:740px;margin:20px auto 0;font-size:clamp(16px,2.2vw,19px);color:#dbe8f2;font-weight:500}
+.hero .sub b{color:#fff}
+.hero .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.trust{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin-top:40px;color:#cfe0ee;font-size:14px;font-weight:600}
+.trust span{display:inline-flex;align-items:center;gap:8px}
+.trust b{color:#fff}
+
+/* ===== SECTIONS ===== */
+section{scroll-margin-top:80px}
+.band{padding:78px 0}
+.band.alt{background:#fff}
+.sec-head{text-align:center;max-width:760px;margin:0 auto 46px}
+.sec-head .kicker{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;margin-bottom:10px}
+.sec-head h2{font-size:clamp(25px,3.6vw,36px);font-weight:900}
+.sec-head p{color:var(--muted);font-size:17px;margin-top:14px}
+
+/* pains */
+.pains{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:900px;margin:0 auto}
+.pain{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.pain .x{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#fdecec;color:#e05656;display:grid;place-items:center;font-size:20px}
+.pain h4{font-size:17px}
+.pain p{color:var(--muted);font-size:14.5px;margin-top:4px}
+
+/* modules */
+.mods{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.mod{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.mod::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--grad)}
+.mod .top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.mod .ic{flex:0 0 auto;width:54px;height:54px;border-radius:15px;background:linear-gradient(135deg,#0f2744,#0d9488);color:#fff;display:grid;place-items:center;font-size:26px}
+.mod .num{font-size:13px;font-weight:800;color:var(--teal)}
+.mod h3{font-size:20px}
+.mod>p{color:var(--muted);font-size:15px;margin-top:4px}
+.mod ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
+.mod li{position:relative;padding-inline-start:26px;font-size:14.5px;color:#334a61}
+.mod li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;color:var(--teal);font-weight:900}
+.mod .gain{margin-top:16px;background:#eefbf8;border:1px solid #c7efe8;border-radius:12px;padding:11px 14px;font-size:14px;color:#0b6b62;font-weight:600}
+
+/* supporting mini grid */
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.mini{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.mini .ic{font-size:24px;margin-bottom:10px}
+.mini h4{font-size:16px}
+.mini p{color:var(--muted);font-size:14px;margin-top:5px}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:st}
+.step{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 22px;position:relative}
+.step .n{width:42px;height:42px;border-radius:12px;background:var(--grad);color:#fff;font-weight:900;font-size:19px;display:grid;place-items:center;margin-bottom:14px}
+.step h4{font-size:17px}
+.step p{color:var(--muted);font-size:14px;margin-top:6px}
+
+/* ROI */
+.roi{background:var(--grad);color:#fff;border-radius:24px;padding:48px 36px;text-align:center}
+.roi h2{font-size:clamp(23px,3.4vw,32px);font-weight:900}
+.roi>p{color:#dcebf4;max-width:680px;margin:14px auto 0;font-size:16.5px}
+.roi .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:38px}
+.roi .n b{display:block;font-size:clamp(30px,5vw,46px);font-weight:900;color:var(--cyan);line-height:1}
+.roi .n span{display:block;margin-top:10px;color:#e6f2fa;font-size:14.5px;font-weight:600}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:stretch}
+.plan{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px 24px;display:flex;flex-direction:column;position:relative}
+.plan.feat{border:2px solid var(--teal);box-shadow:var(--shadow);transform:translateY(-6px)}
+.plan .tag{position:absolute;top:-13px;inset-inline-start:50%;transform:translateX(50%);background:var(--teal);color:#fff;font-size:12.5px;font-weight:800;padding:5px 16px;border-radius:999px;white-space:nowrap}
+.plan .pname{font-size:19px;font-weight:900}
+.plan .pen{font-size:12.5px;color:var(--soft);font-weight:600;margin-bottom:4px}
+.plan .projects{color:var(--teal);font-weight:800;font-size:14.5px;margin:12px 0 6px}
+.plan .price{font-size:34px;font-weight:900;color:var(--navy)}
+.plan .price small{font-size:14px;color:var(--muted);font-weight:600}
+.plan .seg{font-size:13px;color:var(--muted);margin-top:4px;min-height:20px}
+.plan ul{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:9px;flex:1}
+.plan li{position:relative;padding-inline-start:24px;font-size:14px;color:#33485d}
+.plan li::before{content:"✓";position:absolute;inset-inline-start:0;color:var(--teal);font-weight:900}
+.plan .btn{width:100%;justify-content:center}
+.addons{max-width:900px;margin:30px auto 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 6px}
+.addons table{width:100%;border-collapse:collapse}
+.addons td{padding:13px 18px;font-size:14.5px;border-bottom:1px solid var(--line)}
+.addons tr:last-child td{border-bottom:0}
+.addons td:first-child{font-weight:700}
+.addons td:last-child{text-align:start;color:var(--teal);font-weight:800;white-space:nowrap}
+.price-note{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
+.qa{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qa summary{cursor:pointer;list-style:none;padding:18px 22px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";color:var(--teal);font-size:22px;font-weight:800;transition:.2s}
+.qa[open] summary::after{transform:rotate(45deg)}
+.qa p{padding:0 22px 20px;color:var(--muted);font-size:15px}
+
+/* cta band */
+.ctaband{background:var(--navy);color:#fff;text-align:center;padding:66px 20px}
+.ctaband h2{font-size:clamp(24px,3.6vw,34px);font-weight:900}
+.ctaband p{color:#c3d3e3;margin:14px auto 0;max-width:620px;font-size:17px}
+.ctaband .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+
+/* footer */
+footer{background:var(--navy2);color:#aebfd0;padding:46px 20px 30px;font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:30px;justify-content:space-between;align-items:flex-start}
+footer .nm{color:#fff;font-weight:900;font-size:20px}
+footer .ct{display:grid;gap:8px}
+footer .ct a{color:#cfe0ee;display:flex;align-items:center;gap:9px}
+footer .ct a:hover{color:#fff}
+footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:30px;padding-top:20px;text-align:center;color:#8097ad;font-size:13px}
+
+@media(max-width:940px){
+  .mods,.pains{grid-template-columns:1fr}
+  .steps,.plans{grid-template-columns:repeat(2,1fr)}
+  .minis{grid-template-columns:1fr}
+  .plan.feat{transform:none}
+}
+@media(max-width:560px){
+  .steps,.plans,.roi .nums{grid-template-columns:1fr}
+  .band{padding:56px 0}
+  .addons table,.addons tbody,.addons tr,.addons td{display:block;width:100%}
+  .addons tr{padding:12px 6px;border-bottom:1px solid var(--line)}
+  .addons tr:last-child{border-bottom:0}
+  .addons td{padding:3px 12px;border-bottom:0}
+  .addons td:last-child{text-align:start}
+}
+.reveal{opacity:0;transform:translateY(22px);transition:.6s ease}
+.reveal.in{opacity:1;transform:none}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap">
-  <div class="logo">
-    <svg class="mark" viewBox="0 0 100 100" width="36" height="36" aria-hidden="true" focusable="false"><path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00C6A7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/><rect x="60" y="58" width="7" height="18" fill="#3ED6E3"/><rect x="71" y="46" width="7" height="30" fill="#00C6A7"/><rect x="82" y="34" width="7" height="42" fill="#00C6A7"/></svg>
-    <div class="lockup">
-      <span style="font-weight:800;font-size:19px">ZIMAM</span>
-      <span class="tag" data-i18n="إدارة المشاريع والمستخلصات">إدارة المشاريع والمستخلصات</span>
-    </div>
-  </div>
-  <div class="row">
-    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
-    <a class="btn btn-ghost btn-sm" href="/plans" data-i18n="الباقات">الباقات</a>
-    <a class="btn btn-ghost btn-sm hide" id="admin-btn" href="/owner" data-i18n="🛡️ دخول الإدارة">🛡️ دخول الإدارة</a>
-    <a class="btn btn-ghost btn-sm" id="client-login-btn" href="/app" data-i18n="دخول العملاء">دخول العملاء</a>
-    <a class="btn btn-ghost btn-sm hide" id="system-btn" href="/app" data-i18n="→ النظام">→ النظام</a>
-    <button class="btn btn-ghost btn-sm hide" id="logout-btn" onclick="logout()" data-i18n="خروج">خروج</button>
-    <button class="btn btn-primary btn-sm" onclick="openSignup()" data-i18n="ابدأ الآن">ابدأ الآن</button>
-  </div>
-</div></div>
 
-<div class="wrap">
-  <div class="hero">
-    <span class="pill" data-i18n="☁️ نظام سحابي — بدون تثبيت · يعمل على الجوال والحاسب">☁️ نظام سحابي — بدون تثبيت · يعمل على الجوال والحاسب</span>
-    <div class="position-tag" data-i18n="وضوح للكميات. تحكّم كامل في مشاريعك.">وضوح للكميات. تحكّم كامل في مشاريعك.</div>
-    <h1><span data-i18n="أدر مشاريعك ومستخلصاتك">أدر مشاريعك ومستخلصاتك</span><br><span data-i18n="من مكان واحد">من مكان واحد</span></h1>
-    <p class="sub" data-i18n="جداول الكميات، الإنتاجية اليومية، اعتمادات الاستشاري، مستخلصات الشركة ومقاولي الباطن، والأرشيف الكامل — في نظام واحد آمن. اشترك أونلاين وابدأ خلال دقائق.">جداول الكميات، الإنتاجية اليومية، اعتمادات الاستشاري، مستخلصات الشركة ومقاولي الباطن، والأرشيف الكامل — في نظام واحد آمن. اشترك أونلاين وابدأ خلال دقائق.</p>
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="زمام">
+      <svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true" focusable="false">
+        <path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00c6a7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
+        <rect x="60" y="58" width="7" height="18" fill="#3ed6e3"/>
+        <rect x="71" y="46" width="7" height="30" fill="#00c6a7"/>
+        <rect x="82" y="34" width="7" height="42" fill="#00c6a7"/>
+      </svg>
+      <span class="lock"><span class="nm" data-i18n="زمام">زمام</span><span class="tg" data-i18n="إدارة ربحية المشاريع والمستخلصات">إدارة ربحية المشاريع والمستخلصات</span></span>
+    </a>
+    <button class="burger" aria-label="القائمة" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+    <nav class="nav" id="nav">
+      <a class="lnk" href="#modules" data-i18n="المزايا">المزايا</a>
+      <a class="lnk" href="#how" data-i18n="كيف يعمل">كيف يعمل</a>
+      <a class="lnk" href="#pricing" data-i18n="الباقات">الباقات</a>
+      <a class="lnk" href="#faq" data-i18n="الأسئلة">الأسئلة</a>
+      <span class="sep"></span>
+      <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
+      <a class="btn btn-ghost btn-sm hide" id="admin-btn" href="/owner" data-i18n="🛡️ دخول الإدارة">🛡️ دخول الإدارة</a>
+      <a class="btn btn-ghost btn-sm" id="client-login-btn" href="/app" data-i18n="دخول العملاء">دخول العملاء</a>
+      <a class="btn btn-ghost btn-sm hide" id="system-btn" href="/app" data-i18n="→ النظام">→ النظام</a>
+      <button class="btn btn-ghost btn-sm hide" id="logout-btn" onclick="logout()" data-i18n="خروج">خروج</button>
+      <a class="btn btn-primary btn-sm" href="#contact" data-i18n="اطلب عرضاً">اطلب عرضاً</a>
+    </nav>
+  </div>
+</header>
+
+<a id="top"></a>
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="wrap">
+    <span class="pill" data-i18n="☁️ نظام سحابي سعودي — بدون تثبيت · يعمل على الجوال والحاسب">☁️ نظام سحابي سعودي — بدون تثبيت · يعمل على الجوال والحاسب</span>
+    <h1><span data-i18n="اعرف أين تربح وأين">اعرف أين تربح وأين</span> <span class="hl" data-i18n="تخسر">تخسر</span><br><span data-i18n="في كل بند من مشروعك">في كل بند من مشروعك</span></h1>
+    <p class="sub"><span data-i18n="زمام يربط المواد بالإنتاجية، ويُثبّت أسعار الباطن، ويتحقّق آلياً من المستخلصات، ويوزّع المصاريف العمومية — ليعطيك ">زمام يربط المواد بالإنتاجية، ويُثبّت أسعار الباطن، ويتحقّق آلياً من المستخلصات، ويوزّع المصاريف العمومية — ليعطيك </span><b style="color:#fff" data-i18n="صافي ربحك الحقيقي لكل بند ولكل مقاول">صافي ربحك الحقيقي لكل بند ولكل مقاول</b><span data-i18n="، بالأرقام لا بالتخمين.">، بالأرقام لا بالتخمين.</span></p>
     <div class="cta">
-      <button class="btn btn-primary" onclick="openSignup()" data-i18n="🚀 اشترك الآن">🚀 اشترك الآن</button>
-      <a class="btn btn-ghost" href="/plans" data-i18n="عرض الأسعار">عرض الأسعار</a>
+      <a class="btn btn-primary btn-lg" href="#contact" data-i18n="🚀 اطلب عرضاً تجريبياً">🚀 اطلب عرضاً تجريبياً</a>
+      <a class="btn btn-ghost btn-lg" href="#modules" data-i18n="استعرض المزايا">استعرض المزايا</a>
+    </div>
+    <div class="trust">
+      <span>👥 <b data-i18n="مستخدمون غير محدودون">مستخدمون غير محدودون</b></span>
+      <span data-i18n="🔒 عزل كامل لبيانات كل عميل">🔒 عزل كامل لبيانات كل عميل</span>
+      <span data-i18n="🧾 متوافق مع فوترة ZATCA">🧾 متوافق مع فوترة ZATCA</span>
+      <span>🏗️ <span data-i18n="منتج من شركة">منتج من شركة</span> <b data-i18n="بصير">بصير</b></span>
     </div>
   </div>
+</section>
 
-  <div class="grid g3 feat-grid">
-    <div class="card feat"><div class="ic">📊</div><h3 data-i18n="جداول الكميات والمستخلصات">جداول الكميات والمستخلصات</h3><p data-i18n="BOQ كامل، احتساب تلقائي للمستخلص، ضريبة ومحتجزات ودفعات مقدمة.">BOQ كامل، احتساب تلقائي للمستخلص، ضريبة ومحتجزات ودفعات مقدمة.</p></div>
-    <div class="card feat"><div class="ic">📷</div><h3 data-i18n="الإنتاجية اليومية الموثّقة">الإنتاجية اليومية الموثّقة</h3><p data-i18n="رفع يومي بالصور مع ختم التاريخ والموقع الجغرافي واسم المشروع.">رفع يومي بالصور مع ختم التاريخ والموقع الجغرافي واسم المشروع.</p></div>
-    <div class="card feat"><div class="ic">✅</div><h3 data-i18n="اعتمادات الاستشاري">اعتمادات الاستشاري</h3><p data-i18n="كل كمية معتمدة مربوطة باستلام موقّع، ونسبها لمقاول الباطن الصحيح.">كل كمية معتمدة مربوطة باستلام موقّع، ونسبها لمقاول الباطن الصحيح.</p></div>
-    <div class="card feat"><div class="ic">🧱</div><h3 data-i18n="مقاولو الباطن">مقاولو الباطن</h3><p data-i18n="عقود وأسعار ومستخلصات ومدفوعات مقاولي الباطن مع ضوابط منع التلاعب.">عقود وأسعار ومستخلصات ومدفوعات مقاولي الباطن مع ضوابط منع التلاعب.</p></div>
-    <div class="card feat"><div class="ic">🗂️</div><h3 data-i18n="الأرشيف والمستندات">الأرشيف والمستندات</h3><p data-i18n="كل ملف مرفق محفوظ ومنظّم في مجلدات يومية يسهل الرجوع إليها.">كل ملف مرفق محفوظ ومنظّم في مجلدات يومية يسهل الرجوع إليها.</p></div>
-    <div class="card feat"><div class="ic">🔒</div><h3 data-i18n="صلاحيات وأمان">صلاحيات وأمان</h3><p data-i18n="أدوار دقيقة (مالك/مدير مشاريع/مهندس موقع) وعزل كامل لبيانات كل عميل.">أدوار دقيقة (مالك/مدير مشاريع/مهندس موقع) وعزل كامل لبيانات كل عميل.</p></div>
+<!-- ===== PAINS ===== -->
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker" data-i18n="المشكلة">المشكلة</div>
+      <h2 data-i18n="أرباحك تتسرّب من حيث لا تراها">أرباحك تتسرّب من حيث لا تراها</h2>
+      <p data-i18n="أغلب المقاولين يديرون الربحية بالإكسل — فتضيع الفروقات الصغيرة التي تلتهم هامش المشروع.">أغلب المقاولين يديرون الربحية بالإكسل — فتضيع الفروقات الصغيرة التي تلتهم هامش المشروع.</p>
+    </div>
+    <div class="pains">
+      <div class="pain reveal"><div class="x">⚠️</div><div><h4 data-i18n="هدر وسرقة مواد لا تُكتشف">هدر وسرقة مواد لا تُكتشف</h4><p data-i18n="مقاول يسحب من المستودع أضعاف ما ينتجه — ولا أحد يقارن معدّل الاستهلاك.">مقاول يسحب من المستودع أضعاف ما ينتجه — ولا أحد يقارن معدّل الاستهلاك.</p></div></div>
+      <div class="pain reveal"><div class="x">📑</div><div><h4 data-i18n="مستخلصات مُطالَب بها مرتين">مستخلصات مُطالَب بها مرتين</h4><p data-i18n="استلام استشاري واحد يُحسب لأكثر من مقاول أو يُكرَّر — بلا تحقّق.">استلام استشاري واحد يُحسب لأكثر من مقاول أو يُكرَّر — بلا تحقّق.</p></div></div>
+      <div class="pain reveal"><div class="x">💸</div><div><h4 data-i18n="أسعار باطن متفاوتة للبند نفسه">أسعار باطن متفاوتة للبند نفسه</h4><p data-i18n="نفس البند يُعطى بسعرين مختلفين، فلا تعرف ربحك الحقيقي منه.">نفس البند يُعطى بسعرين مختلفين، فلا تعرف ربحك الحقيقي منه.</p></div></div>
+      <div class="pain reveal"><div class="x">🧮</div><div><h4 data-i18n="ربح ظاهري لا حقيقي">ربح ظاهري لا حقيقي</h4><p data-i18n="الرواتب والإيجارات والعدد لا تُحمَّل على البنود، فالصافي الذي تراه مُضلِّل.">الرواتب والإيجارات والعدد لا تُحمَّل على البنود، فالصافي الذي تراه مُضلِّل.</p></div></div>
+    </div>
   </div>
+</section>
 
-  <section id="why">
-    <div class="sec-title"><h2 data-i18n="لماذا تشتري نظام زمام؟">لماذا تشتري نظام زمام؟</h2><p data-i18n="صُمّم خصيصاً للمقاول الصغير والمتوسط — ينظّم مشروعك ويُسرّع تحصيل مستخلصاتك دون تعقيد أو تكاليف ضخمة.">صُمّم خصيصاً للمقاول الصغير والمتوسط — ينظّم مشروعك ويُسرّع تحصيل مستخلصاتك دون تعقيد أو تكاليف ضخمة.</p></div>
-    <div class="grid g3 why">
-      <div class="card"><div class="ic">💸</div><h3 data-i18n="حصّل مستخلصاتك أسرع">حصّل مستخلصاتك أسرع</h3><p data-i18n="كل كمية مربوطة باعتماد موقّع من الاستشاري، فيُعتمد مستخلصك بلا جدال ويصل تحصيلك أسرع ونزاعات أقل.">كل كمية مربوطة باعتماد موقّع من الاستشاري، فيُعتمد مستخلصك بلا جدال ويصل تحصيلك أسرع ونزاعات أقل.</p></div>
-      <div class="card"><div class="ic">🧾</div><h3 data-i18n="وداعاً لإكسل المبعثر">وداعاً لإكسل المبعثر</h3><p data-i18n="جدول الكميات والمستخلصات والإنتاجية في نظام واحد — لا ملفات ضائعة ولا نسخ متضاربة بين الموقع والمكتب.">جدول الكميات والمستخلصات والإنتاجية في نظام واحد — لا ملفات ضائعة ولا نسخ متضاربة بين الموقع والمكتب.</p></div>
-      <div class="card"><div class="ic">🛡️</div><h3 data-i18n="احمِ أموالك من التلاعب">احمِ أموالك من التلاعب</h3><p data-i18n="ضوابط آلية تمنع تضخيم كميات مقاول الباطن أو تكرارها أو صرف أكثر مما اعتمده الاستشاري.">ضوابط آلية تمنع تضخيم كميات مقاول الباطن أو تكرارها أو صرف أكثر مما اعتمده الاستشاري.</p></div>
-      <div class="card"><div class="ic">📸</div><h3 data-i18n="إثبات ميداني لا يُنكَر">إثبات ميداني لا يُنكَر</h3><p data-i18n="صور الإنجاز اليومي مختومة تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — مرجعك عند أي خلاف.">صور الإنجاز اليومي مختومة تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — مرجعك عند أي خلاف.</p></div>
-      <div class="card"><div class="ic">📊</div><h3 data-i18n="المالك يرى كل شيء من جواله">المالك يرى كل شيء من جواله</h3><p data-i18n="نسبة الإنجاز، المستخلصات المعلّقة، مديونية مقاولي الباطن، والتنبيهات — لحظياً ومن أي مكان.">نسبة الإنجاز، المستخلصات المعلّقة، مديونية مقاولي الباطن، والتنبيهات — لحظياً ومن أي مكان.</p></div>
-      <div class="card"><div class="ic">⚙️</div><h3 data-i18n="بلا سيرفرات ولا مبرمجين">بلا سيرفرات ولا مبرمجين</h3><p data-i18n="اشتراك شهري بسيط، نسخ احتياطية وتحديثات تلقائية، يعمل من المتصفح على الجوال والحاسب.">اشتراك شهري بسيط، نسخ احتياطية وتحديثات تلقائية، يعمل من المتصفح على الجوال والحاسب.</p></div>
-      <div class="card"><div class="ic">💰</div><h3 data-i18n="تكلفة على مقاسك">تكلفة على مقاسك</h3><p data-i18n="ادفع فقط عن المشاريع الفعّالة؛ أضِف مشروعاً عند ترسيته وأوقفه عند تسليمه — بلا التزامات طويلة.">ادفع فقط عن المشاريع الفعّالة؛ أضِف مشروعاً عند ترسيته وأوقفه عند تسليمه — بلا التزامات طويلة.</p></div>
-      <div class="card"><div class="ic">🕒</div><h3 data-i18n="جاهز خلال دقائق">جاهز خلال دقائق</h3><p data-i18n="سجّل، ادفع، وابدأ العمل اليوم — واجهة عربية سهلة بلا تركيب ولا تدريب طويل.">سجّل، ادفع، وابدأ العمل اليوم — واجهة عربية سهلة بلا تركيب ولا تدريب طويل.</p></div>
-      <div class="card"><div class="ic">👷</div><h3 data-i18n="انضباط فريق الموقع">انضباط فريق الموقع</h3><p data-i18n="أدوار واضحة (مالك / مدير مشاريع / مهندس موقع) وتذكير يومي تلقائي لرفع الإنتاجية.">أدوار واضحة (مالك / مدير مشاريع / مهندس موقع) وتذكير يومي تلقائي لرفع الإنتاجية.</p></div>
+<!-- ===== MODULES ===== -->
+<section class="band alt" id="modules">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker" data-i18n="ماذا يقدّم زمام">ماذا يقدّم زمام</div>
+      <h2 data-i18n="ستّ شاشات تمنحك السيطرة الكاملة على الربحية">ستّ شاشات تمنحك السيطرة الكاملة على الربحية</h2>
+      <p data-i18n="كل شاشة تحلّ مشكلة حقيقية في موقعك — من سحب المادة حتى صافي الربح.">كل شاشة تحلّ مشكلة حقيقية في موقعك — من سحب المادة حتى صافي الربح.</p>
+    </div>
+    <div class="mods">
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">📊</div><div><div class="num" data-i18n="المزية 01">المزية 01</div><h3 data-i18n="المواد مقابل الإنتاجية">المواد مقابل الإنتاجية</h3></div></div>
+        <p data-i18n="يربط ما سحبه كل مقاول باطن أو عمالة ذاتية من المستودع بما أنتجه فعلاً من كل بند، ثم يقارن معدّل استهلاك المواد بينهم.">يربط ما سحبه كل مقاول باطن أو عمالة ذاتية من المستودع بما أنتجه فعلاً من كل بند، ثم يقارن معدّل استهلاك المواد بينهم.</p>
+        <ul>
+          <li data-i18n="معدّل استهلاك فعلي لكل مُنفِّذ مقابل معدّل قياسي تحدّده أنت">معدّل استهلاك فعلي لكل مُنفِّذ مقابل معدّل قياسي تحدّده أنت</li>
+          <li data-i18n="تنبيه تلقائي عند أي تفاوت غير مبرَّر في الاستهلاك">تنبيه تلقائي عند أي تفاوت غير مبرَّر في الاستهلاك</li>
+          <li data-i18n="تحليل لكل فيلا/وحدة على حدة">تحليل لكل فيلا/وحدة على حدة</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: تكشف الهدر وسوء الاستخدام والسرقة بالأرقام، لا بالتخمين.">النتيجة: تكشف الهدر وسوء الاستخدام والسرقة بالأرقام، لا بالتخمين.</div>
+      </div>
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">🏬</div><div><div class="num" data-i18n="المزية 02">المزية 02</div><h3 data-i18n="المستودع بالتسعير بالدفعة">المستودع بالتسعير بالدفعة</h3></div></div>
+        <p data-i18n="تورّد المواد بسعر الوحدة لكل دفعة — ونفس المادة بسعر مختلف تُعامَل كدفعة مستقلّة. وعند الصرف لكل مقاول أو فيلا يحتسب النظام القيمة بالريال فوراً.">تورّد المواد بسعر الوحدة لكل دفعة — ونفس المادة بسعر مختلف تُعامَل كدفعة مستقلّة. وعند الصرف لكل مقاول أو فيلا يحتسب النظام القيمة بالريال فوراً.</p>
+        <ul>
+          <li data-i18n="سعر وحدة مستقل لكل دفعة توريد (نفس الصنف بسعرين = دفعتان)">سعر وحدة مستقل لكل دفعة توريد (نفس الصنف بسعرين = دفعتان)</li>
+          <li data-i18n="قيمة مصروفة وأرصدة محدّثة بالريال لحظياً">قيمة مصروفة وأرصدة محدّثة بالريال لحظياً</li>
+          <li data-i18n="مطابقة فواتير الشراء مع ما دخل المستودع فعلاً">مطابقة فواتير الشراء مع ما دخل المستودع فعلاً</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: كل مادة مُسعّرة بدقّة، وتكلفة البند مبنية على السعر الفعلي لا متوسط تقريبي.">النتيجة: كل مادة مُسعّرة بدقّة، وتكلفة البند مبنية على السعر الفعلي لا متوسط تقريبي.</div>
+      </div>
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">✅</div><div><div class="num" data-i18n="المزية 03">المزية 03</div><h3 data-i18n="التحقّق الآلي للمستخلصات">التحقّق الآلي للمستخلصات</h3></div></div>
+        <p data-i18n="يطابق زمام الكميات المطالَب بها مع ما اعتمده الاستشاري في ملفات الاستلام (WIR)، ويكشف أي استلام استُخدم مرّتين أو نُسب لأكثر من مقاول.">يطابق زمام الكميات المطالَب بها مع ما اعتمده الاستشاري في ملفات الاستلام (WIR)، ويكشف أي استلام استُخدم مرّتين أو نُسب لأكثر من مقاول.</p>
+        <ul>
+          <li data-i18n="كل كمية معتمدة مربوطة بملف استلام موقّع">كل كمية معتمدة مربوطة بملف استلام موقّع</li>
+          <li data-i18n="كشف الاستلام المكرّر أو المنسوب لأكثر من مقاول">كشف الاستلام المكرّر أو المنسوب لأكثر من مقاول</li>
+          <li data-i18n="حماية من الإدخال اليدوي القابل للتلاعب">حماية من الإدخال اليدوي القابل للتلاعب</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: حماية مباشرة من تضخيم المستخلصات والتجاوزات.">النتيجة: حماية مباشرة من تضخيم المستخلصات والتجاوزات.</div>
+      </div>
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">🧾</div><div><div class="num" data-i18n="المزية 04">المزية 04</div><h3 data-i18n="أسعار الباطن المعتمدة">أسعار الباطن المعتمدة</h3></div></div>
+        <p data-i18n="أنت — المالك — تثبّت سعراً معتمداً واحداً لكل بند، فلا يُعطى نفس البند بسعرين. وبناءً عليه يحسب النظام ربح أو خسارة كل بند.">أنت — المالك — تثبّت سعراً معتمداً واحداً لكل بند، فلا يُعطى نفس البند بسعرين. وبناءً عليه يحسب النظام ربح أو خسارة كل بند.</p>
+        <ul>
+          <li data-i18n="سعر معتمد واحد لكل بند يضبطه المالك">سعر معتمد واحد لكل بند يضبطه المالك</li>
+          <li data-i18n="ربح/خسارة البند = سعرنا − سعر الباطن − تكلفة المواد">ربح/خسارة البند = سعرنا − سعر الباطن − تكلفة المواد</li>
+          <li data-i18n="تفويض مدير المشروع لاعتماد الأسعار في مشاريع محدّدة">تفويض مدير المشروع لاعتماد الأسعار في مشاريع محدّدة</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: تحكّم مركزي في التسعير، وربحية كل بند واضحة فوراً.">النتيجة: تحكّم مركزي في التسعير، وربحية كل بند واضحة فوراً.</div>
+      </div>
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">📐</div><div><div class="num" data-i18n="المزية 05">المزية 05</div><h3 data-i18n="تكلفة الوحدة لكل مُنفِّذ">تكلفة الوحدة لكل مُنفِّذ</h3></div></div>
+        <p data-i18n="حين يشتغل في البند الواحد أكثر من مقاول، يعرض لك زمام ربح أو خسارة كل واحد على حِدة — فتعرف بالاسم والرقم مَن يربحك ومَن يخسّرك.">حين يشتغل في البند الواحد أكثر من مقاول، يعرض لك زمام ربح أو خسارة كل واحد على حِدة — فتعرف بالاسم والرقم مَن يربحك ومَن يخسّرك.</p>
+        <ul>
+          <li data-i18n="مقارنة كل مقاول باطن والعمالة الذاتية في نفس البند">مقارنة كل مقاول باطن والعمالة الذاتية في نفس البند</li>
+          <li data-i18n="فلترة بمقاول محدّد ولوحة تجمع الأكثر كلفةً عليك">فلترة بمقاول محدّد ولوحة تجمع الأكثر كلفةً عليك</li>
+          <li data-i18n="ربح/خسارة لكل مُنفِّذ محسوبة بعد المواد">ربح/خسارة لكل مُنفِّذ محسوبة بعد المواد</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: قرارات إسناد مبنية على الأداء الحقيقي لكل مقاول.">النتيجة: قرارات إسناد مبنية على الأداء الحقيقي لكل مقاول.</div>
+      </div>
+
+      <div class="mod reveal">
+        <div class="top"><div class="ic">🧮</div><div><div class="num" data-i18n="المزية 06">المزية 06</div><h3 data-i18n="المصاريف العمومية">المصاريف العمومية</h3></div></div>
+        <p data-i18n="يجمع زمام الرواتب والإيجارات والعدد والنثريات خلال الفترة، ويوزّعها على البنود المنفّذة بنسبة قيمة كل بند.">يجمع زمام الرواتب والإيجارات والعدد والنثريات خلال الفترة، ويوزّعها على البنود المنفّذة بنسبة قيمة كل بند.</p>
+        <ul>
+          <li data-i18n="تجميع كل المصاريف غير المباشرة خلال الفترة">تجميع كل المصاريف غير المباشرة خلال الفترة</li>
+          <li data-i18n="توزيع عادل على البنود بنسبة قيمتها المنفّذة">توزيع عادل على البنود بنسبة قيمتها المنفّذة</li>
+          <li data-i18n="صافي ربح حقيقي لكل بند بعد كل التكاليف">صافي ربح حقيقي لكل بند بعد كل التكاليف</li>
+        </ul>
+        <div class="gain" data-i18n="النتيجة: تعرف صافي ربحك الفعلي — لا الربح الظاهري قبل تحميل المصاريف.">النتيجة: تعرف صافي ربحك الفعلي — لا الربح الظاهري قبل تحميل المصاريف.</div>
+      </div>
+
     </div>
 
-    <div class="ba">
-      <div class="col before"><h4 data-i18n="❌ قبل نظام زمام">❌ قبل نظام زمام</h4><ul>
-        <li data-i18n="جداول إكسل متفرقة وملفات تضيع بين الموقع والمكتب">جداول إكسل متفرقة وملفات تضيع بين الموقع والمكتب</li>
-        <li data-i18n="مستخلصات تتأخر وتُرفض لنقص المستندات">مستخلصات تتأخر وتُرفض لنقص المستندات</li>
-        <li data-i18n="كميات مقاولي الباطن بلا رقابة وعرضة للتلاعب">كميات مقاولي الباطن بلا رقابة وعرضة للتلاعب</li>
-        <li data-i18n="صور إنجاز بلا تاريخ ولا موقع موثّق">صور إنجاز بلا تاريخ ولا موقع موثّق</li>
-        <li data-i18n="المالك لا يعرف وضع مشاريعه إلا بزيارة الموقع">المالك لا يعرف وضع مشاريعه إلا بزيارة الموقع</li>
-      </ul></div>
-      <div class="col after"><h4 data-i18n="✅ بعد نظام زمام">✅ بعد نظام زمام</h4><ul>
-        <li data-i18n="نظام واحد سحابي يجمع كل بيانات المشروع">نظام واحد سحابي يجمع كل بيانات المشروع</li>
-        <li data-i18n="مستخلص معتمد بمستندات واستلامات موقّعة">مستخلص معتمد بمستندات واستلامات موقّعة</li>
-        <li data-i18n="رقابة آلية تمنع تجاوز الكميات المعتمدة">رقابة آلية تمنع تجاوز الكميات المعتمدة</li>
-        <li data-i18n="توثيق مختوم بالتاريخ والموقع لكل صورة">توثيق مختوم بالتاريخ والموقع لكل صورة</li>
-        <li data-i18n="متابعة لحظية من الجوال لكل المشاريع والمبالغ">متابعة لحظية من الجوال لكل المشاريع والمبالغ</li>
-      </ul></div>
+    <div class="minis">
+      <div class="mini reveal"><div class="ic">📋</div><h4 data-i18n="جداول الكميات والمستخلصات">جداول الكميات والمستخلصات</h4><p data-i18n="BOQ كامل مع احتساب تلقائي للمستخلص والضريبة والمحتجزات والدُّفعات المقدّمة.">BOQ كامل مع احتساب تلقائي للمستخلص والضريبة والمحتجزات والدُّفعات المقدّمة.</p></div>
+      <div class="mini reveal"><div class="ic">🔐</div><h4 data-i18n="صلاحيات وأمان">صلاحيات وأمان</h4><p data-i18n="أدوار دقيقة (مالك/مدير مشاريع/مالية/مهندس موقع) وعزل كامل لبيانات كل عميل.">أدوار دقيقة (مالك/مدير مشاريع/مالية/مهندس موقع) وعزل كامل لبيانات كل عميل.</p></div>
+      <div class="mini reveal"><div class="ic">🗂️</div><h4 data-i18n="الأرشيف والمستندات">الأرشيف والمستندات</h4><p data-i18n="كل صورة وملف مرفق محفوظ ومنظّم بالتاريخ والموقع، يسهل الرجوع إليه.">كل صورة وملف مرفق محفوظ ومنظّم بالتاريخ والموقع، يسهل الرجوع إليه.</p></div>
     </div>
-  </section>
-
-  <section id="pricing">
-    <div class="sec-title"><h2 data-i18n="تسعير بسيط — لكل مشروع">تسعير بسيط — لكل مشروع</h2><p data-i18n="تدفع فقط عن المشاريع التي تحتاجها. أضِف أو أوقِف في أي وقت.">تدفع فقط عن المشاريع التي تحتاجها. أضِف أو أوقِف في أي وقت.</p></div>
-    <div class="grid g2" id="pricing-cards" style="max-width:760px;margin:0 auto"></div>
-    <p class="center muted" style="margin-top:16px;font-size:13px" id="vat-note"></p>
-  </section>
-
-  <section id="tutorial">
-    <div class="sec-title"><h2 data-i18n="دليل الاستخدام الكامل — خطوة بخطوة">دليل الاستخدام الكامل — خطوة بخطوة</h2><p data-i18n="من التسجيل حتى رفع المستخلص وإدارة مقاولي الباطن. رحلة مشروعك كاملة.">من التسجيل حتى رفع المستخلص وإدارة مقاولي الباطن. رحلة مشروعك كاملة.</p></div>
-    <div class="panel" style="max-width:820px;margin:0 auto">
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">1</span> <span data-i18n="البداية: الحساب والدفع">البداية: الحساب والدفع</span></div>
-        <div class="tut-step"><div class="num">1</div><div class="body"><h4 data-i18n="سجّل حسابك">سجّل حسابك</h4><p data-i18n="اضغط «ابدأ الآن»، وأدخل اسم الشركة والمالك، واسم مستخدم وكلمة مرور للدخول، ثم اسم أول مشروع واختر باقته (15 أو 20 جيجابايت). دقيقة واحدة فقط.">اضغط «ابدأ الآن»، وأدخل اسم الشركة والمالك، واسم مستخدم وكلمة مرور للدخول، ثم اسم أول مشروع واختر باقته (15 أو 20 جيجابايت). دقيقة واحدة فقط.</p></div></div>
-        <div class="tut-step"><div class="num">2</div><div class="body"><h4 data-i18n="ادفع وفعّل فوراً">ادفع وفعّل فوراً</h4><p data-i18n="ادفع اشتراك أول مشروع بالبطاقة (Visa / Mada / Apple Pay) عبر بوابة Tap الآمنة — بيانات بطاقتك لا تمر عبر خوادمنا. بمجرد نجاح الدفع يُفعّل حسابك وتدخل النظام مباشرة، ويتجدد الاشتراك شهرياً تلقائياً.">ادفع اشتراك أول مشروع بالبطاقة (Visa / Mada / Apple Pay) عبر بوابة Tap الآمنة — بيانات بطاقتك لا تمر عبر خوادمنا. بمجرد نجاح الدفع يُفعّل حسابك وتدخل النظام مباشرة، ويتجدد الاشتراك شهرياً تلقائياً.</p></div></div>
-      </div>
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">2</span> <span data-i18n="تجهيز المشروع">تجهيز المشروع</span></div>
-        <div class="tut-step"><div class="num">3</div><div class="body"><h4><span data-i18n="افتح مشروعك">افتح مشروعك</span> <span class="tut-chip" data-i18n="🗂 المشاريع">🗂 المشاريع</span></h4><p data-i18n="من تبويب «المشاريع» اضغط «فتح المشروع» لتدخل لوحة تحكمه. (لإضافة مشروع جديد لاحقاً، تضيفه وتدفعه من صفحة «الاشتراك» فيُفعّل مباشرة.)">من تبويب «المشاريع» اضغط «فتح المشروع» لتدخل لوحة تحكمه. (لإضافة مشروع جديد لاحقاً، تضيفه وتدفعه من صفحة «الاشتراك» فيُفعّل مباشرة.)</p></div></div>
-        <div class="tut-step"><div class="num">4</div><div class="body"><h4><span data-i18n="ارفع جدول الكميات (BOQ)">ارفع جدول الكميات (BOQ)</span> <span class="tut-chip" data-i18n="📋 جدول الكميات">📋 جدول الكميات</span></h4><p data-i18n="أضف بنود المشروع (الوصف، الوحدة، الكمية، السعر) يدوياً أو جلباً من «قاعدة الأسعار»، وحدّد نطاق كل بند: تنفيذ ذاتي أو مقاول باطن. يمكنك ترتيبها كبنود رئيسية وفرعية.">أضف بنود المشروع (الوصف، الوحدة، الكمية، السعر) يدوياً أو جلباً من «قاعدة الأسعار»، وحدّد نطاق كل بند: تنفيذ ذاتي أو مقاول باطن. يمكنك ترتيبها كبنود رئيسية وفرعية.</p></div></div>
-        <div class="tut-step"><div class="num">5</div><div class="body"><h4 data-i18n="اضبط إعدادات المشروع">اضبط إعدادات المشروع</h4><p data-i18n="حدّد نسبة ضريبة القيمة المضافة، نسبة المحتجزات (الضمان)، الدفعة المقدمة ونسبة استردادها، ونوع المشروع ووحداته (فلل/أدوار/…).">حدّد نسبة ضريبة القيمة المضافة، نسبة المحتجزات (الضمان)، الدفعة المقدمة ونسبة استردادها، ونوع المشروع ووحداته (فلل/أدوار/…).</p></div></div>
-      </div>
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">3</span> <span data-i18n="التنفيذ اليومي في الموقع">التنفيذ اليومي في الموقع</span></div>
-        <div class="tut-step"><div class="num">6</div><div class="body"><h4><span data-i18n="اعرف ماذا تنفّذ اليوم">اعرف ماذا تنفّذ اليوم</span> <span class="tut-chip" data-i18n="🧭 خطة العمل">🧭 خطة العمل</span></h4><p data-i18n="يرتّب لك النظام البنود الجاهزة للتنفيذ حسب الأسبقيات (ما يسبق ما) والعوائق، فيعرف مهندس الموقع أولوياته فوراً.">يرتّب لك النظام البنود الجاهزة للتنفيذ حسب الأسبقيات (ما يسبق ما) والعوائق، فيعرف مهندس الموقع أولوياته فوراً.</p></div></div>
-        <div class="tut-step"><div class="num">7</div><div class="body"><h4><span data-i18n="سجّل الإنتاجية اليومية بالصور">سجّل الإنتاجية اليومية بالصور</span> <span class="tut-chip" data-i18n="👷 الإنتاجية">👷 الإنتاجية</span></h4><p data-i18n="أدخل الكمية المنفذة لكل بند، وأرفق صور الموقع — تُختم تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — واربط التنفيذ بمقاول الباطن المنفّذ إن وجد. كل يومية محفوظة ولا يُعدّلها مهندس الموقع بعد رفعها.">أدخل الكمية المنفذة لكل بند، وأرفق صور الموقع — تُختم تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — واربط التنفيذ بمقاول الباطن المنفّذ إن وجد. كل يومية محفوظة ولا يُعدّلها مهندس الموقع بعد رفعها.</p></div></div>
-        <div class="tut-step"><div class="num">8</div><div class="body"><h4><span data-i18n="وثّق العوائق">وثّق العوائق</span> <span class="tut-chip" data-i18n="🚫 العوائق">🚫 العوائق</span></h4><p data-i18n="سجّل ما يعطّل العمل (تصميم، مواد، طقس…) وأثره على الجدول، ليكون مرجعاً موثّقاً عند المطالبات والتمديدات.">سجّل ما يعطّل العمل (تصميم، مواد، طقس…) وأثره على الجدول، ليكون مرجعاً موثّقاً عند المطالبات والتمديدات.</p></div></div>
-      </div>
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">4</span> <span data-i18n="الاعتماد ورفع المستخلص">الاعتماد ورفع المستخلص</span></div>
-        <div class="tut-step"><div class="num">9</div><div class="body"><h4><span data-i18n="اعتماد الاستشاري للكميات">اعتماد الاستشاري للكميات</span> <span class="tut-chip" data-i18n="📋 جدول الكميات">📋 جدول الكميات</span></h4><p data-i18n="اعتمد الكمية المنفذة وأرفق الاستلام الموقّع من الاستشاري. هذا شرط إلزامي: لا تُرفع أي كمية في مستخلص قبل اعتمادها بمستند موقّع — وهذا ما يحمي مستخلصك من الرفض.">اعتمد الكمية المنفذة وأرفق الاستلام الموقّع من الاستشاري. هذا شرط إلزامي: لا تُرفع أي كمية في مستخلص قبل اعتمادها بمستند موقّع — وهذا ما يحمي مستخلصك من الرفض.</p></div></div>
-        <div class="tut-step"><div class="num">10</div><div class="body"><h4><span data-i18n="أنشئ المستخلص وارفعه">أنشئ المستخلص وارفعه</span> <span class="tut-chip" data-i18n="💰 المستخلصات">💰 المستخلصات</span></h4><p data-i18n="اختر «مستخلص جديد» وحدّد البنود المعتمدة؛ يحسب النظام الإجمالي وضريبة القيمة المضافة والمحتجزات واسترداد الدفعة المقدمة تلقائياً. يُرفع المستخلص للمراجعة والاعتماد ثم تصدر الفاتورة — وكل مستنداته محفوظة في الأرشيف.">اختر «مستخلص جديد» وحدّد البنود المعتمدة؛ يحسب النظام الإجمالي وضريبة القيمة المضافة والمحتجزات واسترداد الدفعة المقدمة تلقائياً. يُرفع المستخلص للمراجعة والاعتماد ثم تصدر الفاتورة — وكل مستنداته محفوظة في الأرشيف.</p></div></div>
-      </div>
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">5</span> <span data-i18n="مقاولو الباطن">مقاولو الباطن</span></div>
-        <div class="tut-step"><div class="num">11</div><div class="body"><h4><span data-i18n="أنشئ مقاول باطن">أنشئ مقاول باطن</span> <span class="tut-chip" data-i18n="🧱 مقاولو الباطن">🧱 مقاولو الباطن</span></h4><p data-i18n="أضف المقاول وعقده وبنوده وأسعاره المتفق عليها، ونسبة المحتجزات الخاصة به.">أضف المقاول وعقده وبنوده وأسعاره المتفق عليها، ونسبة المحتجزات الخاصة به.</p></div></div>
-        <div class="tut-step"><div class="num">12</div><div class="body"><h4 data-i18n="مستخلص المقاول ومدفوعاته">مستخلص المقاول ومدفوعاته</h4><p data-i18n="ارفع مستخلص مقاول الباطن بحدود الكمية المعتمدة له فقط (مع إرفاق مستخلصه واعتمادات الاستشاري إلزامياً)، ثم سجّل دفعاته ومحتجزاته. ضوابط النظام تمنع صرف أكثر من المعتمد.">ارفع مستخلص مقاول الباطن بحدود الكمية المعتمدة له فقط (مع إرفاق مستخلصه واعتمادات الاستشاري إلزامياً)، ثم سجّل دفعاته ومحتجزاته. ضوابط النظام تمنع صرف أكثر من المعتمد.</p></div></div>
-      </div>
-
-      <div class="tut-stage">
-        <div class="st-head"><span class="dot">6</span> <span data-i18n="المتابعة والإدارة">المتابعة والإدارة</span></div>
-        <div class="tut-step"><div class="num">13</div><div class="body"><h4><span data-i18n="لوحة التحكم">لوحة التحكم</span> <span class="tut-chip">📊</span></h4><p data-i18n="نظرة شاملة: نسب الإنجاز، المبالغ المنفذة والمعتمدة والمرفوعة، والتنبيهات (بنود تنتظر الاعتماد، مستخلصات تنتظر المراجعة).">نظرة شاملة: نسب الإنجاز، المبالغ المنفذة والمعتمدة والمرفوعة، والتنبيهات (بنود تنتظر الاعتماد، مستخلصات تنتظر المراجعة).</p></div></div>
-        <div class="tut-step"><div class="num">14</div><div class="body"><h4><span data-i18n="الأرشيف والمستندات">الأرشيف والمستندات</span> <span class="tut-chip" data-i18n="📁 الأرشيف">📁 الأرشيف</span></h4><p data-i18n="ارجع لأي استلام أو صورة أو ملف مرفق في أي وقت، منظّمة في مجلدات يومية سهلة البحث.">ارجع لأي استلام أو صورة أو ملف مرفق في أي وقت، منظّمة في مجلدات يومية سهلة البحث.</p></div></div>
-        <div class="tut-step"><div class="num">15</div><div class="body"><h4 data-i18n="المستخدمون والصلاحيات وإضافة المشاريع">المستخدمون والصلاحيات وإضافة المشاريع</h4><p data-i18n="أضف مدير مشاريع ومهندسي موقع بأدوار محددة لكل منهم. ولكل مشروع جديد، أضفه وادفع اشتراكه من صفحة «الاشتراك» فيُفعّل مباشرة.">أضف مدير مشاريع ومهندسي موقع بأدوار محددة لكل منهم. ولكل مشروع جديد، أضفه وادفع اشتراكه من صفحة «الاشتراك» فيُفعّل مباشرة.</p></div></div>
-      </div>
-
-      <div class="center" style="margin-top:20px"><button class="btn btn-primary" onclick="openSignup()" data-i18n="جرّب كل هذا الآن — ابدأ اشتراكك">جرّب كل هذا الآن — ابدأ اشتراكك</button></div>
-    </div>
-  </section>
-
-  <section class="center">
-    <button class="btn btn-primary" style="font-size:16px;padding:14px 28px" onclick="openSignup()" data-i18n="ابدأ اشتراكك الآن">ابدأ اشتراكك الآن</button>
-  </section>
-</div>
-
-<footer><div class="wrap" id="footer-brand">ZIMAM — إدارة المشاريع والمستخلصات · مُقدَّم من شركة بصير التقنية</div></footer>
-
-<!-- نافذة التسجيل -->
-<div class="overlay" id="signup-ov">
-  <div class="modal">
-    <span class="modal-x" onclick="closeSignup()">✕</span>
-    <h2 style="margin-bottom:4px" data-i18n="إنشاء حساب جديد">إنشاء حساب جديد</h2>
-    <p class="muted" style="margin-top:0;font-size:14px" data-i18n="أكمل البيانات ثم تابع للدفع الآمن.">أكمل البيانات ثم تابع للدفع الآمن.</p>
-    <div id="signup-err" class="note note-err hide" role="alert"></div>
-    <div class="field"><label for="su-company" data-i18n="اسم الشركة *">اسم الشركة *</label><input id="su-company" data-i18n-ph="مثال: شركة البناء الحديثة" placeholder="مثال: شركة البناء الحديثة"></div>
-    <div class="formgrid">
-      <div class="field"><label for="su-owner" data-i18n="اسم المالك *">اسم المالك *</label><input id="su-owner" data-i18n-ph="الاسم الكامل" placeholder="الاسم الكامل"></div>
-      <div class="field"><label for="su-phone" data-i18n="الجوال">الجوال</label><input id="su-phone" placeholder="05xxxxxxxx" inputmode="tel"></div>
-    </div>
-    <div class="formgrid">
-      <div class="field"><label for="su-username" data-i18n="اسم المستخدم للدخول *">اسم المستخدم للدخول *</label><input id="su-username" data-i18n-ph="بالإنجليزية" placeholder="بالإنجليزية" autocomplete="username"></div>
-      <div class="field"><label for="su-email" data-i18n="البريد الإلكتروني">البريد الإلكتروني</label><input id="su-email" data-i18n-ph="للإيصالات" placeholder="للإيصالات" inputmode="email"></div>
-    </div>
-    <div class="field"><label for="su-pass" data-i18n="كلمة المرور * (6 أحرف فأكثر)">كلمة المرور * (6 أحرف فأكثر)</label><input id="su-pass" type="password" autocomplete="new-password"></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-    <div class="field"><label for="su-proj" data-i18n="اسم أول مشروع *">اسم أول مشروع *</label><input id="su-proj" data-i18n-ph="مثال: برج الرياض" placeholder="مثال: برج الرياض"></div>
-    <label id="su-tiers-label" data-i18n="اختر باقة المشروع">اختر باقة المشروع</label>
-    <div class="tierpick" id="su-tiers" role="group" aria-labelledby="su-tiers-label"></div>
-    <div class="note note-info" id="su-summary"></div>
-    <button class="btn btn-primary btn-block" id="su-go" style="font-size:15px" onclick="submitSignup()" data-i18n="متابعة للدفع الآمن ←">متابعة للدفع الآمن ←</button>
-    <p class="center muted" style="font-size:12px;margin-top:10px" data-i18n="🔒 الدفع عبر بوابة Tap المرخّصة. بيانات بطاقتك لا تُخزّن لدينا.">🔒 الدفع عبر بوابة Tap المرخّصة. بيانات بطاقتك لا تُخزّن لدينا.</p>
   </div>
-</div>
+</section>
 
-<div class="toast" id="toast"><span></span></div>
+<!-- ===== HOW IT WORKS ===== -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker" data-i18n="البدء بسيط">البدء بسيط</div>
+      <h2 data-i18n="من التوريد إلى الصافي الحقيقي في 4 خطوات">من التوريد إلى الصافي الحقيقي في 4 خطوات</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div class="n">1</div><h4 data-i18n="أدخل مشروعك">أدخل مشروعك</h4><p data-i18n="جدول الكميات، مقاولو الباطن، الفلل/الوحدات — إعداد سريع بمساعدة فريق التأسيس.">جدول الكميات، مقاولو الباطن، الفلل/الوحدات — إعداد سريع بمساعدة فريق التأسيس.</p></div>
+      <div class="step reveal"><div class="n">2</div><h4 data-i18n="سجّل الحركة اليومية">سجّل الحركة اليومية</h4><p data-i18n="توريد وصرف المستودع، الإنتاجية اليومية بالصور، واستلامات الاستشاري.">توريد وصرف المستودع، الإنتاجية اليومية بالصور، واستلامات الاستشاري.</p></div>
+      <div class="step reveal"><div class="n">3</div><h4 data-i18n="اعتمد الأسعار والمستخلصات">اعتمد الأسعار والمستخلصات</h4><p data-i18n="تثبّت أسعار الباطن، ويتحقّق النظام آلياً من الكميات المعتمدة.">تثبّت أسعار الباطن، ويتحقّق النظام آلياً من الكميات المعتمدة.</p></div>
+      <div class="step reveal"><div class="n">4</div><h4 data-i18n="اقرأ الربحية">اقرأ الربحية</h4><p data-i18n="ربح/خسارة كل بند ومُنفِّذ، وصافي المشروع بعد المصاريف العمومية.">ربح/خسارة كل بند ومُنفِّذ، وصافي المشروع بعد المصاريف العمومية.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ROI ===== -->
+<section class="band alt">
+  <div class="wrap">
+    <div class="roi reveal">
+      <h2 data-i18n="زمام لا يُكلّفك — بل يكشف لك أين تخسر">زمام لا يُكلّفك — بل يكشف لك أين تخسر</h2>
+      <p data-i18n="اشتراكك فيه أقل من خسارة بند واحد في مشروع واحد. التسعير قائم على القيمة التي يحميها لك.">اشتراكك فيه أقل من خسارة بند واحد في مشروع واحد. التسعير قائم على القيمة التي يحميها لك.</p>
+      <div class="nums">
+        <div class="n"><b data-i18n="كل بند">كل بند</b><span data-i18n="ربح/خسارة واضح لكل بند ولكل مقاول باطن">ربح/خسارة واضح لكل بند ولكل مقاول باطن</span></div>
+        <div class="n"><b data-i18n="أقل موظفين">أقل موظفين</b><span data-i18n="متابعة آلية تغنيك عن موظفي تدقيق إضافيين">متابعة آلية تغنيك عن موظفي تدقيق إضافيين</span></div>
+        <div class="n"><b data-i18n="صافٍ حقيقي">صافٍ حقيقي</b><span data-i18n="بعد المواد والمصاريف العمومية — لا ربح ورقي">بعد المواد والمصاريف العمومية — لا ربح ورقي</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PRICING ===== -->
+<section class="band" id="pricing">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker" data-i18n="الباقات">الباقات</div>
+      <h2 data-i18n="اشتراك سنوي متدرّج بعدد المشاريع النشطة">اشتراك سنوي متدرّج بعدد المشاريع النشطة</h2>
+      <p><span data-i18n="السعر يتبع قيمة أعمالك لا عدد موظفيك — لذلك كل الباقات تشمل ">السعر يتبع قيمة أعمالك لا عدد موظفيك — لذلك كل الباقات تشمل </span><b data-i18n="مستخدمين غير محدودين">مستخدمين غير محدودين</b><span data-i18n=". أسعار بالريال السعودي.">. أسعار بالريال السعودي.</span></p>
+    </div>
+    <div class="plans">
+
+      <div class="plan reveal">
+        <div class="pname" data-i18n="البداية">البداية</div><div class="pen">Starter</div>
+        <div class="projects" data-i18n="مشروع واحد نشط">مشروع واحد نشط</div>
+        <div class="price">9,900 <small data-i18n="ر.س/سنة">ر.س/سنة</small></div>
+        <div class="seg" data-i18n="≈ 990 ر.س شهرياً">≈ 990 ر.س شهرياً</div>
+        <ul>
+          <li data-i18n="المزايا الست كاملة">المزايا الست كاملة</li>
+          <li data-i18n="مستخدمون غير محدودون">مستخدمون غير محدودون</li>
+          <li data-i18n="تحقّق آلي للمستخلصات">تحقّق آلي للمستخلصات</li>
+          <li data-i18n="دعم فني أساسي">دعم فني أساسي</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact" data-i18n="ابدأ بالبداية">ابدأ بالبداية</a>
+      </div>
+
+      <div class="plan feat reveal">
+        <div class="tag" data-i18n="★ الأكثر طلباً">★ الأكثر طلباً</div>
+        <div class="pname" data-i18n="النمو">النمو</div><div class="pen">Growth</div>
+        <div class="projects" data-i18n="حتى 3 مشاريع نشطة">حتى 3 مشاريع نشطة</div>
+        <div class="price">27,000 <small data-i18n="ر.س/سنة">ر.س/سنة</small></div>
+        <div class="seg" data-i18n="≈ 2,700 ر.س شهرياً">≈ 2,700 ر.س شهرياً</div>
+        <ul>
+          <li data-i18n="كل مزايا البداية">كل مزايا البداية</li>
+          <li data-i18n="حتى 3 مشاريع في آنٍ واحد">حتى 3 مشاريع في آنٍ واحد</li>
+          <li data-i18n="لوحات ربحية ومقارنة المقاولين">لوحات ربحية ومقارنة المقاولين</li>
+          <li data-i18n="دعم فني ذو أولوية">دعم فني ذو أولوية</li>
+        </ul>
+        <a class="btn btn-primary" href="#contact" data-i18n="اطلب عرض النمو">اطلب عرض النمو</a>
+      </div>
+
+      <div class="plan reveal">
+        <div class="pname" data-i18n="الاحترافي">الاحترافي</div><div class="pen">Professional</div>
+        <div class="projects" data-i18n="حتى 8 مشاريع نشطة">حتى 8 مشاريع نشطة</div>
+        <div class="price">65,000 <small data-i18n="ر.س/سنة">ر.س/سنة</small></div>
+        <div class="seg" data-i18n="≈ 6,500 ر.س شهرياً">≈ 6,500 ر.س شهرياً</div>
+        <ul>
+          <li data-i18n="كل مزايا النمو">كل مزايا النمو</li>
+          <li data-i18n="حتى 8 مشاريع في آنٍ واحد">حتى 8 مشاريع في آنٍ واحد</li>
+          <li data-i18n="تفويض مديري المشاريع">تفويض مديري المشاريع</li>
+          <li data-i18n="مدير حساب مخصّص">مدير حساب مخصّص</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact" data-i18n="اطلب العرض">اطلب العرض</a>
+      </div>
+
+      <div class="plan reveal">
+        <div class="pname" data-i18n="المؤسسي">المؤسسي</div><div class="pen">Enterprise</div>
+        <div class="projects" data-i18n="مشاريع غير محدودة / عملاقة">مشاريع غير محدودة / عملاقة</div>
+        <div class="price"><span data-i18n="من">من</span> 149,000 <small data-i18n="ر.س/سنة">ر.س/سنة</small></div>
+        <div class="seg" data-i18n="حسب حجم الأعمال">حسب حجم الأعمال</div>
+        <ul>
+          <li data-i18n="مشاريع غير محدودة">مشاريع غير محدودة</li>
+          <li data-i18n="تكامل ومتطلّبات خاصة">تكامل ومتطلّبات خاصة</li>
+          <li data-i18n="تدريب موسّع واتفاقية خدمة (SLA)">تدريب موسّع واتفاقية خدمة (SLA)</li>
+          <li data-i18n="دعم مؤسسي مخصّص">دعم مؤسسي مخصّص</li>
+        </ul>
+        <a class="btn btn-dark" href="#contact" data-i18n="تواصل مع المبيعات">تواصل مع المبيعات</a>
+      </div>
+
+    </div>
+
+    <div class="addons reveal">
+      <table>
+        <tr><td data-i18n="رسوم تأسيس وتدريب (مرّة واحدة)">رسوم تأسيس وتدريب (مرّة واحدة)</td><td style="color:var(--muted);font-weight:600" data-i18n="إعداد البيانات، ربط المشاريع، تدريب الفريق">إعداد البيانات، ربط المشاريع، تدريب الفريق</td><td>4,900 / 9,900 / 24,900 <span data-i18n="ر.س">ر.س</span></td></tr>
+        <tr><td data-i18n="مشروع إضافي">مشروع إضافي</td><td style="color:var(--muted);font-weight:600" data-i18n="فوق حدّ الباقة أو مشروع عملاق لمرّة">فوق حدّ الباقة أو مشروع عملاق لمرّة</td><td data-i18n="~ 9,000 ر.س / مشروع">~ 9,000 ر.س / مشروع</td></tr>
+        <tr><td data-i18n="خصم الدفع السنوي">خصم الدفع السنوي</td><td style="color:var(--muted);font-weight:600" data-i18n="مقابل الاشتراك الشهري">مقابل الاشتراك الشهري</td><td data-i18n="~ 20% أوفر">~ 20% أوفر</td></tr>
+        <tr><td data-i18n="عرض الإطلاق (السنة الأولى)">عرض الإطلاق (السنة الأولى)</td><td style="color:var(--muted);font-weight:600" data-i18n="عدد محدود من العملاء الأوائل">عدد محدود من العملاء الأوائل</td><td data-i18n="خصم 25–30%">خصم 25–30%</td></tr>
+      </table>
+    </div>
+    <p class="price-note" data-i18n="جميع الأسعار غير شاملة ضريبة القيمة المضافة (15%). الباقات قابلة للترقية في أي وقت مع نمو أعمالك.">جميع الأسعار غير شاملة ضريبة القيمة المضافة (15%). الباقات قابلة للترقية في أي وقت مع نمو أعمالك.</p>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="band alt" id="faq">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker" data-i18n="الأسئلة الشائعة">الأسئلة الشائعة</div><h2 data-i18n="أسئلة يسألها كل مقاول">أسئلة يسألها كل مقاول</h2></div>
+    <div class="faq">
+      <details class="qa reveal"><summary data-i18n="لماذا التسعير بعدد المشاريع لا بعدد المستخدمين؟">لماذا التسعير بعدد المشاريع لا بعدد المستخدمين؟</summary><p data-i18n="لأن قيمة زمام تكبر مع حجم وعدد مشاريعك، لا مع عدد موظفيك. التسعير بالمستخدم يعاقب التبنّي ويمنعك من إضافة فريق الموقع الذي يُدخل بيانات الصرف والإنتاجية — وهي وقود النظام. لذلك كل الباقات تشمل مستخدمين غير محدودين.">لأن قيمة زمام تكبر مع حجم وعدد مشاريعك، لا مع عدد موظفيك. التسعير بالمستخدم يعاقب التبنّي ويمنعك من إضافة فريق الموقع الذي يُدخل بيانات الصرف والإنتاجية — وهي وقود النظام. لذلك كل الباقات تشمل مستخدمين غير محدودين.</p></details>
+      <details class="qa reveal"><summary data-i18n="ماذا يعني «مشروع نشط»؟">ماذا يعني «مشروع نشط»؟</summary><p data-i18n="المشروع قيد التنفيذ والمتابعة داخل النظام. يمكنك أرشفة مشروع مكتمل وفتح غيره ضمن حدّ باقتك، أو إضافة مشروع إضافي عند تجاوز الحدّ.">المشروع قيد التنفيذ والمتابعة داخل النظام. يمكنك أرشفة مشروع مكتمل وفتح غيره ضمن حدّ باقتك، أو إضافة مشروع إضافي عند تجاوز الحدّ.</p></details>
+      <details class="qa reveal"><summary data-i18n="هل بياناتي آمنة ومعزولة؟">هل بياناتي آمنة ومعزولة؟</summary><p data-i18n="نعم. بيانات كل عميل معزولة تماماً عن غيره، مع أدوار وصلاحيات دقيقة تحدّد من يرى ماذا داخل شركتك (مالك/مدير مشاريع/مالية/مهندس موقع).">نعم. بيانات كل عميل معزولة تماماً عن غيره، مع أدوار وصلاحيات دقيقة تحدّد من يرى ماذا داخل شركتك (مالك/مدير مشاريع/مالية/مهندس موقع).</p></details>
+      <details class="qa reveal"><summary data-i18n="هل النظام متوافق مع الفوترة الإلكترونية؟">هل النظام متوافق مع الفوترة الإلكترونية؟</summary><p data-i18n="زمام مُعرَّب بالكامل للمستخلص السعودي ومصمَّم ليتوافق مع متطلّبات الفوترة الإلكترونية (ZATCA).">زمام مُعرَّب بالكامل للمستخلص السعودي ومصمَّم ليتوافق مع متطلّبات الفوترة الإلكترونية (ZATCA).</p></details>
+      <details class="qa reveal"><summary data-i18n="كم يستغرق التأسيس؟">كم يستغرق التأسيس؟</summary><p data-i18n="يتولّى فريق بصير إعداد بياناتك وربط مشاريعك وتدريب فريقك ضمن رسوم التأسيس لمرّة واحدة، لتبدأ باستخدام فعلي صحيح من اليوم الأول.">يتولّى فريق بصير إعداد بياناتك وربط مشاريعك وتدريب فريقك ضمن رسوم التأسيس لمرّة واحدة، لتبدأ باستخدام فعلي صحيح من اليوم الأول.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CONTACT / CTA ===== -->
+<section class="ctaband" id="contact">
+  <div class="wrap">
+    <h2 data-i18n="جرّب زمام على مشروع حقيقي من مشاريعك">جرّب زمام على مشروع حقيقي من مشاريعك</h2>
+    <p data-i18n="اطلب عرضاً تجريبياً، وسنُريك ربحية بنودك الحقيقية بالأرقام. عرض الإطلاق متاح لعدد محدود من العملاء الأوائل.">اطلب عرضاً تجريبياً، وسنُريك ربحية بنودك الحقيقية بالأرقام. عرض الإطلاق متاح لعدد محدود من العملاء الأوائل.</p>
+    <div class="row">
+      <a class="btn btn-primary btn-lg" href="mailto:info@basir.net?subject=طلب%20عرض%20زمام">✉️ info@basir.net</a>
+      <a class="btn btn-ghost btn-lg" id="wa" href="#" data-i18n="💬 تواصل عبر واتساب">💬 تواصل عبر واتساب</a>
+      <a class="btn btn-ghost btn-lg" href="/app" data-i18n="دخول العملاء">دخول العملاء</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="brand" style="margin-bottom:10px">
+        <svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true" focusable="false">
+          <path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00c6a7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
+          <rect x="60" y="58" width="7" height="18" fill="#3ed6e3"/><rect x="71" y="46" width="7" height="30" fill="#00c6a7"/><rect x="82" y="34" width="7" height="42" fill="#00c6a7"/>
+        </svg>
+        <span class="lock"><span class="nm" data-i18n="زمام">زمام</span></span>
+      </div>
+      <p style="max-width:320px" data-i18n="نظام سحابي سعودي لإدارة ربحية مشاريع المقاولات والمستخلصات. منتج من شركة بصير.">نظام سحابي سعودي لإدارة ربحية مشاريع المقاولات والمستخلصات. منتج من شركة بصير.</p>
+    </div>
+    <div class="ct">
+      <strong style="color:#fff" data-i18n="تواصل معنا">تواصل معنا</strong>
+      <a href="mailto:info@basir.net">✉️ info@basir.net</a>
+      <a id="wa2" href="#" data-i18n="💬 واتساب: __ أدخل رقم التواصل __">💬 واتساب: __ أدخل رقم التواصل __</a>
+      <a href="/app" data-i18n="🔑 دخول العملاء">🔑 دخول العملاء</a>
+    </div>
+    <div class="ct">
+      <strong style="color:#fff" data-i18n="روابط">روابط</strong>
+      <a href="#modules" data-i18n="المزايا">المزايا</a>
+      <a href="#pricing" data-i18n="الباقات">الباقات</a>
+      <a href="#faq" data-i18n="الأسئلة الشائعة">الأسئلة الشائعة</a>
+    </div>
+  </div>
+  <div class="copy"><span data-i18n="© ">© </span><span id="yr"></span><span data-i18n=" شركة بصير — جميع الحقوق محفوظة · زمام"> شركة بصير — جميع الحقوق محفوظة · زمام</span></div>
+</footer>
 
 <script src="/saas/shared.js"></script>
 <script>
-var CFG = null, selTier = '15';
+/* سنة التذييل */
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* إظهار تدريجي عند التمرير */
+var io = new IntersectionObserver(function(es){
+  es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+}, {threshold:.12});
+document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+/* إغلاق قائمة الجوال عند النقر على رابط */
+document.querySelectorAll('#nav a').forEach(function(a){
+  a.addEventListener('click', function(){ document.getElementById('nav').classList.remove('open'); });
+});
+
+/* رقم واتساب — ضع الرقم هنا بصيغة دولية بدون + أو أصفار (مثال: 9665XXXXXXXX) */
+var WHATSAPP = ''; // <<< أدخل رقم التواصل هنا
+(function(){
+  var msg = encodeURIComponent('السلام عليكم، أرغب بطلب عرض تجريبي لنظام زمام.');
+  var href = WHATSAPP ? ('https://wa.me/'+WHATSAPP+'?text='+msg) : 'mailto:info@basir.net?subject=طلب%20عرض%20زمام';
+  var w1=document.getElementById('wa'), w2=document.getElementById('wa2');
+  if(w1) w1.href=href;
+  if(w2 && WHATSAPP){ w2.href=href; w2.textContent='💬 واتساب'; }
+})();
+
+/* ---------- ثنائية اللغة ---------- */
 Object.assign(I18N_EN, {
-  'نظام زمام':'ZIMAM', 'دخول العملاء':'Client login', 'ابدأ الآن':'Start now', 'الباقات':'Plans',
-  'إدارة المشاريع والمستخلصات':'Projects & Claims Management',
-  'وضوح للكميات. تحكّم كامل في مشاريعك.':'Clarity for quantities. Control for projects.',
-  '☁️ نظام سحابي — بدون تثبيت · يعمل على الجوال والحاسب':'☁️ Cloud system — no install · works on mobile and desktop',
-  'أدر مشاريعك ومستخلصاتك':'Manage your projects and claims', 'من مكان واحد':'from one place',
-  'جداول الكميات، الإنتاجية اليومية، اعتمادات الاستشاري، مستخلصات الشركة ومقاولي الباطن، والأرشيف الكامل — في نظام واحد آمن. اشترك أونلاين وابدأ خلال دقائق.':'Bills of quantities, daily productivity, consultant approvals, company and subcontractor claims, and the full archive — in one secure system. Subscribe online and start in minutes.',
-  '🚀 اشترك الآن':'🚀 Subscribe now', 'عرض الأسعار':'View pricing',
-  'جداول الكميات والمستخلصات':'BOQ & claims', 'BOQ كامل، احتساب تلقائي للمستخلص، ضريبة ومحتجزات ودفعات مقدمة.':'Full BOQ, automatic claim calculation, VAT, retention and advance payments.',
-  'الإنتاجية اليومية الموثّقة':'Documented daily productivity', 'رفع يومي بالصور مع ختم التاريخ والموقع الجغرافي واسم المشروع.':'Daily photo uploads stamped with date, GPS location and project name.',
-  'اعتمادات الاستشاري':'Consultant approvals', 'كل كمية معتمدة مربوطة باستلام موقّع، ونسبها لمقاول الباطن الصحيح.':'Every approved quantity is tied to a signed handover and allocated to the right subcontractor.',
-  'مقاولو الباطن':'Subcontractors', 'عقود وأسعار ومستخلصات ومدفوعات مقاولي الباطن مع ضوابط منع التلاعب.':'Subcontractor contracts, rates, claims and payments with anti-fraud controls.',
-  'الأرشيف والمستندات':'Archive & documents', 'كل ملف مرفق محفوظ ومنظّم في مجلدات يومية يسهل الرجوع إليها.':'Every attached file is saved and organized in daily folders, easy to find again.',
-  '📁 الأرشيف':'📁 Archive',
-  'صلاحيات وأمان':'Permissions & security', 'أدوار دقيقة (مالك/مدير مشاريع/مهندس موقع) وعزل كامل لبيانات كل عميل.':'Fine-grained roles (owner/projects manager/site engineer) and complete data isolation per client.',
-  'لماذا تشتري نظام زمام؟':'Why buy ZIMAM?', 'صُمّم خصيصاً للمقاول الصغير والمتوسط — ينظّم مشروعك ويُسرّع تحصيل مستخلصاتك دون تعقيد أو تكاليف ضخمة.':'Built specifically for small and mid-size contractors — organizes your project and speeds up claim collection without complexity or heavy costs.',
-  'حصّل مستخلصاتك أسرع':'Collect your claims faster', 'كل كمية مربوطة باعتماد موقّع من الاستشاري، فيُعتمد مستخلصك بلا جدال ويصل تحصيلك أسرع ونزاعات أقل.':'Every quantity is tied to a signed consultant approval, so your claim is approved without dispute and you collect faster with fewer conflicts.',
-  'وداعاً لإكسل المبعثر':'Goodbye scattered Excel', 'جدول الكميات والمستخلصات والإنتاجية في نظام واحد — لا ملفات ضائعة ولا نسخ متضاربة بين الموقع والمكتب.':'BOQ, claims and productivity in one system — no lost files, no conflicting copies between site and office.',
-  'احمِ أموالك من التلاعب':'Protect your money from manipulation', 'ضوابط آلية تمنع تضخيم كميات مقاول الباطن أو تكرارها أو صرف أكثر مما اعتمده الاستشاري.':'Automatic controls prevent inflating or duplicating subcontractor quantities, or paying more than the consultant approved.',
-  'إثبات ميداني لا يُنكَر':'Undeniable field proof', 'صور الإنجاز اليومي مختومة تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — مرجعك عند أي خلاف.':'Daily progress photos are automatically stamped with date, GPS location and project name — your reference in any dispute.',
-  'المالك يرى كل شيء من جواله':'The owner sees everything from their phone', 'نسبة الإنجاز، المستخلصات المعلّقة، مديونية مقاولي الباطن، والتنبيهات — لحظياً ومن أي مكان.':'Progress %, pending claims, subcontractor debt, and alerts — live, from anywhere.',
-  'بلا سيرفرات ولا مبرمجين':'No servers, no developers needed', 'اشتراك شهري بسيط، نسخ احتياطية وتحديثات تلقائية، يعمل من المتصفح على الجوال والحاسب.':'A simple monthly subscription, automatic backups and updates, works from the browser on mobile and desktop.',
-  'تكلفة على مقاسك':'Cost that fits you', 'ادفع فقط عن المشاريع الفعّالة؛ أضِف مشروعاً عند ترسيته وأوقفه عند تسليمه — بلا التزامات طويلة.':'Pay only for active projects; add one when you win it and stop it when you hand it over — no long commitments.',
-  'جاهز خلال دقائق':'Ready in minutes', 'سجّل، ادفع، وابدأ العمل اليوم — واجهة عربية سهلة بلا تركيب ولا تدريب طويل.':'Sign up, pay, and start working today — an easy interface with no installation or long training.',
-  'انضباط فريق الموقع':'Site team discipline', 'أدوار واضحة (مالك / مدير مشاريع / مهندس موقع) وتذكير يومي تلقائي لرفع الإنتاجية.':'Clear roles (owner / projects manager / site engineer) and an automatic daily reminder to log productivity.',
-  '❌ قبل نظام زمام':'❌ Before ZIMAM', 'جداول إكسل متفرقة وملفات تضيع بين الموقع والمكتب':'Scattered Excel sheets and files lost between site and office',
-  'مستخلصات تتأخر وتُرفض لنقص المستندات':'Claims delayed and rejected for missing documents', 'كميات مقاولي الباطن بلا رقابة وعرضة للتلاعب':'Subcontractor quantities unsupervised and open to manipulation',
-  'صور إنجاز بلا تاريخ ولا موقع موثّق':'Progress photos with no documented date or location', 'المالك لا يعرف وضع مشاريعه إلا بزيارة الموقع':'The owner only learns project status by visiting the site',
-  '✅ بعد نظام زمام':'✅ After ZIMAM', 'نظام واحد سحابي يجمع كل بيانات المشروع':'One cloud system holding all project data',
-  'مستخلص معتمد بمستندات واستلامات موقّعة':'Claims approved with documents and signed handovers', 'رقابة آلية تمنع تجاوز الكميات المعتمدة':'Automatic controls prevent exceeding approved quantities',
-  'توثيق مختوم بالتاريخ والموقع لكل صورة':'Every photo stamped with date and location', 'متابعة لحظية من الجوال لكل المشاريع والمبالغ':'Live tracking from your phone for every project and amount',
-  'تسعير بسيط — لكل مشروع':'Simple pricing — per project', 'تدفع فقط عن المشاريع التي تحتاجها. أضِف أو أوقِف في أي وقت.':'Pay only for the projects you need. Add or stop any time.',
-  'دليل الاستخدام الكامل — خطوة بخطوة':'Full step-by-step usage guide', 'من التسجيل حتى رفع المستخلص وإدارة مقاولي الباطن. رحلة مشروعك كاملة.':'From signing up to submitting a claim and managing subcontractors. Your whole project journey.',
-  'البداية: الحساب والدفع':'Getting started: account & payment', 'سجّل حسابك':'Register your account',
-  'اضغط «ابدأ الآن»، وأدخل اسم الشركة والمالك، واسم مستخدم وكلمة مرور للدخول، ثم اسم أول مشروع واختر باقته (15 أو 20 جيجابايت). دقيقة واحدة فقط.':'Click "Start now", enter the company and owner name, a username and password to log in, then your first project\'s name and pick its package (15 or 20 GB). Just one minute.',
-  'ادفع وفعّل فوراً':'Pay and activate instantly',
-  'ادفع اشتراك أول مشروع بالبطاقة (Visa / Mada / Apple Pay) عبر بوابة Tap الآمنة — بيانات بطاقتك لا تمر عبر خوادمنا. بمجرد نجاح الدفع يُفعّل حسابك وتدخل النظام مباشرة، ويتجدد الاشتراك شهرياً تلقائياً.':'Pay for your first project\'s subscription by card (Visa / Mada / Apple Pay) via the secure Tap gateway — your card details never pass through our servers. As soon as payment succeeds, your account is activated and you enter the system immediately; the subscription then renews monthly automatically.',
-  'تجهيز المشروع':'Setting up the project', 'افتح مشروعك':'Open your project', '🗂 المشاريع':'🗂 Projects',
-  'من تبويب «المشاريع» اضغط «فتح المشروع» لتدخل لوحة تحكمه. (لإضافة مشروع جديد لاحقاً، تضيفه وتدفعه من صفحة «الاشتراك» فيُفعّل مباشرة.)':'From the "Projects" tab, click "Open project" to enter its dashboard. (To add a new project later, add and pay for it from the "Subscription" page and it activates immediately.)',
-  'ارفع جدول الكميات (BOQ)':'Upload the bill of quantities (BOQ)', '📋 جدول الكميات':'📋 BOQ',
-  'أضف بنود المشروع (الوصف، الوحدة، الكمية، السعر) يدوياً أو جلباً من «قاعدة الأسعار»، وحدّد نطاق كل بند: تنفيذ ذاتي أو مقاول باطن. يمكنك ترتيبها كبنود رئيسية وفرعية.':'Add project items (description, unit, quantity, price) manually or pull them from the "Price Database", and set each item\'s scope: self-executed or subcontracted. You can organize them as main and sub-items.',
-  'اضبط إعدادات المشروع':'Configure project settings',
-  'حدّد نسبة ضريبة القيمة المضافة، نسبة المحتجزات (الضمان)، الدفعة المقدمة ونسبة استردادها، ونوع المشروع ووحداته (فلل/أدوار/…).':'Set the VAT rate, retention (warranty) percentage, the advance payment and its recovery rate, and the project type and its units (villas/floors/…).',
-  'التنفيذ اليومي في الموقع':'Daily execution on site', 'اعرف ماذا تنفّذ اليوم':'Know what to execute today', '🧭 خطة العمل':'🧭 Work plan',
-  'يرتّب لك النظام البنود الجاهزة للتنفيذ حسب الأسبقيات (ما يسبق ما) والعوائق، فيعرف مهندس الموقع أولوياته فوراً.':'The system orders items ready for execution by precedence (what comes before what) and blockers, so the site engineer instantly knows their priorities.',
-  'سجّل الإنتاجية اليومية بالصور':'Log daily productivity with photos', '👷 الإنتاجية':'👷 Productivity',
-  'أدخل الكمية المنفذة لكل بند، وأرفق صور الموقع — تُختم تلقائياً بالتاريخ والموقع الجغرافي واسم المشروع — واربط التنفيذ بمقاول الباطن المنفّذ إن وجد. كل يومية محفوظة ولا يُعدّلها مهندس الموقع بعد رفعها.':'Enter the executed quantity for each item, attach site photos — automatically stamped with date, GPS location and project name — and link the work to the executing subcontractor if any. Each daily log is saved and cannot be edited by the site engineer after submitting.',
-  'وثّق العوائق':'Document blockers', '🚫 العوائق':'🚫 Blockers',
-  'سجّل ما يعطّل العمل (تصميم، مواد، طقس…) وأثره على الجدول، ليكون مرجعاً موثّقاً عند المطالبات والتمديدات.':'Log whatever stops work (design, materials, weather…) and its effect on the schedule, as a documented reference for claims and extensions.',
-  'الاعتماد ورفع المستخلص':'Approval & claim submission', 'اعتماد الاستشاري للكميات':'Consultant approval of quantities',
-  'اعتمد الكمية المنفذة وأرفق الاستلام الموقّع من الاستشاري. هذا شرط إلزامي: لا تُرفع أي كمية في مستخلص قبل اعتمادها بمستند موقّع — وهذا ما يحمي مستخلصك من الرفض.':'Approve the executed quantity and attach the signed handover from the consultant. This is mandatory: no quantity can be put into a claim before being approved with a signed document — this is what protects your claim from rejection.',
-  'أنشئ المستخلص وارفعه':'Create and submit the claim', '💰 المستخلصات':'💰 Claims',
-  'اختر «مستخلص جديد» وحدّد البنود المعتمدة؛ يحسب النظام الإجمالي وضريبة القيمة المضافة والمحتجزات واسترداد الدفعة المقدمة تلقائياً. يُرفع المستخلص للمراجعة والاعتماد ثم تصدر الفاتورة — وكل مستنداته محفوظة في الأرشيف.':'Choose "New claim" and select the approved items; the system automatically computes the total, VAT, retention and advance recovery. The claim goes for review and approval, then the invoice is issued — with all its documents saved in the archive.',
-  'أنشئ مقاول باطن':'Create a subcontractor', '🧱 مقاولو الباطن':'🧱 Subcontractors',
-  'أضف المقاول وعقده وبنوده وأسعاره المتفق عليها، ونسبة المحتجزات الخاصة به.':'Add the subcontractor, their contract, items, agreed rates, and their own retention rate.',
-  'مستخلص المقاول ومدفوعاته':'Subcontractor claim & payments',
-  'ارفع مستخلص مقاول الباطن بحدود الكمية المعتمدة له فقط (مع إرفاق مستخلصه واعتمادات الاستشاري إلزامياً)، ثم سجّل دفعاته ومحتجزاته. ضوابط النظام تمنع صرف أكثر من المعتمد.':'Submit the subcontractor claim limited to their approved quantity only (attaching their claim and consultant approvals is mandatory), then log their payments and retention. System controls prevent paying out more than approved.',
-  'المتابعة والإدارة':'Tracking & management', 'لوحة التحكم':'Dashboard',
-  'نظرة شاملة: نسب الإنجاز، المبالغ المنفذة والمعتمدة والمرفوعة، والتنبيهات (بنود تنتظر الاعتماد، مستخلصات تنتظر المراجعة).':'A full overview: progress %, executed, approved and submitted amounts, and alerts (items awaiting approval, claims awaiting review).',
-  'ارجع لأي استلام أو صورة أو ملف مرفق في أي وقت، منظّمة في مجلدات يومية سهلة البحث.':'Go back to any handover, photo or attached file any time, organized in daily folders that are easy to search.',
-  'المستخدمون والصلاحيات وإضافة المشاريع':'Users, permissions & adding projects',
-  'أضف مدير مشاريع ومهندسي موقع بأدوار محددة لكل منهم. ولكل مشروع جديد، أضفه وادفع اشتراكه من صفحة «الاشتراك» فيُفعّل مباشرة.':'Add a projects manager and site engineers with defined roles for each. For every new project, add and pay for it from the "Subscription" page and it activates immediately.',
-  'جرّب كل هذا الآن — ابدأ اشتراكك':'Try all this now — start your subscription', 'ابدأ اشتراكك الآن':'Start your subscription now',
-  'مُقدَّم من شركة بصير التقنية':'Powered by Bassir Technology',
-  'إنشاء حساب جديد':'Create a new account', 'أكمل البيانات ثم تابع للدفع الآمن.':'Fill in the details then proceed to secure payment.',
-  'اسم الشركة *':'Company name *', 'مثال: شركة البناء الحديثة':'e.g. Modern Construction Co', 'اسم المالك *':'Owner name *', 'الاسم الكامل':'Full name',
-  'الجوال':'Mobile', 'اسم المستخدم للدخول *':'Login username *', 'بالإنجليزية':'In English', 'البريد الإلكتروني':'Email', 'للإيصالات':'For receipts',
-  'كلمة المرور * (6 أحرف فأكثر)':'Password * (6+ characters)', 'اسم أول مشروع *':'First project name *', 'مثال: برج الرياض':'e.g. Riyadh Tower',
-  'اختر باقة المشروع':'Choose the project package', 'متابعة للدفع الآمن ←':'Continue to secure payment ←',
-  '🔒 الدفع عبر بوابة Tap المرخّصة. بيانات بطاقتك لا تُخزّن لدينا.':'🔒 Payment via the licensed Tap gateway. Your card details are not stored with us.',
-  'تعذّر تحميل الأسعار':'Could not load pricing', 'الأكثر سعة':'Most capacity', 'باقة المشروع':'Project package', 'ر.س / شهر':'SAR / month',
-  'شامل':'Inclusive of', '+ ':'+ ', 'ضريبة':'VAT', 'شاملة':'inclusive',
-  'سعة تخزين':'Storage capacity', 'جيجابايت للمشروع':'GB for the project', 'مستخدمون غير محدودين للمشروع':'Unlimited users for the project',
-  'كل مزايا النظام':'All system features', 'تجديد شهري تلقائي':'Automatic monthly renewal', 'أضف/أوقف في أي وقت':'Add/stop any time',
-  'اختر هذه الباقة':'Choose this package', 'ر.س/شهر':'SAR/month', 'ج.ب':'GB',
-  'الأسعار شاملة ضريبة القيمة المضافة':'Prices are VAT-inclusive at', 'تُضاف ضريبة القيمة المضافة':'VAT of', 'على الأسعار أعلاه.':'is added to the prices above.',
-  'الإجمالي الآن:':'Total now:', 'ر.س':'SAR', '(شامل الضريبة)':'(VAT inclusive)', '(شامل ضريبة ':'(plus VAT ',
-  'عن أول شهر، ثم يتجدد تلقائياً شهرياً.':'for the first month, then it renews automatically every month.',
-  'أكمل الحقول المطلوبة (*)':'Complete the required fields (*)', 'كلمة المرور 6 أحرف على الأقل':'Password must be at least 6 characters',
-  'جارٍ التحويل للدفع…':'Redirecting to payment…', 'تعذّر التسجيل':'Could not sign up', 'تعذّر الاتصال بالخادم':'Could not connect to the server',
-  'نظام زمام —':'ZIMAM —', 'إدارة المشاريع':'Project Management',
-  '🛡️ دخول الإدارة':'🛡️ Admin login', '🛡️ لوحة المالك':'🛡️ Owner dashboard',
-  '→ النظام':'→ System', 'خروج':'Logout'
+  'زمام':'ZIMAM',
+  'إدارة ربحية المشاريع والمستخلصات':'Project profitability & claims management',
+  'المزايا':'Features', 'كيف يعمل':'How it works', 'الباقات':'Plans', 'الأسئلة':'FAQ',
+  'دخول العملاء':'Client login', '🛡️ دخول الإدارة':'🛡️ Admin login', '🛡️ لوحة المالك':'🛡️ Owner dashboard',
+  '→ النظام':'→ System', 'خروج':'Logout', 'اطلب عرضاً':'Request a demo',
+  '☁️ نظام سحابي سعودي — بدون تثبيت · يعمل على الجوال والحاسب':'☁️ Saudi cloud system — no install · works on mobile and desktop',
+  'اعرف أين تربح وأين':'Know where you profit and where', 'تخسر':'you lose', 'في كل بند من مشروعك':'on every item in your project',
+  'زمام يربط المواد بالإنتاجية، ويُثبّت أسعار الباطن، ويتحقّق آلياً من المستخلصات، ويوزّع المصاريف العمومية — ليعطيك ':'ZIMAM links materials to productivity, locks a single approved subcontractor rate, automatically verifies claims, and allocates overhead — giving you ',
+  'صافي ربحك الحقيقي لكل بند ولكل مقاول':'the real net profit of every item and every contractor',
+  '، بالأرقام لا بالتخمين.':', in numbers, not guesswork.',
+  '🚀 اطلب عرضاً تجريبياً':'🚀 Request a demo', 'استعرض المزايا':'Explore the features',
+  'مستخدمون غير محدودون':'Unlimited users', '🔒 عزل كامل لبيانات كل عميل':'🔒 Full data isolation per client',
+  '🧾 متوافق مع فوترة ZATCA':'🧾 ZATCA e-invoicing compliant', 'منتج من شركة':'A product of', 'بصير':'Bassir',
+  'المشكلة':'The problem', 'أرباحك تتسرّب من حيث لا تراها':'Your profit is leaking where you can\'t see it',
+  'أغلب المقاولين يديرون الربحية بالإكسل — فتضيع الفروقات الصغيرة التي تلتهم هامش المشروع.':'Most contractors manage profitability in Excel — and the small discrepancies that eat away the project margin get lost.',
+  'هدر وسرقة مواد لا تُكتشف':'Undetected material waste and theft', 'مقاول يسحب من المستودع أضعاف ما ينتجه — ولا أحد يقارن معدّل الاستهلاك.':'A contractor draws multiples of what they actually produce from the warehouse — and nobody compares the consumption rate.',
+  'مستخلصات مُطالَب بها مرتين':'Claims billed twice', 'استلام استشاري واحد يُحسب لأكثر من مقاول أو يُكرَّر — بلا تحقّق.':'A single consultant handover gets counted for more than one contractor, or duplicated — with no verification.',
+  'أسعار باطن متفاوتة للبند نفسه':'Inconsistent subcontractor rates for the same item', 'نفس البند يُعطى بسعرين مختلفين، فلا تعرف ربحك الحقيقي منه.':'The same item is quoted at two different rates, so you never know its real profit.',
+  'ربح ظاهري لا حقيقي':'Paper profit, not real profit', 'الرواتب والإيجارات والعدد لا تُحمَّل على البنود، فالصافي الذي تراه مُضلِّل.':'Salaries, rent and equipment are never allocated to items, so the net figure you see is misleading.',
+  'ماذا يقدّم زمام':'What ZIMAM delivers', 'ستّ شاشات تمنحك السيطرة الكاملة على الربحية':'Six screens that give you full control over profitability',
+  'كل شاشة تحلّ مشكلة حقيقية في موقعك — من سحب المادة حتى صافي الربح.':'Every screen solves a real problem on your site — from the material draw to the net profit.',
+  'المزية 01':'Feature 01', 'المواد مقابل الإنتاجية':'Materials vs. Productivity',
+  'يربط ما سحبه كل مقاول باطن أو عمالة ذاتية من المستودع بما أنتجه فعلاً من كل بند، ثم يقارن معدّل استهلاك المواد بينهم.':'Links what every subcontractor or in-house crew drew from the warehouse to what they actually produced on each item, then compares material consumption rates between them.',
+  'معدّل استهلاك فعلي لكل مُنفِّذ مقابل معدّل قياسي تحدّده أنت':'Actual consumption rate per contractor against a standard rate you set',
+  'تنبيه تلقائي عند أي تفاوت غير مبرَّر في الاستهلاك':'Automatic alert on any unexplained consumption variance',
+  'تحليل لكل فيلا/وحدة على حدة':'Breakdown per villa/unit',
+  'النتيجة: تكشف الهدر وسوء الاستخدام والسرقة بالأرقام، لا بالتخمين.':'Result: you expose waste, misuse and theft with numbers, not guesswork.',
+  'المزية 02':'Feature 02', 'المستودع بالتسعير بالدفعة':'Warehouse with batch pricing',
+  'تورّد المواد بسعر الوحدة لكل دفعة — ونفس المادة بسعر مختلف تُعامَل كدفعة مستقلّة. وعند الصرف لكل مقاول أو فيلا يحتسب النظام القيمة بالريال فوراً.':'You receive materials at a unit price per batch — the same item at a different price becomes its own batch. On issue to any contractor or villa, the system values it in SAR instantly.',
+  'سعر وحدة مستقل لكل دفعة توريد (نفس الصنف بسعرين = دفعتان)':'Independent unit price per delivery batch (the same item at two prices = two batches)',
+  'قيمة مصروفة وأرصدة محدّثة بالريال لحظياً':'Issued value and remaining balances in SAR, updated live',
+  'مطابقة فواتير الشراء مع ما دخل المستودع فعلاً':'Reconciles purchase invoices against what actually entered the warehouse',
+  'النتيجة: كل مادة مُسعّرة بدقّة، وتكلفة البند مبنية على السعر الفعلي لا متوسط تقريبي.':'Result: every material is priced precisely, and item cost is built on the real price, not a rough average.',
+  'المزية 03':'Feature 03', 'التحقّق الآلي للمستخلصات':'Automated claim verification',
+  'يطابق زمام الكميات المطالَب بها مع ما اعتمده الاستشاري في ملفات الاستلام (WIR)، ويكشف أي استلام استُخدم مرّتين أو نُسب لأكثر من مقاول.':'ZIMAM matches billed quantities against what the consultant approved in handover records (WIRs), and flags any handover used twice or attributed to more than one contractor.',
+  'كل كمية معتمدة مربوطة بملف استلام موقّع':'Every approved quantity is tied to a signed handover record',
+  'كشف الاستلام المكرّر أو المنسوب لأكثر من مقاول':'Detects a duplicated handover or one attributed to more than one contractor',
+  'حماية من الإدخال اليدوي القابل للتلاعب':'Protection from manipulable manual entry',
+  'النتيجة: حماية مباشرة من تضخيم المستخلصات والتجاوزات.':'Result: direct protection against inflated claims and overruns.',
+  'المزية 04':'Feature 04', 'أسعار الباطن المعتمدة':'Approved subcontractor rates',
+  'أنت — المالك — تثبّت سعراً معتمداً واحداً لكل بند، فلا يُعطى نفس البند بسعرين. وبناءً عليه يحسب النظام ربح أو خسارة كل بند.':'You — the owner — lock a single approved rate per item, so the same item is never quoted twice. The system then calculates the profit or loss of every item from that rate.',
+  'سعر معتمد واحد لكل بند يضبطه المالك':'One approved rate per item, set by the owner',
+  'ربح/خسارة البند = سعرنا − سعر الباطن − تكلفة المواد':'Item profit/loss = our price − subcontractor rate − material cost',
+  'تفويض مدير المشروع لاعتماد الأسعار في مشاريع محدّدة':'Delegate rate approval to a project manager on specific projects',
+  'النتيجة: تحكّم مركزي في التسعير، وربحية كل بند واضحة فوراً.':'Result: centralized pricing control, with every item\'s profitability clear instantly.',
+  'المزية 05':'Feature 05', 'تكلفة الوحدة لكل مُنفِّذ':'Unit cost per contractor',
+  'حين يشتغل في البند الواحد أكثر من مقاول، يعرض لك زمام ربح أو خسارة كل واحد على حِدة — فتعرف بالاسم والرقم مَن يربحك ومَن يخسّرك.':'When more than one contractor works the same item, ZIMAM shows you each one\'s profit or loss separately — so you know, by name and number, who is making you money and who is costing you.',
+  'مقارنة كل مقاول باطن والعمالة الذاتية في نفس البند':'Compares every subcontractor and in-house crew on the same item',
+  'فلترة بمقاول محدّد ولوحة تجمع الأكثر كلفةً عليك':'Filter by a specific contractor, with a board ranking your costliest ones',
+  'ربح/خسارة لكل مُنفِّذ محسوبة بعد المواد':'Profit/loss per contractor, calculated after materials',
+  'النتيجة: قرارات إسناد مبنية على الأداء الحقيقي لكل مقاول.':'Result: award decisions based on each contractor\'s real performance.',
+  'المزية 06':'Feature 06', 'المصاريف العمومية':'Overhead expenses',
+  'يجمع زمام الرواتب والإيجارات والعدد والنثريات خلال الفترة، ويوزّعها على البنود المنفّذة بنسبة قيمة كل بند.':'ZIMAM totals salaries, rent, equipment and sundries for the period, and allocates them across executed items in proportion to each item\'s value.',
+  'تجميع كل المصاريف غير المباشرة خلال الفترة':'Totals every indirect expense for the period',
+  'توزيع عادل على البنود بنسبة قيمتها المنفّذة':'Fair allocation across items in proportion to their executed value',
+  'صافي ربح حقيقي لكل بند بعد كل التكاليف':'Real net profit per item after every cost',
+  'النتيجة: تعرف صافي ربحك الفعلي — لا الربح الظاهري قبل تحميل المصاريف.':'Result: you know your actual net profit — not the paper profit before overhead is allocated.',
+  'جداول الكميات والمستخلصات':'BOQ & claims', 'BOQ كامل مع احتساب تلقائي للمستخلص والضريبة والمحتجزات والدُّفعات المقدّمة.':'Full BOQ with automatic claim, VAT, retention and advance-payment calculation.',
+  'صلاحيات وأمان':'Permissions & security', 'أدوار دقيقة (مالك/مدير مشاريع/مالية/مهندس موقع) وعزل كامل لبيانات كل عميل.':'Fine-grained roles (owner/projects manager/finance/site engineer) and complete data isolation per client.',
+  'الأرشيف والمستندات':'Archive & documents', 'كل صورة وملف مرفق محفوظ ومنظّم بالتاريخ والموقع، يسهل الرجوع إليه.':'Every photo and attached file is saved and organized by date and location, easy to find again.',
+  'البدء بسيط':'Getting started is simple', 'من التوريد إلى الصافي الحقيقي في 4 خطوات':'From supply to real net profit in 4 steps',
+  'أدخل مشروعك':'Set up your project', 'جدول الكميات، مقاولو الباطن، الفلل/الوحدات — إعداد سريع بمساعدة فريق التأسيس.':'BOQ, subcontractors, villas/units — a quick setup with help from our onboarding team.',
+  'سجّل الحركة اليومية':'Log daily activity', 'توريد وصرف المستودع، الإنتاجية اليومية بالصور، واستلامات الاستشاري.':'Warehouse receipts and issues, daily photo-documented productivity, and consultant handovers.',
+  'اعتمد الأسعار والمستخلصات':'Approve rates & claims', 'تثبّت أسعار الباطن، ويتحقّق النظام آلياً من الكميات المعتمدة.':'You lock subcontractor rates, and the system automatically verifies approved quantities.',
+  'اقرأ الربحية':'Read your profitability', 'ربح/خسارة كل بند ومُنفِّذ، وصافي المشروع بعد المصاريف العمومية.':'Profit/loss per item and contractor, and the project\'s net after overhead.',
+  'زمام لا يُكلّفك — بل يكشف لك أين تخسر':'ZIMAM doesn\'t cost you — it shows you where you\'re losing',
+  'اشتراكك فيه أقل من خسارة بند واحد في مشروع واحد. التسعير قائم على القيمة التي يحميها لك.':'Your subscription costs less than losing a single item on a single project. The price is based on the value it protects for you.',
+  'كل بند':'Every item', 'ربح/خسارة واضح لكل بند ولكل مقاول باطن':'Clear profit/loss for every item and every subcontractor',
+  'أقل موظفين':'Fewer staff', 'متابعة آلية تغنيك عن موظفي تدقيق إضافيين':'Automated tracking spares you extra audit staff',
+  'صافٍ حقيقي':'A real net', 'بعد المواد والمصاريف العمومية — لا ربح ورقي':'After materials and overhead — not paper profit',
+  'اشتراك سنوي متدرّج بعدد المشاريع النشطة':'An annual subscription that scales with your active projects',
+  'السعر يتبع قيمة أعمالك لا عدد موظفيك — لذلك كل الباقات تشمل ':'The price follows the value of your work, not your headcount — so every plan includes ',
+  'مستخدمين غير محدودين':'unlimited users',
+  '. أسعار بالريال السعودي.':'. Prices in Saudi Riyals.',
+  'البداية':'Starter', 'مشروع واحد نشط':'One active project', 'ر.س/سنة':'SAR/year', '≈ 990 ر.س شهرياً':'≈ SAR 990/month',
+  'المزايا الست كاملة':'All six features', 'مستخدمون غير محدودون':'Unlimited users', 'تحقّق آلي للمستخلصات':'Automated claim verification', 'دعم فني أساسي':'Basic support',
+  'ابدأ بالبداية':'Start with Starter', '★ الأكثر طلباً':'★ Most popular', 'النمو':'Growth', 'حتى 3 مشاريع نشطة':'Up to 3 active projects', '≈ 2,700 ر.س شهرياً':'≈ SAR 2,700/month',
+  'كل مزايا البداية':'Everything in Starter', 'حتى 3 مشاريع في آنٍ واحد':'Up to 3 projects at once', 'لوحات ربحية ومقارنة المقاولين':'Profitability boards & contractor comparison', 'دعم فني ذو أولوية':'Priority support',
+  'اطلب عرض النمو':'Request the Growth plan', 'الاحترافي':'Professional', 'حتى 8 مشاريع نشطة':'Up to 8 active projects', '≈ 6,500 ر.س شهرياً':'≈ SAR 6,500/month',
+  'كل مزايا النمو':'Everything in Growth', 'حتى 8 مشاريع في آنٍ واحد':'Up to 8 projects at once', 'تفويض مديري المشاريع':'Delegated project-manager approvals', 'مدير حساب مخصّص':'Dedicated account manager',
+  'اطلب العرض':'Request a quote', 'المؤسسي':'Enterprise', 'مشاريع غير محدودة / عملاقة':'Unlimited / mega projects', 'من':'From', 'حسب حجم الأعمال':'Based on scope',
+  'مشاريع غير محدودة':'Unlimited projects', 'تكامل ومتطلّبات خاصة':'Custom integrations & requirements', 'تدريب موسّع واتفاقية خدمة (SLA)':'Extended training & SLA', 'دعم مؤسسي مخصّص':'Dedicated enterprise support',
+  'تواصل مع المبيعات':'Contact sales',
+  'رسوم تأسيس وتدريب (مرّة واحدة)':'One-time onboarding & training fee', 'إعداد البيانات، ربط المشاريع، تدريب الفريق':'Data setup, project linking, team training', 'ر.س':'SAR',
+  'مشروع إضافي':'Additional project', 'فوق حدّ الباقة أو مشروع عملاق لمرّة':'Above the plan limit, or a one-time mega project', '~ 9,000 ر.س / مشروع':'~ SAR 9,000 / project',
+  'خصم الدفع السنوي':'Annual payment discount', 'مقابل الاشتراك الشهري':'Versus a monthly subscription', '~ 20% أوفر':'~ 20% cheaper',
+  'عرض الإطلاق (السنة الأولى)':'Launch offer (first year)', 'عدد محدود من العملاء الأوائل':'Limited to the first customers', 'خصم 25–30%':'25–30% off',
+  'جميع الأسعار غير شاملة ضريبة القيمة المضافة (15%). الباقات قابلة للترقية في أي وقت مع نمو أعمالك.':'All prices exclude VAT (15%). Plans can be upgraded any time as your business grows.',
+  'الأسئلة الشائعة':'FAQ', 'أسئلة يسألها كل مقاول':'Questions every contractor asks',
+  'لماذا التسعير بعدد المشاريع لا بعدد المستخدمين؟':'Why price by project count, not by user count?',
+  'لأن قيمة زمام تكبر مع حجم وعدد مشاريعك، لا مع عدد موظفيك. التسعير بالمستخدم يعاقب التبنّي ويمنعك من إضافة فريق الموقع الذي يُدخل بيانات الصرف والإنتاجية — وهي وقود النظام. لذلك كل الباقات تشمل مستخدمين غير محدودين.':'Because ZIMAM\'s value grows with the size and number of your projects, not your headcount. Per-user pricing punishes adoption and discourages adding the site team that enters the issue and productivity data the system runs on. That\'s why every plan includes unlimited users.',
+  'ماذا يعني «مشروع نشط»؟':'What does an "active project" mean?',
+  'المشروع قيد التنفيذ والمتابعة داخل النظام. يمكنك أرشفة مشروع مكتمل وفتح غيره ضمن حدّ باقتك، أو إضافة مشروع إضافي عند تجاوز الحدّ.':'A project being executed and tracked in the system. You can archive a completed project and open another within your plan\'s limit, or add an extra project if you exceed it.',
+  'هل بياناتي آمنة ومعزولة؟':'Is my data safe and isolated?',
+  'نعم. بيانات كل عميل معزولة تماماً عن غيره، مع أدوار وصلاحيات دقيقة تحدّد من يرى ماذا داخل شركتك (مالك/مدير مشاريع/مالية/مهندس موقع).':'Yes. Every client\'s data is fully isolated from every other, with fine-grained roles and permissions defining who sees what inside your company (owner/projects manager/finance/site engineer).',
+  'هل النظام متوافق مع الفوترة الإلكترونية؟':'Is the system compliant with e-invoicing?',
+  'زمام مُعرَّب بالكامل للمستخلص السعودي ومصمَّم ليتوافق مع متطلّبات الفوترة الإلكترونية (ZATCA).':'ZIMAM is fully localized for the Saudi claims process and designed to comply with ZATCA e-invoicing requirements.',
+  'كم يستغرق التأسيس؟':'How long does onboarding take?',
+  'يتولّى فريق بصير إعداد بياناتك وربط مشاريعك وتدريب فريقك ضمن رسوم التأسيس لمرّة واحدة، لتبدأ باستخدام فعلي صحيح من اليوم الأول.':'The Bassir team sets up your data, links your projects and trains your team as part of the one-time onboarding fee, so you start using the system correctly from day one.',
+  'جرّب زمام على مشروع حقيقي من مشاريعك':'Try ZIMAM on a real project of yours',
+  'اطلب عرضاً تجريبياً، وسنُريك ربحية بنودك الحقيقية بالأرقام. عرض الإطلاق متاح لعدد محدود من العملاء الأوائل.':'Request a demo and we\'ll show you your items\' real profitability in numbers. The launch offer is available to a limited number of early customers.',
+  '💬 تواصل عبر واتساب':'💬 Contact via WhatsApp',
+  'تواصل معنا':'Contact us', '💬 واتساب: __ أدخل رقم التواصل __':'💬 WhatsApp: __ enter contact number __', '🔑 دخول العملاء':'🔑 Client login',
+  'روابط':'Links', 'الأسئلة الشائعة':'FAQ',
+  'نظام سحابي سعودي لإدارة ربحية مشاريع المقاولات والمستخلصات. منتج من شركة بصير.':'A Saudi cloud system for managing the profitability of contracting projects and claims. A product of Bassir.',
+  '© ':'© ', ' شركة بصير — جميع الحقوق محفوظة · زمام':' Bassir Co. — All rights reserved · ZIMAM',
+  'زمام — نظام إدارة ربحية المشاريع والمستخلصات | من شركة بصير':'ZIMAM — Project profitability & claims management | by Bassir'
 });
 applyDir(); translateStaticDOM();
-window.onLangChange = function(){ if(CFG){ renderPricing(); renderTierPicker(); updateVatNote(); renderFooterBrand(); renderTitle(); } renderAdminBtn(); };
+if (document.title) document.title = T('زمام — نظام إدارة ربحية المشاريع والمستخلصات | من شركة بصير');
 
-// ---------- حالة الدخول في الترويسة ----------
+/* ---------- حالة الدخول في الترويسة ---------- */
 // زائر مجهول: "دخول العملاء" فقط. مسجَّل دخوله (أي دور): "→ النظام" + "خروج" بدل "دخول العملاء".
 // زر "دخول الإدارة" يظهر للزائر المجهول (رابط دخول) أو للمالك (admin) المسجَّل دخوله (رابط مباشر
 // للوحته)، ويُخفى تماماً لأي مستخدم آخر مسجَّل دخوله (عميل/مدير مشاريع/مهندس).
@@ -334,83 +677,8 @@ function initAuthHeader(){
     setLoggedInHeader(loggedIn); // توكن غير صالح/منتهي → نعامله كزائر مجهول
   });
 }
+window.onLangChange = function(){ renderAdminBtn(); };
 initAuthHeader();
-
-function priceWithVat(net){ if(!CFG) return net; if(CFG.priceInclusiveVat) return net; return Math.round((net*(1+(CFG.vatRate||0)/100))*100)/100; }
-
-function updateVatNote(){
-  var vr=(CFG&&CFG.vatRate)||0;
-  document.getElementById('vat-note').textContent = CFG&&CFG.priceInclusiveVat
-    ? (T('الأسعار شاملة ضريبة القيمة المضافة')+' '+vr+'%.')
-    : (T('تُضاف ضريبة القيمة المضافة')+' '+vr+'% '+T('على الأسعار أعلاه.'));
-}
-function load(){
-  fetch('/api/saas/public/config').then(function(r){return r.json()}).then(function(c){
-    CFG=c;
-    renderTitle();
-    renderFooterBrand();
-    renderPricing(); renderTierPicker(); updateVatNote();
-  }).catch(function(){ toast(T('تعذّر تحميل الأسعار')); });
-}
-function renderTitle(){
-  document.title=T('نظام زمام —')+' '+((CFG&&CFG.brand&&CFG.brand.name)||T('إدارة المشاريع'));
-}
-function renderFooterBrand(){
-  var el=document.getElementById('footer-brand'); if(!el) return;
-  var name=(CFG&&CFG.brand&&CFG.brand.name)||T('إدارة المشاريع والمستخلصات');
-  el.textContent='ZIMAM — '+name+' · '+T('مُقدَّم من شركة بصير التقنية');
-}
-function tierCard(gb,feat){
-  var net=CFG.tiers[gb]; var total=priceWithVat(net);
-  return '<div class="price-card'+(feat?' feat':'')+'">'+(feat?'<span class="tag">'+T('الأكثر سعة')+'</span>':'')+
-    '<div class="muted">'+T('باقة المشروع')+'</div>'+
-    '<div class="amt">'+money(net)+' <small>'+T('ر.س / شهر')+'</small></div>'+
-    '<div class="muted" style="font-size:13px">'+ (CFG.priceInclusiveVat?T('شامل'):T('+ '))+' '+T('ضريبة')+' '+(CFG.vatRate||0)+'% = '+money(total)+' '+T('ر.س')+(CFG.priceInclusiveVat?'':' '+T('شاملة'))+'</div>'+
-    '<ul><li>'+T('سعة تخزين')+' '+gb+' '+T('جيجابايت للمشروع')+'</li><li>'+T('مستخدمون غير محدودين للمشروع')+'</li><li>'+T('كل مزايا النظام')+'</li><li>'+T('تجديد شهري تلقائي')+'</li><li>'+T('أضف/أوقف في أي وقت')+'</li></ul>'+
-    '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="openSignup(\''+gb+'\')">'+T('اختر هذه الباقة')+'</button></div>';
-}
-function renderPricing(){
-  document.getElementById('pricing-cards').innerHTML = tierCard('15',false)+tierCard('20',true);
-}
-function renderTierPicker(){
-  var el=document.getElementById('su-tiers');
-  el.innerHTML=['15','20'].map(function(gb){
-    return '<div class="opt'+(gb===selTier?' sel':'')+'" data-gb="'+gb+'" onclick="pickTier(\''+gb+'\')">'+
-      '<div class="p">'+money(CFG.tiers[gb])+'</div><div class="c">'+T('ر.س/شهر')+' · '+gb+' '+T('ج.ب')+'</div></div>';
-  }).join('');
-  updateSummary();
-}
-function pickTier(gb){ selTier=gb; renderTierPicker(); }
-function updateSummary(){
-  var net=CFG.tiers[selTier], total=priceWithVat(net);
-  document.getElementById('su-summary').innerHTML=T('الإجمالي الآن:')+' <strong>'+money(total)+' '+T('ر.س')+'</strong> '+
-    (CFG.priceInclusiveVat?T('(شامل الضريبة)'):(T('(شامل ضريبة ')+(CFG.vatRate||0)+'%)'))+' — '+T('عن أول شهر، ثم يتجدد تلقائياً شهرياً.');
-}
-function openSignup(gb){ if(gb) selTier=gb; if(CFG) renderTierPicker(); document.getElementById('signup-ov').classList.add('open'); }
-function closeSignup(){ document.getElementById('signup-ov').classList.remove('open'); }
-function showErr(m){ var e=document.getElementById('signup-err'); e.textContent=m; e.classList.remove('hide'); }
-
-function submitSignup(){
-  document.getElementById('signup-err').classList.add('hide');
-  var body={
-    company:val('su-company'), ownerName:val('su-owner'), phone:val('su-phone'),
-    username:val('su-username'), email:val('su-email'), password:val('su-pass'),
-    project:{ name:val('su-proj'), tier:selTier }
-  };
-  if(!body.company||!body.ownerName||!body.username||!body.password||!body.project.name) return showErr(T('أكمل الحقول المطلوبة (*)'));
-  if(body.password.length<6) return showErr(T('كلمة المرور 6 أحرف على الأقل'));
-  var btn=document.getElementById('su-go'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> '+T('جارٍ التحويل للدفع…');
-  fetch('/api/saas/public/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-    .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
-    .then(function(res){
-      if(!res.ok){ btn.disabled=false; btn.textContent=T('متابعة للدفع الآمن ←'); return showErr(res.d.error||T('تعذّر التسجيل')); }
-      try{ localStorage.setItem('azoom_pending_user',res.d.username||''); }catch(e){}
-      if(res.d.captured){ window.location='/saas/return?inv='+res.d.invoiceId; return; }
-      window.location = res.d.redirectUrl;
-    }).catch(function(){ btn.disabled=false; btn.textContent=T('متابعة للدفع الآمن ←'); showErr(T('تعذّر الاتصال بالخادم')); });
-}
-function val(id){return (document.getElementById(id).value||'').trim()}
-load();
 </script>
 </body>
 </html>

@@ -32,10 +32,11 @@ module.exports = function createStore(ctx) {
     },
     // باقات جديدة (حزم) مبنية على عدد المشاريع + سعة مجمّعة — موديل جديد يعمل جنباً إلى جنب مع tiers
     // القديم؛ المستأجرون الحاليون على tiers لا يتأثرون، والتسجيل الجديد عبر صفحة /plans فقط يستخدمها.
+    // cycleMonths: طول دورة الفوترة بالأشهر لهذه الباقة (12 = سنوي) — يُستخدم بدل الافتراض الشهري المُحكَم سابقاً.
     bundles: {
-      starter: { id: 'starter', name: 'Starter', nameAr: 'الأساسية', maxProjects: 1, storageGB: 5, price: 750 },
-      growth: { id: 'growth', name: 'Growth', nameAr: 'النمو', maxProjects: 2, storageGB: 10, price: 1200 },
-      team: { id: 'team', name: 'Team', nameAr: 'الفريق', maxProjects: 5, storageGB: 20, price: 2000 }
+      starter: { id: 'starter', name: 'Starter', nameAr: 'البداية', maxProjects: 1, storageGB: 20, price: 9900, cycleMonths: 12 },
+      growth: { id: 'growth', name: 'Growth', nameAr: 'النمو', maxProjects: 3, storageGB: 60, price: 27000, cycleMonths: 12 },
+      professional: { id: 'professional', name: 'Professional', nameAr: 'الاحترافي', maxProjects: 8, storageGB: 150, price: 65000, cycleMonths: 12 }
       // Enterprise: بلا تسعير ذاتي ثابت — "تواصل مع المبيعات" فقط (معروضة في الواجهة من كود الصفحة لا من هنا)
     },
     moyasar: {
@@ -49,9 +50,27 @@ module.exports = function createStore(ctx) {
     erpWebhook: { enabled: false, url: '', apiKey: '', lastStatus: '', lastAt: '' },
     updatedAt: null
   };
+  // متغيرات بيئة Moyasar (.env) — إن وُضعت، تتغلّب دائماً على ما هو محفوظ في لوحة التحكم.
+  // بهذا يمكن لصق المفاتيح الحقيقية في .env مباشرة دون أي خطوة إضافية من لوحة /owner،
+  // وهي الطريقة الأسلم لحفظ سرّ حقيقي (لا يُكتب إلى ملف بيانات JSON قابل للنسخ/التسريب بالخطأ).
+  const ENV_MOYASAR_KEYS = { mode: 'MOYASAR_MODE', publishableKey: 'MOYASAR_PUBLISHABLE_KEY', secretKey: 'MOYASAR_SECRET_KEY', webhookSecret: 'MOYASAR_WEBHOOK_SECRET' };
+  function moyasarEnvLocks() {
+    const out = {};
+    Object.keys(ENV_MOYASAR_KEYS).forEach(k => { out[k] = process.env[ENV_MOYASAR_KEYS[k]] !== undefined && process.env[ENV_MOYASAR_KEYS[k]] !== ''; });
+    return out;
+  }
+  function applyMoyasarEnv(moyasar) {
+    const out = { ...moyasar };
+    const mode = process.env.MOYASAR_MODE;
+    if (mode && ['sim', 'test', 'live'].includes(mode)) out.mode = mode;
+    if (process.env.MOYASAR_PUBLISHABLE_KEY) out.publishableKey = process.env.MOYASAR_PUBLISHABLE_KEY;
+    if (process.env.MOYASAR_SECRET_KEY) out.secretKey = process.env.MOYASAR_SECRET_KEY;
+    if (process.env.MOYASAR_WEBHOOK_SECRET) out.webhookSecret = process.env.MOYASAR_WEBHOOK_SECRET;
+    return out;
+  }
   function loadConfig() {
     const c = readJSON(CONFIG_FILE, null);
-    if (!c) return { ...DEFAULT_CONFIG };
+    if (!c) return { ...DEFAULT_CONFIG, moyasar: applyMoyasarEnv(DEFAULT_CONFIG.moyasar) };
     // دمج دفاعي مع الافتراضيات (لإضافة الحقول الجديدة)
     return {
       ...DEFAULT_CONFIG, ...c,
@@ -59,7 +78,7 @@ module.exports = function createStore(ctx) {
       brand: { ...DEFAULT_CONFIG.brand, ...(c.brand || {}) },
       tap: { ...DEFAULT_CONFIG.tap, ...(c.tap || {}) },
       bundles: { ...DEFAULT_CONFIG.bundles, ...(c.bundles || {}) },
-      moyasar: { ...DEFAULT_CONFIG.moyasar, ...(c.moyasar || {}) },
+      moyasar: applyMoyasarEnv({ ...DEFAULT_CONFIG.moyasar, ...(c.moyasar || {}) }),
       erpWebhook: { ...DEFAULT_CONFIG.erpWebhook, ...(c.erpWebhook || {}) }
     };
   }
@@ -116,7 +135,7 @@ module.exports = function createStore(ctx) {
   return {
     files: { CONFIG_FILE, TENANTS_FILE, INVOICES_FILE, PAYMENTS_FILE, COUNTERS_FILE },
     DEFAULT_CONFIG,
-    loadConfig, saveConfig, publicConfig,
+    loadConfig, saveConfig, publicConfig, moyasarEnvLocks,
     loadTenants, saveTenants, getTenant, upsertTenant,
     loadInvoices, saveInvoices, addInvoice, updateInvoice, invoicesOf, getInvoice,
     loadPayments, savePayments, addPayment,

@@ -31,6 +31,8 @@ module.exports = function createBilling(store) {
   // لقطة محفوظة من الباقة وقت الاشتراك/الترقية (لا تتأثر بتغيير أسعار الباقات لاحقاً، كما في tierPrice).
   function bundleOf(config, bundleId) { return (config.bundles || {})[bundleId] || null; }
   const isBundleTenant = tenant => !!(tenant && tenant.billing && tenant.billing.plan);
+  // طول دورة الفوترة بالأشهر لهذا المستأجر — من الباقة المحفوظة وقت الاشتراك (لقطة)، أو شهر واحد للموديل القديم
+  const cycleMonthsOf = tenant => (isBundleTenant(tenant) && Number(tenant.billing.plan.cycleMonths)) || 1;
 
   // المبلغ الشهري (صافي، قبل الضريبة) = سعر الباقة الثابت لمستأجري bundle، أو مجموع أسعار المشاريع الفعّالة
   function subscriptionNet(config, tenant) {
@@ -91,9 +93,10 @@ module.exports = function createBilling(store) {
     if (isBundleTenant(tenant)) {
       const p = tenant.billing.plan;
       const used = activeProjects(tenant).length;
+      const cycleLabel = cycleMonthsOf(tenant) >= 12 ? 'اشتراك سنوي' : 'اشتراك شهري';
       return [{
         projectId: null, name: p.name, tier: null,
-        desc: 'اشتراك شهري — باقة «' + (p.nameAr || p.name) + '» (' + used + '/' + p.maxProjects + ' مشاريع، ' + p.storageGB + ' جيجابايت مجمّعة)',
+        desc: cycleLabel + ' — باقة «' + (p.nameAr || p.name) + '» (' + used + '/' + p.maxProjects + ' مشاريع، ' + p.storageGB + ' جيجابايت مجمّعة)',
         qty: 1, unit: p.price, amount: p.price
       }];
     }
@@ -107,7 +110,7 @@ module.exports = function createBilling(store) {
   return {
     money, addMonths, daysBetween,
     tierPrice, tierCapacityGB, activeProjects, subscriptionNet,
-    bundleOf, isBundleTenant,
+    bundleOf, isBundleTenant, cycleMonthsOf,
     applyVat, prorationFactor, buildInvoice, subscriptionLines
   };
 };

@@ -106,10 +106,10 @@ module.exports = function initSaas(ctx) {
     tenant.billing.lastPaymentAt = now();
 
     if (inv.kind === 'signup') {
-      // فتح أول دورة شهرية وتفعيل الكل
+      // فتح أول دورة (شهرية للموديل القديم، أو بطول الباقة المحفوظة لمستأجري bundle) وتفعيل الكل
       const start = now();
       tenant.billing.cycleStart = start;
-      tenant.billing.cycleEnd = B.addMonths(start, 1);
+      tenant.billing.cycleEnd = B.addMonths(start, B.cycleMonthsOf(tenant));
       tenant.billing.nextRenewalAt = tenant.billing.cycleEnd;
       tenant.billing.graceUntil = null;
       tenant.status = 'active';
@@ -123,7 +123,7 @@ module.exports = function initSaas(ctx) {
       // تمديد الدورة
       const base = tenant.billing.cycleEnd && new Date(tenant.billing.cycleEnd) <= new Date() ? tenant.billing.cycleEnd : now();
       tenant.billing.cycleStart = base;
-      tenant.billing.cycleEnd = B.addMonths(base, 1);
+      tenant.billing.cycleEnd = B.addMonths(base, B.cycleMonthsOf(tenant));
       tenant.billing.nextRenewalAt = tenant.billing.cycleEnd;
       tenant.billing.graceUntil = null;
       tenant.status = 'active';
@@ -314,7 +314,7 @@ module.exports = function initSaas(ctx) {
     const project = emptyProject(comp.id, projName);
     saveProject(project);
 
-    const plan = { id: bundle.id, name: bundle.name, nameAr: bundle.nameAr, maxProjects: bundle.maxProjects, storageGB: bundle.storageGB, price: bundle.price };
+    const plan = { id: bundle.id, name: bundle.name, nameAr: bundle.nameAr, maxProjects: bundle.maxProjects, storageGB: bundle.storageGB, price: bundle.price, cycleMonths: bundle.cycleMonths || 1 };
     const tenant = {
       companyId: comp.id, ownerUserId: owner.id, saasManaged: true, status: 'pending', createdAt: now(),
       billing: { gateway: 'moyasar', plan, customerId: null, paymentAgreementId: null, card: { id: null, last4: null, brand: null }, cycleStart: null, cycleEnd: null, nextRenewalAt: null, graceUntil: null, lastPaymentAt: null },
@@ -325,7 +325,7 @@ module.exports = function initSaas(ctx) {
 
     const inv = B.buildInvoice(cfg, tenant, {
       kind: 'signup', gateway: 'moyasar',
-      lines: [{ projectId: null, name: bundle.name, tier: null, desc: 'اشتراك باقة «' + bundle.nameAr + '» — حتى ' + bundle.maxProjects + ' مشروع، ' + bundle.storageGB + ' جيجابايت — شهر', qty: 1, unit: bundle.price, amount: bundle.price }]
+      lines: [{ projectId: null, name: bundle.name, tier: null, desc: 'اشتراك باقة «' + bundle.nameAr + '» — حتى ' + bundle.maxProjects + ' مشروع، ' + bundle.storageGB + ' جيجابايت — ' + ((bundle.cycleMonths || 1) >= 12 ? 'سنة' : 'شهر'), qty: 1, unit: bundle.price, amount: bundle.price }]
     });
     store.addInvoice(inv);
 
@@ -360,7 +360,7 @@ module.exports = function initSaas(ctx) {
     if (activeCount > bundle.maxProjects)
       return { code: 400, error: 'لديك ' + activeCount + ' مشروعاً فعّالاً — أكثر من حدّ باقة «' + bundle.nameAr + '» (' + bundle.maxProjects + '). أوقف مشاريع أولاً أو اختر باقة أكبر.' };
 
-    const plan = { id: bundle.id, name: bundle.name, nameAr: bundle.nameAr, maxProjects: bundle.maxProjects, storageGB: bundle.storageGB, price: bundle.price };
+    const plan = { id: bundle.id, name: bundle.name, nameAr: bundle.nameAr, maxProjects: bundle.maxProjects, storageGB: bundle.storageGB, price: bundle.price, cycleMonths: bundle.cycleMonths || 1 };
     const priceDiff = B.money(Math.max(0, bundle.price - currentPrice));
     let proratedNet = priceDiff;
     if (priceDiff > 0 && tenant.billing.cycleStart && tenant.billing.cycleEnd) {
@@ -397,7 +397,7 @@ module.exports = function initSaas(ctx) {
     const gw = gatewayOf(tenant);
     const inv = B.buildInvoice(cfg, tenant, {
       kind: 'renewal', gateway: gw === moyasar ? 'moyasar' : 'tap',
-      periodStart: tenant.billing.cycleEnd, periodEnd: B.addMonths(tenant.billing.cycleEnd, 1),
+      periodStart: tenant.billing.cycleEnd, periodEnd: B.addMonths(tenant.billing.cycleEnd, B.cycleMonthsOf(tenant)),
       lines
     });
     store.addInvoice(inv);
@@ -580,6 +580,7 @@ module.exports = function initSaas(ctx) {
     try {
       const data = payload.data || {};
       const paymentId = data.id;
+      if (payload.type === 'webhook_verification') console.log('[moyasar webhook] verification_code=', data.verification_code);
       if (!paymentId || !String(payload.type || '').startsWith('payment_')) return res.json({ ok: true, ignored: true });
       if (!moyasar.verifyWebhook(req.headers, payload)) return res.json({ ok: true, ignored: true });
       const invoiceId = (data.metadata && data.metadata.invoiceId) || (store.loadInvoices().find(v => v.tapChargeId === paymentId) || {}).id;
@@ -768,7 +769,7 @@ module.exports = function initSaas(ctx) {
     if (!t) return res.status(404).json({ error: 'غير موجود' });
     const action = (req.body || {}).action;
     if (action === 'suspend') suspendTenant(t, 'إيقاف يدوي من المالك');
-    else if (action === 'activate') { t.status = 'active'; (t.projects || []).forEach(p => { if (p.status === 'suspended') p.status = 'active'; }); if (!t.billing.cycleEnd) { t.billing.cycleStart = now(); t.billing.cycleEnd = B.addMonths(now(), 1); t.billing.nextRenewalAt = t.billing.cycleEnd; } store.upsertTenant(t); }
+    else if (action === 'activate') { t.status = 'active'; (t.projects || []).forEach(p => { if (p.status === 'suspended') p.status = 'active'; }); if (!t.billing.cycleEnd) { t.billing.cycleStart = now(); t.billing.cycleEnd = B.addMonths(now(), B.cycleMonthsOf(t)); t.billing.nextRenewalAt = t.billing.cycleEnd; } store.upsertTenant(t); }
     else if (action === 'cancel') { t.status = 'cancelled'; (t.projects || []).forEach(p => p.status = 'suspended'); store.upsertTenant(t); }
     else if (action === 'renew-now') { const r = await renewTenant(t); return res.json({ ok: r.ok, error: r.error }); }
     else return res.status(400).json({ error: 'إجراء غير معروف' });
@@ -780,7 +781,7 @@ module.exports = function initSaas(ctx) {
   app.get('/api/saas/admin/config', auth, adminOnly, (req, res) => {
     const c = store.loadConfig();
     res.json({ currency: c.currency, vatRate: c.vatRate, priceInclusiveVat: c.priceInclusiveVat, tiers: c.tiers, bundles: c.bundles, graceDays: c.graceDays, trialDays: c.trialDays, brand: c.brand, tap: { mode: c.tap.mode, baseUrl: c.tap.baseUrl, publicKey: c.tap.publicKey, secretKeySet: !!c.tap.secretKey, webhookSecretSet: !!c.tap.webhookSecret },
-      moyasar: { mode: c.moyasar.mode, publishableKey: c.moyasar.publishableKey, secretKeySet: !!c.moyasar.secretKey, webhookSecretSet: !!c.moyasar.webhookSecret },
+      moyasar: { mode: c.moyasar.mode, publishableKey: c.moyasar.publishableKey, secretKeySet: !!c.moyasar.secretKey, webhookSecretSet: !!c.moyasar.webhookSecret, envLocked: store.moyasarEnvLocks() },
       erpWebhook: { enabled: c.erpWebhook.enabled, url: c.erpWebhook.url, apiKeySet: !!c.erpWebhook.apiKey, lastStatus: c.erpWebhook.lastStatus, lastAt: c.erpWebhook.lastAt } });
   });
   app.put('/api/saas/admin/config', auth, adminOnly, (req, res) => {
@@ -790,7 +791,14 @@ module.exports = function initSaas(ctx) {
     if (b.priceInclusiveVat !== undefined) c.priceInclusiveVat = !!b.priceInclusiveVat;
     if (b.tiers && typeof b.tiers === 'object') { ['15', '20'].forEach(k => { if (b.tiers[k] !== undefined) c.tiers[k] = Math.max(0, Number(b.tiers[k]) || 0); }); }
     if (b.bundles && typeof b.bundles === 'object') {
-      ['starter', 'growth', 'team'].forEach(k => { if (b.bundles[k] && b.bundles[k].price !== undefined) c.bundles[k].price = Math.max(0, Number(b.bundles[k].price) || 0); });
+      // يُحرَّر فقط الباقات المعروفة سلفاً في الإعدادات (لا إضافة/حذف باقات من هذه النقطة) — السعر وعدد المشاريع والسعة
+      Object.keys(c.bundles).forEach(k => {
+        const in_ = b.bundles[k];
+        if (!in_ || typeof in_ !== 'object') return;
+        if (in_.price !== undefined) c.bundles[k].price = Math.max(0, Number(in_.price) || 0);
+        if (in_.maxProjects !== undefined) c.bundles[k].maxProjects = Math.max(1, Number(in_.maxProjects) || 1);
+        if (in_.storageGB !== undefined) c.bundles[k].storageGB = Math.max(1, Number(in_.storageGB) || 1);
+      });
     }
     if (b.graceDays !== undefined) c.graceDays = Math.max(0, Number(b.graceDays) || 0);
     if (b.trialDays !== undefined) c.trialDays = Math.max(0, Number(b.trialDays) || 0);
@@ -803,12 +811,16 @@ module.exports = function initSaas(ctx) {
       if (typeof b.tap.webhookSecret === 'string' && b.tap.webhookSecret.length) c.tap.webhookSecret = b.tap.webhookSecret;
       if (b.tap.clearSecret) c.tap.secretKey = '';
     }
+    // أي حقل مضبوط عبر متغيرات البيئة (.env) يتغلّب دائماً عند القراءة (loadConfig) — فنمنع هنا
+    // حفظ قيمة مختلفة له من لوحة التحكم حتى لا يظن الأدمن أن تعديله أُخِذ بينما هو بلا أثر فعلي.
+    const moyasarLocked = store.moyasarEnvLocks();
+    const moyasarLockedSkipped = [];
     if (b.moyasar && typeof b.moyasar === 'object') {
-      if (b.moyasar.mode && ['sim', 'test', 'live'].includes(b.moyasar.mode)) c.moyasar.mode = b.moyasar.mode;
-      if (b.moyasar.publishableKey !== undefined) c.moyasar.publishableKey = String(b.moyasar.publishableKey || '');
-      if (typeof b.moyasar.secretKey === 'string' && b.moyasar.secretKey.length) c.moyasar.secretKey = b.moyasar.secretKey;
-      if (typeof b.moyasar.webhookSecret === 'string' && b.moyasar.webhookSecret.length) c.moyasar.webhookSecret = b.moyasar.webhookSecret;
-      if (b.moyasar.clearSecret) c.moyasar.secretKey = '';
+      if (b.moyasar.mode && ['sim', 'test', 'live'].includes(b.moyasar.mode)) { if (moyasarLocked.mode) moyasarLockedSkipped.push('mode'); else c.moyasar.mode = b.moyasar.mode; }
+      if (b.moyasar.publishableKey !== undefined) { if (moyasarLocked.publishableKey) moyasarLockedSkipped.push('publishableKey'); else c.moyasar.publishableKey = String(b.moyasar.publishableKey || ''); }
+      if (typeof b.moyasar.secretKey === 'string' && b.moyasar.secretKey.length) { if (moyasarLocked.secretKey) moyasarLockedSkipped.push('secretKey'); else c.moyasar.secretKey = b.moyasar.secretKey; }
+      if (typeof b.moyasar.webhookSecret === 'string' && b.moyasar.webhookSecret.length) { if (moyasarLocked.webhookSecret) moyasarLockedSkipped.push('webhookSecret'); else c.moyasar.webhookSecret = b.moyasar.webhookSecret; }
+      if (b.moyasar.clearSecret && !moyasarLocked.secretKey) c.moyasar.secretKey = '';
     }
     if (b.erpWebhook && typeof b.erpWebhook === 'object') {
       if (b.erpWebhook.enabled !== undefined) c.erpWebhook.enabled = !!b.erpWebhook.enabled;
@@ -817,7 +829,7 @@ module.exports = function initSaas(ctx) {
       if (b.erpWebhook.clearApiKey) c.erpWebhook.apiKey = '';
     }
     store.saveConfig(c);
-    res.json({ ok: true });
+    res.json({ ok: true, moyasarLockedSkipped: moyasarLockedSkipped.length ? moyasarLockedSkipped : undefined });
   });
 
   // ---- صفحات SaaS الثابتة ----

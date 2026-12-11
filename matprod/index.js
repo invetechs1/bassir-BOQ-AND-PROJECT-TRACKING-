@@ -21,7 +21,7 @@
 const path = require('path');
 
 module.exports = function initMatProd(ctx) {
-  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject } = ctx;
+  const { app, DATA_DIR, PUBLIC_DIR, readJSON, writeJSON, fs, auth, loadProject, canAccessProject, hasPerm } = ctx;
 
   const MP_DIR = path.join(DATA_DIR, 'matprod');
   const WH_DIR = path.join(DATA_DIR, 'warehouse');
@@ -48,11 +48,12 @@ module.exports = function initMatProd(ctx) {
   const isOwner = user => ['admin', 'client'].includes(user.role);               // المالك
   function canApprove(user, project) { return canAccessProject(user, project) && isOwner(user); }      // اعتماد/تعديل مباشر
   function canPropose(user, project) { return canAccessProject(user, project) && (isOwner(user) || ['pm', 'pmo'].includes(user.role)); } // اقتراح
-  // دعم رجعي للاسم القديم (لم يعد يُستخدم للتعديل المباشر إلا للمالك)
-  function getProjectOr(req, res) {
+  // صلاحية عرض/إدارة صفحة «المواد والإنتاجية» (matprod) — صلاحيات فريق المشروع، كبقية الوحدات
+  function getProjectOr(req, res, action) {
     const p = loadProject(Number(req.params.id));
     if (!p) { res.status(404).json({ error: 'المشروع غير موجود' }); return null; }
     if (!canAccessProject(req.user, p)) { res.status(403).json({ error: 'لا تملك صلاحية على هذا المشروع' }); return null; }
+    if (action && !hasPerm(req.user, p, 'matprod', action)) { res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على المواد مقابل الإنتاجية' }); return null; }
     return p;
   }
   function who(user) { return { by: user.id, byName: user.name || user.username || ('#' + user.id), at: new Date().toISOString() }; }
@@ -227,7 +228,7 @@ module.exports = function initMatProd(ctx) {
 
   // ================= تحليل المواد مقابل الإنتاجية =================
   app.get('/api/projects/:id/material-vs-productivity', auth, (req, res) => {
-    const p = getProjectOr(req, res); if (!p) return;
+    const p = getProjectOr(req, res, 'view'); if (!p) return;
     const wh = loadWarehouse(p.id);
     const mp = loadMp(p.id);
     const villaFilter = req.query.villa ? String(req.query.villa) : null;

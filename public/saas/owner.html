@@ -112,11 +112,18 @@
           <button class="btn btn-primary" onclick="saveMoyasarConfig()" data-i18n="حفظ إعدادات Moyasar">حفظ إعدادات Moyasar</button>
         </div>
         <div class="panel">
-          <h3 style="margin:0 0 12px" data-i18n="📦 أسعار باقات /plans">📦 أسعار باقات /plans</h3>
-          <div class="row"><div class="field" style="flex:1"><label for="sb-starter" data-i18n="Starter — شهرياً">Starter — شهرياً</label><input id="sb-starter" type="number"></div>
-          <div class="field" style="flex:1"><label for="sb-growth" data-i18n="Growth — شهرياً">Growth — شهرياً</label><input id="sb-growth" type="number"></div></div>
-          <div class="field"><label for="sb-team" data-i18n="Team — شهرياً">Team — شهرياً</label><input id="sb-team" type="number"></div>
-          <button class="btn btn-primary" onclick="saveBundlePricing()" data-i18n="حفظ أسعار الباقات">حفظ أسعار الباقات</button>
+          <h3 style="margin:0 0 12px" data-i18n="📦 باقات /plans">📦 باقات /plans</h3>
+          <div class="note note-warn" id="bundle-hint" data-i18n="الأسعار سنوية. لا يمكن إضافة أو حذف باقة من هنا — فقط تعديل السعر وعدد المشاريع والسعة لكل باقة موجودة.">الأسعار سنوية. لا يمكن إضافة أو حذف باقة من هنا — فقط تعديل السعر وعدد المشاريع والسعة لكل باقة موجودة.</div>
+          <div class="row"><div class="field" style="flex:1"><label for="sb-starter-price" data-i18n="Starter — السعر / سنة">Starter — السعر / سنة</label><input id="sb-starter-price" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-starter-proj" data-i18n="عدد المشاريع">عدد المشاريع</label><input id="sb-starter-proj" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-starter-gb" data-i18n="السعة (ج.ب)">السعة (ج.ب)</label><input id="sb-starter-gb" type="number"></div></div>
+          <div class="row"><div class="field" style="flex:1"><label for="sb-growth-price" data-i18n="Growth — السعر / سنة">Growth — السعر / سنة</label><input id="sb-growth-price" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-growth-proj" data-i18n="عدد المشاريع">عدد المشاريع</label><input id="sb-growth-proj" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-growth-gb" data-i18n="السعة (ج.ب)">السعة (ج.ب)</label><input id="sb-growth-gb" type="number"></div></div>
+          <div class="row"><div class="field" style="flex:1"><label for="sb-professional-price" data-i18n="Professional — السعر / سنة">Professional — السعر / سنة</label><input id="sb-professional-price" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-professional-proj" data-i18n="عدد المشاريع">عدد المشاريع</label><input id="sb-professional-proj" type="number"></div>
+          <div class="field" style="flex:1"><label for="sb-professional-gb" data-i18n="السعة (ج.ب)">السعة (ج.ب)</label><input id="sb-professional-gb" type="number"></div></div>
+          <button class="btn btn-primary" onclick="saveBundlePricing()" data-i18n="حفظ باقات /plans">حفظ باقات /plans</button>
         </div>
         <div class="panel">
           <h3 style="margin:0 0 12px" data-i18n="💵 التسعير والضريبة">💵 التسعير والضريبة</h3>
@@ -210,10 +217,15 @@ Object.assign(I18N_EN, {
   'حُفظت الإعدادات':'Settings saved', 'حُفظت إعدادات ERP':'ERP settings saved',
   '💳 بوابة الدفع (Moyasar — باقات /plans)':'💳 Payment gateway (Moyasar — /plans bundles)', 'اختبار Moyasar (مفاتيح test)':'Moyasar test (test keys)',
   '(يُستخدم في نافذة الدفع)':'(used in the payment widget)', 'حفظ إعدادات Moyasar':'Save Moyasar settings',
-  '📦 أسعار باقات /plans':'📦 /plans bundle prices', 'Starter — شهرياً':'Starter — monthly', 'Growth — شهرياً':'Growth — monthly', 'Team — شهرياً':'Team — monthly',
-  'حفظ أسعار الباقات':'Save bundle prices', 'محفوظة — اتركها فارغة للإبقاء':'Saved — leave blank to keep',
+  '📦 باقات /plans':'📦 /plans bundles', 'الأسعار سنوية. لا يمكن إضافة أو حذف باقة من هنا — فقط تعديل السعر وعدد المشاريع والسعة لكل باقة موجودة.':'Prices are annual. You cannot add or remove a bundle here — only edit the price, project count and storage of each existing bundle.',
+  'Starter — السعر / سنة':'Starter — price / year', 'Growth — السعر / سنة':'Growth — price / year', 'Professional — السعر / سنة':'Professional — price / year',
+  'عدد المشاريع':'Project count', 'السعة (ج.ب)':'Storage (GB)',
+  'حفظ باقات /plans':'Save /plans bundles', 'محفوظة — اتركها فارغة للإبقاء':'Saved — leave blank to keep',
   'مفاتيح Moyasar محفوظة.':'Moyasar keys are saved.', '⚠️ لم تُحفظ مفاتيح Moyasar بعد — لن تنجح مدفوعات /plans.':'⚠️ Moyasar keys not saved yet — /plans payments will fail.',
-  'حُفظت إعدادات Moyasar':'Moyasar settings saved', 'حُفظت أسعار الباقات':'Bundle prices saved'
+  'حُفظت إعدادات Moyasar':'Moyasar settings saved', 'حُفظت باقات /plans':'/plans bundles saved',
+  'مضبوط عبر متغيرات البيئة (.env) على الخادم — لا يمكن تعديله من هنا':'Set via server environment variables (.env) — cannot be edited here',
+  'مضبوط عبر .env على الخادم:':'Set via server .env:', 'عدّله من ملف .env وأعد تشغيل الخادم.':'Edit it in the .env file and restart the server.',
+  'هذه الحقول مضبوطة عبر .env ولم تُحفَظ:':'These fields are set via .env and were not saved:'
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){
@@ -354,12 +366,29 @@ function loadConfig(){
     document.getElementById('sm-pub').value=r.d.moyasar.publishableKey||'';
     document.getElementById('sm-sec').placeholder=r.d.moyasar.secretKeySet?T('محفوظة — اتركها فارغة للإبقاء'):T('غير مضبوط');
     document.getElementById('sm-wh').placeholder=r.d.moyasar.webhookSecretSet?T('محفوظة — اتركها فارغة للإبقاء'):T('غير مضبوط (اختياري)');
-    document.getElementById('mysr-hint').innerHTML = r.d.moyasar.mode==='sim'
+    // حقول مضبوطة عبر متغيرات البيئة (.env على الخادم) تتغلّب دائماً — تُعطَّل هنا لتفادي وهم
+    // أن تعديلها من هنا له أثر (ليس له أثر؛ التعديل الحقيقي الوحيد هو تغيير .env وإعادة تشغيل الخادم)
+    var envL=r.d.moyasar.envLocked||{};
+    var envFieldMap={mode:'sm-mode',publishableKey:'sm-pub',secretKey:'sm-sec',webhookSecret:'sm-wh'};
+    var lockedLabels=[];
+    Object.keys(envFieldMap).forEach(function(k){
+      var el=document.getElementById(envFieldMap[k]);
+      el.disabled=!!envL[k];
+      el.title=envL[k]?T('مضبوط عبر متغيرات البيئة (.env) على الخادم — لا يمكن تعديله من هنا'):'';
+      if(envL[k]) lockedLabels.push(k);
+    });
+    var envNote = lockedLabels.length
+      ? ('<br><span style="color:var(--gold)">🔒 '+T('مضبوط عبر .env على الخادم:')+' '+lockedLabels.join(', ')+' — '+T('عدّله من ملف .env وأعد تشغيل الخادم.')+'</span>')
+      : '';
+    document.getElementById('mysr-hint').innerHTML = (r.d.moyasar.mode==='sim'
       ? T('الوضع الحالي:')+' <strong>'+T('محاكاة')+'</strong> — '+T('للتجربة فقط. أدخل مفاتيح Tap وبدّل الوضع إلى «تشغيل فعلي» لقبول مدفوعات حقيقية.')
-      : (r.d.moyasar.secretKeySet?T('مفاتيح Moyasar محفوظة.'):T('⚠️ لم تُحفظ مفاتيح Moyasar بعد — لن تنجح مدفوعات /plans.'));
-    document.getElementById('sb-starter').value=r.d.bundles.starter.price;
-    document.getElementById('sb-growth').value=r.d.bundles.growth.price;
-    document.getElementById('sb-team').value=r.d.bundles.team.price;
+      : (r.d.moyasar.secretKeySet?T('مفاتيح Moyasar محفوظة.'):T('⚠️ لم تُحفظ مفاتيح Moyasar بعد — لن تنجح مدفوعات /plans.'))) + envNote;
+    ['starter','growth','professional'].forEach(function(k){
+      var b=r.d.bundles[k]; if(!b) return;
+      document.getElementById('sb-'+k+'-price').value=b.price;
+      document.getElementById('sb-'+k+'-proj').value=b.maxProjects;
+      document.getElementById('sb-'+k+'-gb').value=b.storageGB;
+    });
     document.getElementById('erp-enabled').checked=!!r.d.erpWebhook.enabled;
     document.getElementById('erp-url').value=r.d.erpWebhook.url||'';
     document.getElementById('erp-key').placeholder=r.d.erpWebhook.apiKeySet?T('محفوظ — اتركه فارغاً للإبقاء'):T('غير مضبوط (اختياري)');
@@ -385,17 +414,24 @@ function saveMoyasarConfig(){
   var sec=document.getElementById('sm-sec').value.trim(), wh=document.getElementById('sm-wh').value.trim();
   if(sec) body.moyasar.secretKey=sec; if(wh) body.moyasar.webhookSecret=wh;
   api('PUT','/api/saas/admin/config',body).then(function(r){
-    if(r.ok){ toast('✅ '+T('حُفظت إعدادات Moyasar')); document.getElementById('sm-sec').value=''; document.getElementById('sm-wh').value=''; loadConfig(); } else toast(r.d.error||T('تعذّر'));
+    if(r.ok){
+      if(r.d.moyasarLockedSkipped && r.d.moyasarLockedSkipped.length) toast('⚠️ '+T('هذه الحقول مضبوطة عبر .env ولم تُحفَظ:')+' '+r.d.moyasarLockedSkipped.join(', '));
+      else toast('✅ '+T('حُفظت إعدادات Moyasar'));
+      document.getElementById('sm-sec').value=''; document.getElementById('sm-wh').value=''; loadConfig();
+    } else toast(r.d.error||T('تعذّر'));
   });
 }
 function saveBundlePricing(){
-  var body={ bundles:{
-    starter:{ price:Number(document.getElementById('sb-starter').value) },
-    growth:{ price:Number(document.getElementById('sb-growth').value) },
-    team:{ price:Number(document.getElementById('sb-team').value) }
-  } };
+  var body={ bundles:{} };
+  ['starter','growth','professional'].forEach(function(k){
+    body.bundles[k] = {
+      price: Number(document.getElementById('sb-'+k+'-price').value),
+      maxProjects: Number(document.getElementById('sb-'+k+'-proj').value),
+      storageGB: Number(document.getElementById('sb-'+k+'-gb').value)
+    };
+  });
   api('PUT','/api/saas/admin/config',body).then(function(r){
-    if(r.ok){ toast('✅ '+T('حُفظت أسعار الباقات')); loadConfig(); } else toast(r.d.error||T('تعذّر'));
+    if(r.ok){ toast('✅ '+T('حُفظت باقات /plans')); loadConfig(); } else toast(r.d.error||T('تعذّر'));
   });
 }
 function saveErpConfig(){

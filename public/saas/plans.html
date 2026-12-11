@@ -61,7 +61,7 @@
 <div class="wrap">
   <div class="hero">
     <h1 data-i18n="باقة تناسب كل مرحلة من مشروعك">باقة تناسب كل مرحلة من مشروعك</h1>
-    <p data-i18n="سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.">سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.</p>
+    <p data-i18n="سعر سنوي ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.">سعر سنوي ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.</p>
   </div>
 
   <div id="upgrade-banner"></div>
@@ -74,10 +74,10 @@
     <div class="sec-title center" style="margin-bottom:18px"><h2 style="font-size:24px" data-i18n="مقارنة سريعة">مقارنة سريعة</h2></div>
     <div class="panel" style="overflow:auto">
       <table>
-        <thead><tr><th data-i18n="الميزة">الميزة</th><th>Starter</th><th>Growth</th><th>Team</th><th>Enterprise</th></tr></thead>
+        <thead><tr><th data-i18n="الميزة">الميزة</th><th>Starter</th><th>Growth</th><th>Professional</th><th>Enterprise</th></tr></thead>
         <tbody>
-          <tr><td data-i18n="عدد المشاريع">عدد المشاريع</td><td>1</td><td>2</td><td data-i18n="حتى 5">حتى 5</td><td data-i18n="مخصّص">مخصّص</td></tr>
-          <tr><td data-i18n="سعة التخزين المجمّعة">سعة التخزين المجمّعة</td><td>5 <span data-i18n="ج.ب">ج.ب</span></td><td>10 <span data-i18n="ج.ب">ج.ب</span></td><td>20 <span data-i18n="ج.ب">ج.ب</span></td><td data-i18n="مخصّصة">مخصّصة</td></tr>
+          <tr><td data-i18n="عدد المشاريع">عدد المشاريع</td><td>1</td><td data-i18n="حتى 3">حتى 3</td><td data-i18n="حتى 8">حتى 8</td><td data-i18n="مخصّص">مخصّص</td></tr>
+          <tr><td data-i18n="سعة التخزين المجمّعة">سعة التخزين المجمّعة</td><td>20 <span data-i18n="ج.ب">ج.ب</span></td><td>60 <span data-i18n="ج.ب">ج.ب</span></td><td>150 <span data-i18n="ج.ب">ج.ب</span></td><td data-i18n="مخصّصة">مخصّصة</td></tr>
           <tr><td data-i18n="جداول الكميات والمستخلصات">جداول الكميات والمستخلصات</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
           <tr><td data-i18n="مقاولو الباطن">مقاولو الباطن</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
           <tr><td data-i18n="المستخدمون">المستخدمون</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td><td data-i18n="غير محدود">غير محدود</td></tr>
@@ -140,14 +140,17 @@
 
 <script src="/saas/shared.js"></script>
 <script>
-var CFG=null, ME=null, selBundle='growth', PLAN_ORDER=['starter','growth','team'];
+var CFG=null, ME=null, selBundle='growth', PLAN_ORDER=['starter','growth','professional'];
+function cyclePeriodLabel(b){ return (b.cycleMonths||1)>=12 ? T('سنوياً') : T('شهرياً'); }
+function cycleRenewLabel(b){ return (b.cycleMonths||1)>=12 ? T('تجديد سنوي تلقائي') : T('تجديد شهري تلقائي'); }
+function cycleFirstPeriodLabel(b){ return (b.cycleMonths||1)>=12 ? T('عن أول سنة، ثم يتجدد تلقائياً سنوياً.') : T('عن أول شهر، ثم يتجدد تلقائياً شهرياً.'); }
 Object.assign(I18N_EN, {
   'الباقات والتسعير':'Plans & Pricing', '← الرئيسية':'← Home', 'اشتراكي':'My subscription',
   'الباقات والتسعير — نظام زمام':'Plans & Pricing — ZIMAM',
   'باقة تناسب كل مرحلة من مشروعك':'A plan for every stage of your project',
-  'سعر شهري ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.':'A fixed monthly price covering a number of projects and pooled storage — all system features on every plan. Upgrade or downgrade any time.',
+  'سعر سنوي ثابت يشمل عدد مشاريع وسعة تخزين مجمّعة — كل مزايا النظام في كل الباقات. رقِّ أو خفِّض في أي وقت.':'A fixed annual price covering a number of projects and pooled storage — all system features on every plan. Upgrade or downgrade any time.',
   'الدفع عبر بوابة Moyasar الآمنة والمرخّصة — بيانات بطاقتك لا تمر عبر خوادمنا أبداً.':'Payment via the secure, licensed Moyasar gateway — your card details never pass through our servers.',
-  'مقارنة سريعة':'Quick comparison', 'الميزة':'Feature', 'عدد المشاريع':'Number of projects', 'حتى 5':'Up to 5', 'مخصّص':'Custom',
+  'مقارنة سريعة':'Quick comparison', 'الميزة':'Feature', 'عدد المشاريع':'Number of projects', 'حتى 3':'Up to 3', 'حتى 8':'Up to 8', 'مخصّص':'Custom',
   'سعة التخزين المجمّعة':'Pooled storage', 'ج.ب':'GB', 'مخصّصة':'Custom',
   'جداول الكميات والمستخلصات':'BOQ & claims', 'مقاولو الباطن':'Subcontractors', 'المستخدمون':'Users', 'غير محدود':'Unlimited',
   'دعم مخصّص':'Dedicated support', 'أولوية':'Priority', 'مدير حساب':'Account manager',
@@ -166,15 +169,16 @@ Object.assign(I18N_EN, {
   'كلمة المرور * (6 أحرف فأكثر)':'Password * (6+ characters)', 'اسم أول مشروع *':'First project name *',
   'متابعة للدفع الآمن ←':'Continue to secure payment ←', 'الدفع الآمن':'Secure payment', 'تواصل مع المبيعات':'Contact sales',
   'باقة Enterprise مخصّصة حسب عدد مشاريعك وسعتك. تواصل معنا وسنُجهّز لك عرضاً مناسباً خلال يوم عمل.':'The Enterprise plan is tailored to your project count and storage needs. Contact us and we\'ll prepare a suitable quote within one business day.',
-  'تعذّر تحميل الباقات':'Could not load plans', 'الأكثر طلباً':'Most popular', 'شهرياً':'Monthly',
+  'تعذّر تحميل الباقات':'Could not load plans', 'الأكثر طلباً':'Most popular', 'شهرياً':'Monthly', 'سنوياً':'Yearly',
   'يشمل':'Includes', 'مشروع واحد':'1 project', 'مشاريع':'projects', 'سعة':'capacity', 'مجمّعة لكل مشاريعك':'pooled across all your projects',
-  'كل مزايا النظام':'All system features', 'تجديد شهري تلقائي':'Automatic monthly renewal', 'ابدأ الآن':'Get started', 'رقِّ إلى هذه الباقة':'Upgrade to this plan',
+  'كل مزايا النظام':'All system features', 'تجديد شهري تلقائي':'Automatic monthly renewal', 'تجديد سنوي تلقائي':'Automatic annual renewal', 'ابدأ الآن':'Get started', 'رقِّ إلى هذه الباقة':'Upgrade to this plan',
   'باقتك الحالية':'Your current plan', 'سعر مخصّص حسب حجم أعمالك':'Custom pricing based on your scale', 'تواصل معنا':'Contact us',
   'الأسعار شاملة ضريبة القيمة المضافة':'Prices are VAT-inclusive at', 'تُضاف ضريبة القيمة المضافة':'VAT of', 'على الأسعار أعلاه.':'is added to the prices above.',
   'أكمل الحقول المطلوبة (*)':'Complete the required fields (*)', 'كلمة المرور 6 أحرف على الأقل':'Password must be at least 6 characters',
   'جارٍ التحويل للدفع…':'Redirecting to payment…', 'تعذّر التسجيل':'Could not sign up', 'تعذّر الاتصال بالخادم':'Could not connect to the server',
   'الإجمالي الآن:':'Total now:', 'ر.س':'SAR', '(شامل الضريبة)':'(VAT inclusive)', '(شامل ضريبة ':'(plus VAT ',
   'عن أول شهر، ثم يتجدد تلقائياً شهرياً.':'for the first month, then it renews automatically every month.',
+  'عن أول سنة، ثم يتجدد تلقائياً سنوياً.':'for the first year, then it renews automatically every year.',
   'التسجيل في باقة «':'Signing up for the "', '»':'" plan',
   'لتحديث باقتك، سجّل الدخول من صفحة الاشتراك أولاً.':'To change your plan, please log in from the subscription page first.',
   'تمّت الترقية بنجاح':'Upgrade successful', 'جارٍ تجهيز نافذة الدفع…':'Preparing the payment window…', 'تعذّر بدء الترقية':'Could not start the upgrade',
@@ -192,7 +196,17 @@ function load(){
     if (res[1] && res[1].ok && res[1].d.saasManaged) ME = res[1].d;
     renderPlans(); updateVatNote(); renderUpgradeBanner();
     document.getElementById('footer-brand').textContent = (CFG.brand&&CFG.brand.name)||'';
+    applyBundleParam();
   }).catch(function(){ toast(T('تعذّر تحميل الباقات')); });
+}
+// فتح نافذة التسجيل/الترقية مباشرة عند الوصول من رابط ?bundle=xxx (مثلاً من صفحة الهبوط)
+function applyBundleParam(){
+  try{
+    var bid = new URLSearchParams(window.location.search).get('bundle');
+    if(!bid || !CFG.bundles[bid]) return;
+    if (ME && ME.plan) { if(ME.plan.id!==bid) startUpgrade(bid); }
+    else openSignup(bid);
+  }catch(e){}
 }
 function priceWithVat(net){ if(!CFG) return net; if(CFG.priceInclusiveVat) return net; return Math.round((net*(1+(CFG.vatRate||0)/100))*100)/100; }
 function updateVatNote(){
@@ -207,7 +221,7 @@ function renderUpgradeBanner(){
   else el.innerHTML = '';
 }
 function planFeatures(b){
-  var f = [ (b.maxProjects===1?T('مشروع واحد'):(b.maxProjects+' '+T('مشاريع'))), b.storageGB+' '+T('ج.ب')+' '+T('مجمّعة لكل مشاريعك'), T('كل مزايا النظام'), T('تجديد شهري تلقائي') ];
+  var f = [ (b.maxProjects===1?T('مشروع واحد'):(b.maxProjects+' '+T('مشاريع'))), b.storageGB+' '+T('ج.ب')+' '+T('مجمّعة لكل مشاريعك'), T('كل مزايا النظام'), cycleRenewLabel(b) ];
   return f.map(function(x){return '<li>'+x+'</li>'}).join('');
 }
 function planCard(id, feat){
@@ -221,7 +235,7 @@ function planCard(id, feat){
         : '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="openSignup(\''+id+'\')">'+T('ابدأ الآن')+'</button>');
   return '<div class="plan'+(feat?' feat':'')+'">'+(feat?'<span class="tag">'+T('الأكثر طلباً')+'</span>':'')+
     '<h3>'+esc(b.nameAr||b.name)+'</h3><div class="desc"></div>'+
-    '<div class="amt">'+money(net)+' <small>'+T('ر.س')+' / '+T('شهرياً')+'</small></div>'+
+    '<div class="amt">'+money(net)+' <small>'+T('ر.س')+' / '+cyclePeriodLabel(b)+'</small></div>'+
     '<div class="vat">'+(CFG.priceInclusiveVat?T('شامل'):'+ ')+' '+T('ضريبة القيمة المضافة')+' '+(CFG.vatRate||0)+'% = '+money(total)+' '+T('ر.س')+'</div>'+
     '<ul>'+planFeatures(b)+'</ul>'+btn+'</div>';
 }
@@ -233,7 +247,7 @@ function entCard(){
 }
 function renderPlans(){
   document.getElementById('plans-grid').innerHTML =
-    planCard('starter',false) + planCard('growth',true) + planCard('team',false) + entCard();
+    planCard('starter',false) + planCard('growth',true) + planCard('professional',false) + entCard();
 }
 
 // ---------- تسجيل جديد ----------
@@ -248,7 +262,7 @@ function closeSignup(){ document.getElementById('signup-ov').classList.remove('o
 function updateSignupSummary(){
   var b=CFG.bundles[selBundle], total=priceWithVat(b.price);
   document.getElementById('su-summary').innerHTML = T('الإجمالي الآن:')+' <strong>'+money(total)+' '+T('ر.س')+'</strong> '+
-    (CFG.priceInclusiveVat?T('(شامل الضريبة)'):(T('(شامل ضريبة ')+(CFG.vatRate||0)+'%)'))+' — '+T('عن أول شهر، ثم يتجدد تلقائياً شهرياً.');
+    (CFG.priceInclusiveVat?T('(شامل الضريبة)'):(T('(شامل ضريبة ')+(CFG.vatRate||0)+'%)'))+' — '+cycleFirstPeriodLabel(b);
 }
 function val(id){return (document.getElementById(id).value||'').trim()}
 function showErr(id,m){ var e=document.getElementById(id); e.textContent=m; e.classList.remove('hide'); }

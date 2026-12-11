@@ -4,75 +4,161 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>توزيع المصاريف غير المباشرة — نظام بصير</title>
-<link rel="stylesheet" href="/saas/saas.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
-  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-  .hint{font-size:11.5px;color:var(--text3)}
-  .verdict-box{border-radius:16px;padding:16px 22px;margin-bottom:14px;border:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  .bucket-chip{display:inline-block;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:700;margin:3px}
-  tr.row-neg{background:#2a1414}
-  .desc-text{max-width:clamp(100px,16vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
-  [data-tip]{position:relative}
-  [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:100%;right:50%;transform:translateX(50%);background:var(--bg4);color:var(--text);padding:4px 10px;border-radius:4px;font-size:11px;white-space:normal;max-width:340px;width:max-content;border:1px solid var(--border);z-index:200}
-  .item-no{font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:600;white-space:nowrap}
-  .group-toggle{background:none;border:none;color:inherit;cursor:pointer;font-size:13px;padding:0 4px 0 0}
-  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
-  .pill.blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(88,166,255,0.3)}
-  tr.grp-child td:first-child{padding-inline-start:18px}
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --bg3: #1c2333; --bg4: #21262d;
+    --border: #30363d; --border2: #21262d;
+    --text: #e6edf3; --text2: #8b949e; --text3: #6e7681;
+    --green: #3fb950; --green-dim: #1e3a29; --green-bright: #56d364;
+    --blue: #58a6ff; --blue-dim: #0c2d6b;
+    --amber: #e3b341; --amber-dim: #3d2c0a;
+    --red: #f85149; --red-dim: #3d1212;
+    --purple: #bc8cff; --purple-dim: #2d1e4a;
+    --orange: #f0883e; --orange-dim: #3d2010;
+    --teal: #39d0d8; --teal-dim: #0e2e30;
+    --font: 'Cairo', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  .hide { display: none !important; }
+
+  .top-header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 8px; }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 36px; height: 36px; background: #071F33; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { display: block; }
+  .logo-text h1 { font-size: 15px; font-weight: 600; }
+  .logo-text p { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .header-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tool-btn { font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text2); cursor: pointer; font-family: var(--font); }
+  .tool-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .main { padding: 24px; max-width: 1500px; margin: 0 auto; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; overflow: hidden; }
+  .kpi-card::before { content: ''; position: absolute; top: 0; inset-inline-start: 0; width: 3px; height: 100%; }
+  .kpi-card.blue::before { background: var(--blue); } .kpi-card.teal::before { background: var(--teal); }
+  .kpi-card.purple::before { background: var(--purple); } .kpi-card.green::before { background: var(--green); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+  .kpi-value { font-size: 20px; font-weight: 700; font-family: var(--mono); line-height: 1.2; }
+  .kpi-value.blue { color: var(--blue); } .kpi-value.teal { color: var(--teal); } .kpi-value.purple { color: var(--purple); }
+  .kpi-value.green { color: var(--green-bright); } .kpi-value.red { color: var(--red); }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .pill.blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(88,166,255,0.3); }
+
+  .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+  .alert.success { background: var(--green-dim); border: 1px solid rgba(63,185,80,0.3); color: var(--green-bright); }
+  .alert.danger { background: var(--red-dim); border: 1px solid rgba(248,81,73,0.3); color: var(--red); }
+
+  .verdict-box { border-radius: 10px; padding: 16px 22px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .verdict-title { font-size: 18px; font-weight: 700; }
+  .verdict-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .verdict-amt { font-size: 26px; font-weight: 700; font-family: var(--mono); }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-bar .f-field { min-width: 180px; }
+  .filter-bar label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .hint { font-size: 11px; color: var(--text3); }
+  .search-box, select, input[type="date"] { padding: 6px 12px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: var(--font); font-size: 13px; }
+  .search-box:focus, select:focus, input:focus { outline: none; border-color: var(--amber); }
+
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 12px; background: var(--bg3); color: var(--text2); font-size: 11px; font-weight: 600; text-align: start; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border2); font-size: 13px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg3); }
+  tr.row-neg { background: var(--red-dim); }
+  .item-no { font-family: var(--mono); font-size: 12px; color: var(--amber); font-weight: 600; white-space: nowrap; }
+  .amount { font-family: var(--mono); font-size: 12px; text-align: end; white-space: nowrap; }
+  .tight { padding-left: 6px; padding-right: 6px; }
+  .sticky-col-th { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--bg3); }
+  .desc-text { max-width: clamp(100px, 16vw, 260px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+  #gtip { position: fixed; z-index: 9999; background: var(--bg4); color: var(--text); padding: 4px 10px; border-radius: 4px; font-size: 11px; white-space: normal; max-width: 340px; width: max-content; border: 1px solid var(--border); pointer-events: none; display: none; }
+  .group-toggle { background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; padding: 0 4px 0 0; }
+  tr.grp-child td:first-child { padding-inline-start: 18px; }
+
+  .btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: 600; border: none; transition: all 0.15s; }
+  .btn-amber { background: var(--amber); color: #000; } .btn-amber:hover { background: #f0c040; }
+
+  .f-field { min-width: 0; margin-bottom: 10px; }
+  .f-field label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .f-field input { width: 100%; padding: 7px 10px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: var(--font); font-size: 13px; }
+  .f-field input:focus { outline: none; border-color: var(--amber); }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg4); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 500; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .center { text-align: center; }
+  .muted { color: var(--text3); }
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap">
-  <div class="logo"><span class="mark">ب</span><span data-i18n="🧮 توزيع المصاريف غير المباشرة">🧮 توزيع المصاريف غير المباشرة</span></div>
-  <div class="row">
-    <button class="btn btn-ghost btn-sm" id="lang-switch" onclick="toggleLang()">🌐 English</button>
-    <a class="btn btn-ghost btn-sm" href="/app" data-i18n="→ النظام">→ النظام</a>
-    <a class="btn btn-ghost btn-sm" href="/warehouse" data-i18n="📦 المستودع">📦 المستودع</a>
-    <a class="btn btn-ghost btn-sm" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
-    <button class="btn btn-ghost btn-sm" onclick="logout()" data-i18n="خروج">خروج</button>
+<div id="gtip"></div>
+<div class="top-header">
+  <div class="logo-area">
+    <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00C6A7" stroke-width="12" stroke-linecap="square" stroke-linejoin="miter"/><rect x="60" y="58" width="8" height="18" fill="#3ED6E3"/><rect x="71" y="46" width="8" height="30" fill="#00C6A7"/><rect x="82" y="34" width="8" height="42" fill="#00C6A7"/></svg></div>
+    <div class="logo-text">
+      <h1 data-i18n="🧮 توزيع المصاريف غير المباشرة">🧮 توزيع المصاريف غير المباشرة</h1>
+    </div>
   </div>
-</div></div>
+  <div class="header-meta">
+    <button class="tool-btn" id="lang-switch" style="border-color:var(--purple);color:var(--purple)" onclick="toggleLang()">🌐 English</button>
+    <a class="tool-btn" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="tool-btn" href="/warehouse" data-i18n="📦 المستودع">📦 المستودع</a>
+    <a class="tool-btn" href="/expenses" data-i18n="💵 المصاريف">💵 المصاريف</a>
+    <button class="tool-btn" style="border-color:var(--red);color:var(--red)" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div>
 
-<div class="wrap" style="padding:24px 20px">
+<div class="main">
   <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
-    <h2 data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
-    <div id="login-err" class="note note-err hide"></div>
-    <div class="field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
-    <div class="field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <button class="btn btn-primary btn-block" onclick="doLogin()" data-i18n="دخول">دخول</button>
+    <h2 style="margin-bottom:12px" data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="alert danger hide"></div>
+    <div class="f-field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username"></div>
+    <div class="f-field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-amber" style="width:100%" onclick="doLogin()" data-i18n="دخول">دخول</button>
   </div>
   <div id="denied-note" class="card hide" style="max-width:480px;margin:40px auto">
     <p data-i18n="عرض توزيع المصاريف غير المباشرة صلاحية الإدارة/المالك فقط.">عرض توزيع المصاريف غير المباشرة صلاحية الإدارة/المالك فقط.</p>
   </div>
 
   <div id="content" class="hide">
-    <div class="pbar">
-      <div style="flex:1;min-width:220px"><label style="margin-bottom:4px" data-i18n="المشروع">المشروع</label><select id="proj-sel" onchange="loadProject()"></select></div>
-      <div class="field" style="margin-bottom:0"><label style="margin-bottom:4px"><span data-i18n="من">من</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="from-date" lang="en-GB" onchange="periodChanged()"></div>
-      <div class="field" style="margin-bottom:0"><label style="margin-bottom:4px"><span data-i18n="إلى">إلى</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="to-date" lang="en-GB" onchange="periodChanged()"></div>
+    <div class="filter-bar">
+      <div class="f-field" style="min-width:220px"><label data-i18n="المشروع">المشروع</label><select id="proj-sel" class="search-box" style="width:100%" onchange="loadProject()"></select></div>
+      <div class="f-field"><label><span data-i18n="من">من</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="from-date" lang="en-GB" onchange="periodChanged()"></div>
+      <div class="f-field"><label><span data-i18n="إلى">إلى</span> <span class="hint">(<span data-i18n="ميلادي">ميلادي</span>)</span></label><input type="date" id="to-date" lang="en-GB" onchange="periodChanged()"></div>
     </div>
 
     <div id="verdict" class="verdict-box">
-      <div><div id="verdict-title" style="font-size:20px;font-weight:800">—</div><div id="verdict-sub" class="hint" style="font-size:13px"></div></div>
-      <div id="verdict-amt" style="font-size:28px;font-weight:800">—</div>
+      <div><div id="verdict-title" class="verdict-title">—</div><div id="verdict-sub" class="verdict-sub"></div></div>
+      <div id="verdict-amt" class="verdict-amt">—</div>
     </div>
 
-    <div class="grid g4" style="margin-bottom:14px">
-      <div class="kpi"><div class="k-label" data-i18n="💰 المجمَّع (نثريات الفترة)">💰 المجمَّع (نثريات الفترة)</div><div class="k-val" id="k-pool">—</div></div>
-      <div class="kpi"><div class="k-label" data-i18n="📈 قيمة التنفيذ">📈 قيمة التنفيذ</div><div class="k-val" id="k-value">—</div></div>
-      <div class="kpi"><div class="k-label" data-i18n="➗ نسبة التوزيع">➗ نسبة التوزيع</div><div class="k-val" id="k-rate">—</div></div>
-      <div class="kpi"><div class="k-label" data-i18n="🧾 صافي الربح/الخسارة">🧾 صافي الربح/الخسارة</div><div class="k-val" id="k-net">—</div><div class="k-sub" id="k-net-pct"></div></div>
+    <div class="kpi-grid">
+      <div class="kpi-card blue"><div class="kpi-label" data-i18n="💰 المجمَّع (نثريات الفترة)">💰 المجمَّع (نثريات الفترة)</div><div class="kpi-value blue" id="k-pool">—</div></div>
+      <div class="kpi-card teal"><div class="kpi-label" data-i18n="📈 قيمة التنفيذ">📈 قيمة التنفيذ</div><div class="kpi-value teal" id="k-value">—</div></div>
+      <div class="kpi-card purple"><div class="kpi-label" data-i18n="➗ نسبة التوزيع">➗ نسبة التوزيع</div><div class="kpi-value purple" id="k-rate">—</div></div>
+      <div class="kpi-card" id="k-net-card"><div class="kpi-label" data-i18n="🧾 صافي الربح/الخسارة">🧾 صافي الربح/الخسارة</div><div class="kpi-value" id="k-net">—</div><div class="kpi-sub" id="k-net-pct"></div></div>
     </div>
 
-    <div class="panel" style="margin-bottom:14px">
-      <div class="spread" style="margin-bottom:8px"><strong data-i18n="🗂 تبويب المصاريف (تقديري)">🗂 تبويب المصاريف (تقديري)</strong></div>
+    <div class="card">
+      <div class="card-title"><strong data-i18n="🗂 تبويب المصاريف (تقديري)">🗂 تبويب المصاريف (تقديري)</strong></div>
       <div id="bucket-box"></div>
     </div>
 
-    <div class="panel">
-      <div class="spread" style="margin-bottom:8px"><strong data-i18n="📋 صافي الربح لكل بند">📋 صافي الربح لكل بند</strong><span class="hint" id="rows-count"></span></div>
-      <div style="overflow:auto"><table>
-        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الكمية المقترحة">الكمية المقترحة</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="قيمة التنفيذ">قيمة التنفيذ</th><th data-i18n="تكلفة الباطن">تكلفة الباطن</th><th data-i18n="تكلفة المواد">تكلفة المواد</th><th data-i18n="حصة التوزيع">حصة التوزيع</th><th data-i18n="صافي الربح">صافي الربح</th><th data-i18n="هامش الربح %">هامش الربح %</th></tr></thead>
+    <div class="card">
+      <div class="card-title"><strong data-i18n="📋 صافي الربح لكل بند">📋 صافي الربح لكل بند</strong><span class="hint" id="rows-count"></span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="sticky-col-th" data-i18n="البند">البند</th><th data-i18n="الكمية المقترحة">الكمية المقترحة</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="قيمة التنفيذ">قيمة التنفيذ</th><th data-i18n="تكلفة الباطن">تكلفة الباطن</th><th data-i18n="تكلفة المواد">تكلفة المواد</th><th data-i18n="حصة التوزيع">حصة التوزيع</th><th data-i18n="صافي الربح">صافي الربح</th><th data-i18n="هامش الربح %">هامش الربح %</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
     </div>
@@ -85,7 +171,7 @@
 <script>
 var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null;
 var EMBED = new URLSearchParams(location.search).get('embed')==='1';
-if(EMBED){ var tb=document.querySelector('.topbar'); if(tb) tb.style.display='none'; }
+if(EMBED){ var tb=document.querySelector('.top-header'); if(tb) tb.style.display='none'; }
 window.addEventListener('message', function(ev){
   if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
   var id=String(ev.data.projectId);
@@ -142,25 +228,24 @@ function renderAll(){
   var rep=DATA.report, s=rep.summary;
   document.getElementById('from-date').value=rep.from; document.getElementById('to-date').value=rep.to;
 
-  var v=document.getElementById('verdict');
   var clean=s.totalNet>=0;
-  v.style.background=clean?'#0c331f':'#331414'; v.style.borderColor=clean?'#1c6b47':'#7a2626';
+  var v=document.getElementById('verdict');
+  v.className = 'verdict-box alert ' + (clean?'success':'danger');
   document.getElementById('verdict-title').textContent = clean ? T('✅ المشروع رابح صافياً في هذه الفترة') : T('🔴 المشروع خاسر صافياً في هذه الفترة');
-  document.getElementById('verdict-title').style.color = clean?'#7ff0bb':'#ff9d9d';
   document.getElementById('verdict-sub').textContent = rep.rows.length+' '+T('بند منفَّذ في الفترة');
   document.getElementById('verdict-amt').textContent = num(s.totalNet);
-  document.getElementById('verdict-amt').style.color = clean?'#7ff0bb':'#ff9d9d';
 
   document.getElementById('k-pool').textContent = num(rep.pool);
   document.getElementById('k-value').textContent = num(rep.totalValue);
   document.getElementById('k-rate').textContent = (rep.allocRate!=null?rep.allocRate:0)+'%';
+  document.getElementById('k-net-card').className = 'kpi-card ' + (s.totalNet>=0?'green':'red');
+  document.getElementById('k-net').className = 'kpi-value ' + (s.totalNet>=0?'green':'red');
   document.getElementById('k-net').textContent = num(s.totalNet);
-  document.getElementById('k-net').style.color = s.totalNet>=0?'var(--green)':'var(--red)';
   document.getElementById('k-net-pct').textContent = s.netMarginPct!=null ? (T('هامش الربح الصافي')+' '+s.netMarginPct+'%') : '';
 
   document.getElementById('bucket-box').innerHTML = Object.keys(rep.byBucket||{}).map(function(k){
     var v=rep.byBucket[k]; if(!(v>0)) return '';
-    return '<span class="bucket-chip" style="background:#1a2740;color:#9dc0ff">'+bucketLabel(k)+': '+num(v)+'</span>';
+    return '<span class="pill blue" style="margin:3px">'+bucketLabel(k)+': '+num(v)+'</span>';
   }).join('') || ('<span class="hint">'+T('لا مصاريف غير مباشرة في هذه الفترة')+'</span>');
 
   document.getElementById('rows-count').textContent = rep.rows.length+' '+T('بند');
@@ -188,14 +273,14 @@ function aggregateGroup(kids){
     netMarginPct: value>0 ? round2((net/value)*100) : null };
 }
 function rowCells(r){
-  return '<td class="amount">'+(r.totalQty>0?(num(r.totalQty)+' '+esc(r.itemUnit||'')):'—')+'</td>'+
-    '<td class="amount">'+num(r.produced)+' '+esc(r.itemUnit||'')+'</td>'+
-    '<td class="amount">'+num(r.value)+'</td>'+
-    '<td class="amount">'+(r.subRate!=null?num(r.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
-    '<td class="amount">'+num(r.material)+'</td>'+
-    '<td class="amount">'+num(r.itemOverhead)+'</td>'+
-    '<td class="amount" style="color:'+(r.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(r.net)+'</td>'+
-    '<td class="amount">'+(r.netMarginPct!=null?(r.netMarginPct+'%'):'—')+'</td>';
+  return '<td class="amount tight">'+(r.totalQty>0?(num(r.totalQty)+' '+esc(r.itemUnit||'')):'—')+'</td>'+
+    '<td class="amount tight">'+num(r.produced)+' '+esc(r.itemUnit||'')+'</td>'+
+    '<td class="amount tight">'+num(r.value)+'</td>'+
+    '<td class="amount tight">'+(r.subRate!=null?num(r.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
+    '<td class="amount tight">'+num(r.material)+'</td>'+
+    '<td class="amount tight">'+num(r.itemOverhead)+'</td>'+
+    '<td class="amount tight" style="color:'+(r.net<0?'var(--red)':'var(--green-bright)')+';font-weight:700">'+num(r.net)+'</td>'+
+    '<td class="amount tight">'+(r.netMarginPct!=null?(r.netMarginPct+'%'):'—')+'</td>';
 }
 function buildRowsHtml(rows){
   var boqById={}; (DATA.boqItems||[]).forEach(function(it){ boqById[it.id]=it; });
@@ -212,27 +297,27 @@ function buildRowsHtml(rows){
       var g=aggregateGroup(kids);
       var expanded=expandedGroups.has(r.parentId);
       out.push('<tr class="'+(g.net<0?'row-neg':'')+'">'+
-        '<td><button class="group-toggle" onclick="toggleGroup(\''+esc(r.parentId)+'\')" data-tip="'+T('عرض/إخفاء البنود الفرعية')+'">'+(expanded?'▾':'▸')+'</button>'+
+        '<td class="sticky-col-th"><button class="group-toggle" onclick="toggleGroup(\''+esc(r.parentId)+'\')" data-tip="'+T('عرض/إخفاء البنود الفرعية')+'">'+(expanded?'▾':'▸')+'</button>'+
         '<span class="item-no">'+esc(r.parentId)+'</span> '+
-        '<div class="desc-text" style="font-weight:700" data-tip="'+esc(desc)+'">📁 '+esc(desc)+' <span class="pill blue">'+kids.length+' '+T('فرعي')+'</span></div></td>'+
-        '<td class="amount">'+(g.commonQty!=null?(num(g.commonQty)+' '+esc(g.unit)):'—')+'</td>'+
-        '<td class="amount">'+num(g.produced)+' '+esc(g.unit)+'</td>'+
-        '<td class="amount">'+num(g.value)+'</td>'+
-        '<td class="amount">'+(g.allSubRated?num(g.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
-        '<td class="amount">'+num(g.material)+'</td>'+
-        '<td class="amount">'+num(g.itemOverhead)+'</td>'+
-        '<td class="amount" style="color:'+(g.net<0?'var(--red)':'var(--green)')+';font-weight:700">'+num(g.net)+'</td>'+
-        '<td class="amount">'+(g.netMarginPct!=null?(g.netMarginPct+'%'):'—')+'</td></tr>');
+        '<span data-tip="'+esc(desc)+'"><span class="desc-text" style="font-weight:700">📁 '+esc(desc)+'</span></span> <span class="pill blue">'+kids.length+' '+T('فرعي')+'</span></td>'+
+        '<td class="amount tight">'+(g.commonQty!=null?(num(g.commonQty)+' '+esc(g.unit)):'—')+'</td>'+
+        '<td class="amount tight">'+num(g.produced)+' '+esc(g.unit)+'</td>'+
+        '<td class="amount tight">'+num(g.value)+'</td>'+
+        '<td class="amount tight">'+(g.allSubRated?num(g.subLabor):'<span class="hint">'+T('بلا سعر معتمد')+'</span>')+'</td>'+
+        '<td class="amount tight">'+num(g.material)+'</td>'+
+        '<td class="amount tight">'+num(g.itemOverhead)+'</td>'+
+        '<td class="amount tight" style="color:'+(g.net<0?'var(--red)':'var(--green-bright)')+';font-weight:700">'+num(g.net)+'</td>'+
+        '<td class="amount tight">'+(g.netMarginPct!=null?(g.netMarginPct+'%'):'—')+'</td></tr>');
       if(expanded) kids.forEach(function(k){
         out.push('<tr class="grp-child'+(k.net<0?' row-neg':'')+'">'+
-          '<td><span class="item-no">↳ '+esc(k.itemId)+'</span> '+
-          '<div class="desc-text" data-tip="'+esc(k.itemDesc||'')+'">'+esc(k.itemDesc||'')+'</div></td>'+
+          '<td class="sticky-col-th"><span class="item-no">↳ '+esc(k.itemId)+'</span> '+
+          '<span data-tip="'+esc(k.itemDesc||'')+'"><span class="desc-text">'+esc(k.itemDesc||'')+'</span></span></td>'+
           rowCells(k)+'</tr>');
       });
     } else {
       out.push('<tr class="'+(r.net<0?'row-neg':'')+'">'+
-        '<td><span class="item-no">'+esc(r.itemId)+'</span> '+
-        '<div class="desc-text" data-tip="'+esc(r.itemDesc||'')+'">'+esc(r.itemDesc||'')+'</div></td>'+
+        '<td class="sticky-col-th"><span class="item-no">'+esc(r.itemId)+'</span> '+
+        '<span data-tip="'+esc(r.itemDesc||'')+'"><span class="desc-text">'+esc(r.itemDesc||'')+'</span></span></td>'+
         rowCells(r)+'</tr>');
     }
   });
@@ -266,6 +351,28 @@ Object.assign(I18N_EN, {
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(DATA) renderAll(); };
 boot();
+
+// تلميحات (tooltips) عبر JS لا CSS: داخل جدول بعمود أول "sticky"، أي ::after موضعه
+// absolute يُرسَم خلف صف لاحق بنفس ترتيب الطبقات (كلاهما position:sticky بنفس z-index) —
+// عنصر واحد عام ملحق بالـbody يتفادى هذه المشكلة تماماً لأنه خارج شجرة الجدول.
+(function(){
+  var tip = document.getElementById('gtip');
+  document.addEventListener('mouseover', function(e){
+    var el = e.target.closest && e.target.closest('[data-tip]');
+    var txt = el && el.getAttribute('data-tip');
+    if (!txt) { tip.style.display = 'none'; return; }
+    tip.textContent = txt;
+    tip.style.display = 'block';
+    var r = el.getBoundingClientRect();
+    var top = r.bottom + 6, left = r.left + r.width / 2 - tip.offsetWidth / 2;
+    left = Math.min(Math.max(8, left), window.innerWidth - tip.offsetWidth - 8);
+    if (top + tip.offsetHeight > window.innerHeight) top = r.top - tip.offsetHeight - 6;
+    tip.style.top = top + 'px'; tip.style.left = left + 'px';
+  });
+  document.addEventListener('mouseout', function(e){
+    if (e.target.closest && e.target.closest('[data-tip]')) tip.style.display = 'none';
+  });
+})();
 </script>
 </body>
 </html>

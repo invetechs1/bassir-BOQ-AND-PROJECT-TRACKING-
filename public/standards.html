@@ -52,7 +52,7 @@
     </div>
 
     <div class="intro">
-      <b>ما هذه الصفحة؟</b> هنا يُعرّف المهندس «الإنتاجية المثالية» لكل بند+مادة مرّة واحدة: كم تنتج الوحدة الواحدة من المادة (جالون/كيس) من وحدة البند (م²/م³). ومنها يحسب النظام معدّل الاستهلاك المثالي، ويقارن به استهلاك كل مقاول في صفحة «المواد والإنتاجية». يقترحها مدير المشروع، ويعتمدها المالك.
+      <b data-i18n="ما هذه الصفحة؟">ما هذه الصفحة؟</b> <span data-i18n="هنا يُعرّف المهندس «الإنتاجية المثالية» لكل بند+مادة مرّة واحدة: كم تنتج الوحدة الواحدة من المادة (جالون/كيس) من وحدة البند (م²/م³). ومنها يحسب النظام معدّل الاستهلاك المثالي، ويقارن به استهلاك كل مقاول في صفحة «المواد والإنتاجية». يقترحها مدير المشروع، ويعتمدها المالك.">هنا يُعرّف المهندس «الإنتاجية المثالية» لكل بند+مادة مرّة واحدة: كم تنتج الوحدة الواحدة من المادة (جالون/كيس) من وحدة البند (م²/م³). ومنها يحسب النظام معدّل الاستهلاك المثالي، ويقارن به استهلاك كل مقاول في صفحة «المواد والإنتاجية». يقترحها مدير المشروع، ويعتمدها المالك.</span>
     </div>
 
     <div class="panel" style="margin-bottom:16px" id="form-panel">
@@ -62,12 +62,12 @@
         <div class="field"><label data-i18n="البند">البند</label><select id="f-item" onchange="onPairChange()"></select></div>
         <div class="field"><label data-i18n="المادة">المادة</label><select id="f-mat" onchange="onPairChange()"></select></div>
         <div class="field"><label><span data-i18n="محتوى الوحدة (اختياري)">محتوى الوحدة (اختياري)</span></label>
-          <div class="row" style="gap:6px"><input type="number" id="f-content" min="0" step="any" placeholder="مثال: 4" style="flex:1" oninput="renderDerived()">
-            <input id="f-content-unit" placeholder="لتر/كجم/حبة" style="width:110px"></div></div>
+          <div class="row" style="gap:6px"><input type="number" id="f-content" min="0" step="any" placeholder="مثال: 4" style="flex:1" oninput="renderDerived()" data-i18n-ph="مثال: 4">
+            <input id="f-content-unit" placeholder="لتر/كجم/حبة" style="width:110px" data-i18n-ph="لتر/كجم/حبة"></div></div>
         <div class="field"><label><span data-i18n="الإنتاجية المثالية — الوحدة الواحدة تنتج">الإنتاجية المثالية — الوحدة الواحدة تنتج</span> <span id="f-output-unit" class="hint"></span></label>
-          <input type="number" id="f-output" min="0" step="any" placeholder="مثال: 50" oninput="renderDerived()"></div>
+          <input type="number" id="f-output" min="0" step="any" placeholder="مثال: 50" oninput="renderDerived()" data-i18n-ph="مثال: 50"></div>
       </div>
-      <div class="field" style="margin-top:12px"><label data-i18n="ملاحظة (اختياري)">ملاحظة (اختياري)</label><input id="f-note" placeholder="مثال: طبقتان، حسب المواصفة"></div>
+      <div class="field" style="margin-top:12px"><label data-i18n="ملاحظة (اختياري)">ملاحظة (اختياري)</label><input id="f-note" placeholder="مثال: طبقتان، حسب المواصفة" data-i18n-ph="مثال: طبقتان، حسب المواصفة"></div>
       <div class="derived" id="derived">—</div>
       <div class="row" style="margin-top:12px;gap:8px">
         <button class="btn btn-primary" id="f-save" onclick="submitStd()">—</button>
@@ -288,6 +288,14 @@ Object.assign(I18N_EN, {
   'معتمد':'Approved','اعتماد':'Approve','رفض':'Reject','تعديل':'Edit','اقتراح تعديل':'Propose edit','حذف':'Delete','طلب حذف ':'Request delete',
   'لا توجد معايير بعد — أضِف أول معيار من النموذج أعلاه':'No standards yet — add the first one using the form above',
   'تم حفظ هامش التفاوت':'Tolerance saved','وحدة':'unit'
+});
+Object.assign(I18N_EN, {
+  "ما هذه الصفحة؟":"What is this page?",
+  "هنا يُعرّف المهندس «الإنتاجية المثالية» لكل بند+مادة مرّة واحدة: كم تنتج الوحدة الواحدة من المادة (جالون/كيس) من وحدة البند (م²/م³). ومنها يحسب النظام معدّل الاستهلاك المثالي، ويقارن به استهلاك كل مقاول في صفحة «المواد والإنتاجية». يقترحها مدير المشروع، ويعتمدها المالك.":"Here the engineer defines the \"ideal productivity\" for each item + material once: how much of the item unit (m²/m³) one unit of material (gallon/bag) produces. From it the system works out the ideal consumption rate and compares each subcontractor's consumption with it on the \"Materials vs Productivity\" page. The project manager proposes it and the owner approves it.",
+  "مثال: 4":"e.g. 4",
+  "لتر/كجم/حبة":"litre/kg/piece",
+  "مثال: 50":"e.g. 50",
+  "مثال: طبقتان، حسب المواصفة":"e.g. two coats, per specification"
 });
 applyDir(); translateStaticDOM();
 window.onLangChange=function(){ if(DATA) renderAll(); };

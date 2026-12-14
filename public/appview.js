@@ -1,17 +1,18 @@
 /* ============================================================
  *  App View — alternative application shell for ZIMAM
  *  - Launcher (module grid) + Admin shell (icon rail, contextual sidebar, top bar)
- *  - Purely additive: it reads the existing .nav-tab list (so permissions are
+ *  - Reads the existing .nav-tab list (so permissions are
  *    respected automatically), reuses the existing .tab-panel / iframes and
- *    never changes business logic. Classic View is the default.
- *  - Routing: #/app (launcher), #/app/<tab> (module). No hash = Classic View.
+ *    never changes business logic. App View is the default.
+ *  - Routing: #/app (launcher), #/app/<tab> (module). With no hash the saved
+ *    preference decides: App View unless the user switched to Classic.
  *  - Adding a module later: it appears automatically from its .nav-tab; add an
  *    entry to META below only to give it a custom icon / colour / description.
  * ============================================================ */
 (function () {
   'use strict';
 
-  var PREF_KEY = 'zimam_view_pref';          // 'app' | 'classic' (absent = classic)
+  var PREF_KEY = 'zimam_view_pref';          // 'app' | 'classic' (absent = app)
   var COLLAPSE_KEY = 'zimam_av_side_collapsed';
   var $ = function (id) { return document.getElementById(id); };
   var tr = function (s) { return (typeof T === 'function') ? T(s) : s; };
@@ -208,7 +209,7 @@
     var launcher = document.createElement('div');
     launcher.id = 'av-launcher';
     launcher.setAttribute('role', 'dialog');
-    launcher.setAttribute('aria-label', 'App View');
+    launcher.setAttribute('aria-label', tr('عرض التطبيقات'));
     launcher.innerHTML =
       '<div class="av-l-wrap">' +
         '<div class="av-l-head">' +
@@ -345,6 +346,8 @@
       $('av-c-apps').onclick = function () { go('app'); };
       var cm = $('av-c-mod'); if (cm) cm.onclick = function () { if (subs[0]) { subs[0].el.click(); setTimeout(renderShell, 0); } };
     }
+    if (crumb) crumb.setAttribute('aria-label', tr('مسار التنقل'));
+    $('av-launcher').setAttribute('aria-label', tr('عرض التطبيقات'));
     var ab = $('av-apps-btn'); if (ab) { ab.lastChild.textContent = tr('التطبيقات'); }
     var bg = $('av-burger'); if (bg) bg.setAttribute('aria-label', tr('القائمة'));
     var mb = $('av-more-btn'); if (mb) mb.textContent = '⋯ ' + tr('المزيد');
@@ -358,7 +361,7 @@
     if (!meta || !top || meta.dataset.avMoved) return;
     top.innerHTML =
       '<button class="av-burger" id="av-burger" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
-      '<nav class="av-crumb" id="av-crumb" aria-label="breadcrumb"></nav>' +
+      '<nav class="av-crumb" id="av-crumb"></nav>' +
       '<button class="tool-btn" id="av-apps-btn" type="button" style="border-color:var(--amber);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span></span></button>' +
       '<div class="av-more"><button class="tool-btn" id="av-more-btn" type="button"></button><div class="av-more-menu" id="av-more-menu"></div></div>';
     $('av-burger').onclick = function () {
@@ -415,7 +418,7 @@
     }
     refresh();
     if (m === 'launcher') { var s = $('av-search'); if (s) { s.value = ''; renderGrid(); } }
-    if (m !== 'shell') document.title = baseTitle;
+    if (m !== 'shell') document.title = window.PAGE_TITLE ? tr(window.PAGE_TITLE) : baseTitle;
     if (m === 'classic') { var ob = $('av-open-btn'); if (ob) ob.style.display = ''; }
   }
   function refresh() {
@@ -423,7 +426,7 @@
     else if (mode === 'shell') renderShell();
   }
   function setPref(v) { try { localStorage.setItem(PREF_KEY, v); } catch (e) {} }
-  function getPref() { try { return localStorage.getItem(PREF_KEY) === 'app' ? 'app' : 'classic'; } catch (e) { return 'classic'; } }
+  function getPref() { try { return localStorage.getItem(PREF_KEY) === 'classic' ? 'classic' : 'app'; } catch (e) { return 'app'; } }
 
   // ---------- Routing (#/app, #/app/<tab>; empty hash = Classic) ----------
   function go(route) {

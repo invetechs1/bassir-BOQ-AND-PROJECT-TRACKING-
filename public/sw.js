@@ -1,6 +1,6 @@
 // خدمة الكاش للتطبيق (PWA) — تسمح بفتح التطبيق حتى مع ضعف الشبكة
-const CACHE = 'azoom-shell-v2';
-const SHELL = ['/app', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'azoom-shell-v3';
+const SHELL = ['/app', '/appview.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

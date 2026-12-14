@@ -96,7 +96,7 @@
           <h3 style="margin:0 0 12px" data-i18n="💳 بوابة الدفع (Tap)">💳 بوابة الدفع (Tap)</h3>
           <div class="note note-warn" id="tap-hint"></div>
           <div class="field"><label for="st-mode" data-i18n="وضع التشغيل">وضع التشغيل</label><select id="st-mode"><option value="sim" data-i18n="محاكاة (تجربة بلا أموال)">محاكاة (تجربة بلا أموال)</option><option value="test" data-i18n="اختبار Tap (مفاتيح test)">اختبار Tap (مفاتيح test)</option><option value="live" data-i18n="تشغيل فعلي (مفاتيح live)">تشغيل فعلي (مفاتيح live)</option></select></div>
-          <div class="field"><label for="st-pub">Public Key <span data-i18n="(يُستخدم في صفحة الدفع)">(يُستخدم في صفحة الدفع)</span></label><input id="st-pub" placeholder="pk_live_... أو pk_test_..."></div>
+          <div class="field"><label for="st-pub">Public Key <span data-i18n="(يُستخدم في صفحة الدفع)">(يُستخدم في صفحة الدفع)</span></label><input id="st-pub" placeholder="pk_live_... أو pk_test_..." data-i18n-ph="pk_live_... أو pk_test_..."></div>
           <div class="field"><label for="st-sec">Secret Key <span data-i18n="(سرّي — لا يُعرض بعد الحفظ)">(سرّي — لا يُعرض بعد الحفظ)</span></label><input id="st-sec" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
           <div class="field"><label for="st-wh">Webhook Secret</label><input id="st-wh" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
           <div class="field"><label for="st-base">Tap API Base URL</label><input id="st-base" value="https://api.tap.company"></div>
@@ -106,7 +106,7 @@
           <h3 style="margin:0 0 12px" data-i18n="💳 بوابة الدفع (Moyasar — باقات /plans)">💳 بوابة الدفع (Moyasar — باقات /plans)</h3>
           <div class="note note-warn" id="mysr-hint"></div>
           <div class="field"><label for="sm-mode" data-i18n="وضع التشغيل">وضع التشغيل</label><select id="sm-mode"><option value="sim" data-i18n="محاكاة (تجربة بلا أموال)">محاكاة (تجربة بلا أموال)</option><option value="test" data-i18n="اختبار Moyasar (مفاتيح test)">اختبار Moyasar (مفاتيح test)</option><option value="live" data-i18n="تشغيل فعلي (مفاتيح live)">تشغيل فعلي (مفاتيح live)</option></select></div>
-          <div class="field"><label for="sm-pub">Publishable Key <span data-i18n="(يُستخدم في نافذة الدفع)">(يُستخدم في نافذة الدفع)</span></label><input id="sm-pub" placeholder="pk_live_... أو pk_test_..."></div>
+          <div class="field"><label for="sm-pub">Publishable Key <span data-i18n="(يُستخدم في نافذة الدفع)">(يُستخدم في نافذة الدفع)</span></label><input id="sm-pub" placeholder="pk_live_... أو pk_test_..." data-i18n-ph="pk_live_... أو pk_test_..."></div>
           <div class="field"><label for="sm-sec">Secret Key <span data-i18n="(سرّي — لا يُعرض بعد الحفظ)">(سرّي — لا يُعرض بعد الحفظ)</span></label><input id="sm-sec" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
           <div class="field"><label for="sm-wh">Webhook Secret Token</label><input id="sm-wh" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
           <button class="btn btn-primary" onclick="saveMoyasarConfig()" data-i18n="حفظ إعدادات Moyasar">حفظ إعدادات Moyasar</button>
@@ -149,7 +149,7 @@
             <span data-i18n="تفعيل الإرسال التلقائي">تفعيل الإرسال التلقائي</span>
           </label></div>
           <div class="field"><label for="erp-url" data-i18n="رابط Webhook">رابط Webhook</label><input id="erp-url" placeholder="https://erp.example.com/hooks/saas-revenue"></div>
-          <div class="field"><label for="erp-key">مفتاح API <span data-i18n="(سرّي — لا يُعرض بعد الحفظ)">(سرّي — لا يُعرض بعد الحفظ)</span></label><input id="erp-key" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
+          <div class="field"><label for="erp-key"><span data-i18n="مفتاح API">مفتاح API</span> <span data-i18n="(سرّي — لا يُعرض بعد الحفظ)">(سرّي — لا يُعرض بعد الحفظ)</span></label><input id="erp-key" data-i18n-ph="اتركه فارغاً للإبقاء على الحالي" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
           <div class="note note-info" id="erp-status" style="font-size:12.5px"></div>
           <button class="btn btn-primary" onclick="saveErpConfig()" data-i18n="حفظ إعدادات ERP">حفظ إعدادات ERP</button>
         </div>
@@ -226,6 +226,10 @@ Object.assign(I18N_EN, {
   'مضبوط عبر متغيرات البيئة (.env) على الخادم — لا يمكن تعديله من هنا':'Set via server environment variables (.env) — cannot be edited here',
   'مضبوط عبر .env على الخادم:':'Set via server .env:', 'عدّله من ملف .env وأعد تشغيل الخادم.':'Edit it in the .env file and restart the server.',
   'هذه الحقول مضبوطة عبر .env ولم تُحفَظ:':'These fields are set via .env and were not saved:'
+});
+Object.assign(I18N_EN, {
+  "pk_live_... أو pk_test_...":"pk_live_... or pk_test_...",
+  "مفتاح API":"API key"
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){

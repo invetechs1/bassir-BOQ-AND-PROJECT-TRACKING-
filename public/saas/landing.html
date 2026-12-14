@@ -193,7 +193,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:30px;padding-t
 <!-- ===== TOP BAR ===== -->
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="زمام">
+    <a class="brand" href="#top" aria-label="زمام" data-i18n-aria="زمام">
       <svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true" focusable="false">
         <path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00c6a7" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
         <rect x="60" y="58" width="7" height="18" fill="#3ed6e3"/>
@@ -202,7 +202,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:30px;padding-t
       </svg>
       <span class="lock"><span class="nm" data-i18n="زمام">زمام</span><span class="tg" data-i18n="إدارة ربحية المشاريع والمستخلصات">إدارة ربحية المشاريع والمستخلصات</span></span>
     </a>
-    <button class="burger" aria-label="القائمة" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+    <button class="burger" aria-label="القائمة" onclick="document.getElementById('nav').classList.toggle('open')" data-i18n-aria="القائمة">☰</button>
     <nav class="nav" id="nav">
       <a class="lnk" href="#modules" data-i18n="المزايا">المزايا</a>
       <a class="lnk" href="#how" data-i18n="كيف يعمل">كيف يعمل</a>
@@ -645,6 +645,9 @@ Object.assign(I18N_EN, {
   'نظام سحابي سعودي لإدارة ربحية مشاريع المقاولات والمستخلصات. منتج من شركة بصير.':'A Saudi cloud system for managing the profitability of contracting projects and claims. A product of Bassir.',
   '© ':'© ', ' شركة بصير — جميع الحقوق محفوظة · زمام':' Bassir Co. — All rights reserved · ZIMAM',
   'زمام — نظام إدارة ربحية المشاريع والمستخلصات | من شركة بصير':'ZIMAM — Project profitability & claims management | by Bassir'
+});
+Object.assign(I18N_EN, {
+  "القائمة":"Menu"
 });
 applyDir(); translateStaticDOM();
 if (document.title) document.title = T('زمام — نظام إدارة ربحية المشاريع والمستخلصات | من شركة بصير');

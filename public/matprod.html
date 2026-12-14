@@ -55,7 +55,7 @@
     </div>
 
     <div class="panel" style="margin-bottom:14px" id="villa-panel">
-      <div class="spread" style="margin-bottom:8px"><strong id="villa-panel-title">🏠 حسب الوحدة</strong>
+      <div class="spread" style="margin-bottom:8px"><strong id="villa-panel-title" data-i18n="🏠 حسب الوحدة">🏠 حسب الوحدة</strong>
         <div class="field" style="margin-bottom:0;min-width:160px"><select id="villa-sel" onchange="villaSelChanged()"></select></div>
       </div>
       <div id="villa-chips"></div>
@@ -75,7 +75,7 @@
     <div class="panel">
       <div class="spread" style="margin-bottom:8px"><strong id="rows-title" data-i18n="📋 التفصيل حسب البند والجهة">📋 التفصيل حسب البند والجهة</strong><span class="hint" id="rows-count"></span></div>
       <div style="overflow:auto"><table>
-        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الجهة">الجهة</th><th id="th-villa">الوحدة</th><th data-i18n="الإنتاجية">الإنتاجية</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية المسحوبة">الكمية المسحوبة</th><th data-i18n="المتوقّع">المتوقّع</th><th data-i18n="المعدّل الفعلي">المعدّل الفعلي</th><th data-i18n="المعدّل القياسي">المعدّل القياسي</th><th data-i18n="الفرق (كمية)">الفرق (كمية)</th><th data-i18n="قيمة الهدر">قيمة الهدر</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الجهة">الجهة</th><th id="th-villa" data-i18n="الوحدة">الوحدة</th><th data-i18n="الإنتاجية">الإنتاجية</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية المسحوبة">الكمية المسحوبة</th><th data-i18n="المتوقّع">المتوقّع</th><th data-i18n="المعدّل الفعلي">المعدّل الفعلي</th><th data-i18n="المعدّل القياسي">المعدّل القياسي</th><th data-i18n="الفرق (كمية)">الفرق (كمية)</th><th data-i18n="قيمة الهدر">قيمة الهدر</th><th data-i18n="الحالة">الحالة</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
       <p class="hint" style="margin-top:8px" id="unassigned-note"></p>
@@ -241,6 +241,10 @@ Object.assign(I18N_EN, {
   'يوجد':'There are', 'كمية مواد صُرفت دون ربط ببند جدول الكميات — اربطها من صفحة المستودع ليدخل تحليلها.':'material quantity dispensed without being linked to a BOQ item — link it from the Warehouse page for it to be included in the analysis.',
   'ذاتي (تنفيذ مباشر)':'Self (direct execution)',
   'وحدة':'Unit', 'فيلا':'Villa', 'مبنى':'Building'
+});
+Object.assign(I18N_EN, {
+  "🏠 حسب الوحدة":"🏠 By unit",
+  "الوحدة":"Unit"
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(DATA) renderAll(); };

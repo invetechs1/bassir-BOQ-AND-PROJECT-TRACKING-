@@ -128,7 +128,7 @@
           </div>
           <div class="field" id="is-sub-f" style="display:none"><label data-i18n="أي مقاول باطن؟">أي مقاول باطن؟</label><select id="is-sub"></select></div>
           <div class="field"><label data-i18n="البند (اختياري)">البند (اختياري)</label><select id="is-boq"></select></div>
-          <div class="field"><label id="is-villa-label">الوحدة (اختياري)</label><select id="is-villa"></select></div>
+          <div class="field"><label id="is-villa-label" data-i18n="الوحدة (اختياري)">الوحدة (اختياري)</label><select id="is-villa"></select></div>
           <div class="field"><label><span data-i18n="التاريخ">التاريخ</span> <span class="hint" data-i18n="(ميلادي)">(ميلادي)</span></label><input type="date" id="is-date" lang="en-GB"></div>
           <div class="field full"><label data-i18n="ملاحظات (اختياري)">ملاحظات (اختياري)</label><input id="is-note" data-i18n-ph="أمر صرف / مستلم" placeholder="أمر صرف / مستلم"></div>
         </div>
@@ -137,7 +137,7 @@
       <div class="panel">
         <div class="spread" style="margin-bottom:8px"><strong data-i18n="سجل الصرف">سجل الصرف</strong><span class="hint" id="is-count"></span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية">الكمية</th><th data-i18n="صُرفت إلى">صُرفت إلى</th><th data-i18n="البند">البند</th><th id="is-villa-th">الوحدة</th><th data-i18n="بواسطة">بواسطة</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المادة">المادة</th><th data-i18n="الكمية">الكمية</th><th data-i18n="صُرفت إلى">صُرفت إلى</th><th data-i18n="البند">البند</th><th id="is-villa-th" data-i18n="الوحدة">الوحدة</th><th data-i18n="بواسطة">بواسطة</th><th></th></tr></thead>
           <tbody id="is-body"></tbody>
         </table></div>
       </div>
@@ -444,6 +444,9 @@ Object.assign(I18N_EN, {
   'تسعير هذا الصنف (دفعة قديمة قبل نموذج التسعير)':'Set the price of this item (a legacy batch from before the pricing model)',
   'سعر الوحدة (ر.س) لـ':'Unit price (SAR) for', 'دفعة قديمة قبل نموذج التسعير، لمرة واحدة فقط':'a legacy batch from before the pricing model, one-time only',
   'تم تحديد السعر':'Price set'
+});
+Object.assign(I18N_EN, {
+  "الوحدة (اختياري)":"Unit (optional)"
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(DATA) renderAll(); };

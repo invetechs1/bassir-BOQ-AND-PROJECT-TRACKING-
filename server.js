@@ -307,6 +307,7 @@ function seedPricedb(companyId) {
 // ---------- التطبيق ----------
 const app = express();
 app.disable('x-powered-by');
+app.use(require('./saas/server-i18n').middleware); // رسائل الخطأ بلغة الواجهة
 app.use(express.json({ limit: '70mb' }));
 
 // حدود الرفع: PDF حتى 50MB، الصور حتى 10MB (الصور تُضغط في المتصفح أصلاً)

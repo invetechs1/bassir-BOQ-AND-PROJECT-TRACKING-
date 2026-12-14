@@ -116,21 +116,21 @@
     <!-- عرض توزيع المواد ومراقبة التكلفة -->
     <div id="view-materials" class="hide">
       <div class="grid g4" style="margin-bottom:12px">
-        <div class="kpi"><div class="k-label">📦 إجمالي المواد المشتراة</div><div class="k-val" id="m-total">—</div><div class="k-sub" id="m-total-sub"></div></div>
-        <div class="kpi"><div class="k-label">🧱 على مقاولي الباطن</div><div class="k-val" id="m-tosubs" style="color:var(--teal)">—</div></div>
-        <div class="kpi"><div class="k-label">🏢 ذاتي (على الشركة)</div><div class="k-val" id="m-toown">—</div></div>
-        <div class="kpi"><div class="k-label">⚠ تجاوز المستهدف</div><div class="k-val" id="m-over" style="color:var(--red)">—</div><div class="k-sub" id="m-over-sub"></div></div>
+        <div class="kpi"><div class="k-label" data-i18n="📦 إجمالي المواد المشتراة">📦 إجمالي المواد المشتراة</div><div class="k-val" id="m-total">—</div><div class="k-sub" id="m-total-sub"></div></div>
+        <div class="kpi"><div class="k-label" data-i18n="🧱 على مقاولي الباطن">🧱 على مقاولي الباطن</div><div class="k-val" id="m-tosubs" style="color:var(--teal)">—</div></div>
+        <div class="kpi"><div class="k-label" data-i18n="🏢 ذاتي (على الشركة)">🏢 ذاتي (على الشركة)</div><div class="k-val" id="m-toown">—</div></div>
+        <div class="kpi"><div class="k-label" data-i18n="⚠ تجاوز المستهدف">⚠ تجاوز المستهدف</div><div class="k-val" id="m-over" style="color:var(--red)">—</div><div class="k-sub" id="m-over-sub"></div></div>
       </div>
       <div class="panel" style="margin-bottom:12px">
-        <div class="spread" style="margin-bottom:8px"><strong>📊 تكلفة المواد لكل بند مقابل المستهدف</strong><span class="hint">عيّن المستهدف لكل وحدة لتظهر المقارنة والحالة</span></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="📊 تكلفة المواد لكل بند مقابل المستهدف">📊 تكلفة المواد لكل بند مقابل المستهدف</strong><span class="hint" data-i18n="عيّن المستهدف لكل وحدة لتظهر المقارنة والحالة">عيّن المستهدف لكل وحدة لتظهر المقارنة والحالة</span></div>
         <div style="overflow:auto"><table>
-          <thead><tr><th>البند</th><th>الوحدة</th><th>المنفّذ</th><th>مواد مصروفة</th><th>تكلفة الوحدة (فعلي)</th><th>المستهدف/وحدة</th><th>الفرق</th><th>الحالة</th><th>التوزيع (راحت وين)</th></tr></thead>
+          <thead><tr><th data-i18n="البند">البند</th><th data-i18n="الوحدة">الوحدة</th><th data-i18n="المنفّذ">المنفّذ</th><th data-i18n="مواد مصروفة">مواد مصروفة</th><th data-i18n="تكلفة الوحدة (فعلي)">تكلفة الوحدة (فعلي)</th><th data-i18n="المستهدف/وحدة">المستهدف/وحدة</th><th data-i18n="الفرق">الفرق</th><th data-i18n="الحالة">الحالة</th><th data-i18n="التوزيع (راحت وين)">التوزيع (راحت وين)</th></tr></thead>
           <tbody id="m-rows"></tbody>
         </table></div>
-        <p class="hint" style="margin-top:8px">💡 «تكلفة الوحدة الفعلية» = إجمالي المواد المصروفة على البند ÷ الكمية المنفّذة. إن تجاوزت المستهدف يظهر 🔴 مع قيمة الهدر.</p>
+        <p class="hint" style="margin-top:8px" data-i18n="💡 «تكلفة الوحدة الفعلية» = إجمالي المواد المصروفة على البند ÷ الكمية المنفّذة. إن تجاوزت المستهدف يظهر 🔴 مع قيمة الهدر.">💡 «تكلفة الوحدة الفعلية» = إجمالي المواد المصروفة على البند ÷ الكمية المنفّذة. إن تجاوزت المستهدف يظهر 🔴 مع قيمة الهدر.</p>
       </div>
       <div class="panel">
-        <div class="spread" style="margin-bottom:8px"><strong>🧭 المواد راحت وين؟ (التوزيع على الجهات)</strong></div>
+        <div class="spread" style="margin-bottom:8px"><strong data-i18n="🧭 المواد راحت وين؟ (التوزيع على الجهات)">🧭 المواد راحت وين؟ (التوزيع على الجهات)</strong></div>
         <div id="m-dist"></div>
         <p class="hint" id="m-unassigned" style="margin-top:8px"></p>
       </div>
@@ -157,7 +157,7 @@
     <div class="field" style="flex:1"><label for="e-category" data-i18n="التصنيف">التصنيف</label><input id="e-category" data-i18n-ph="اختياري" placeholder="اختياري"></div>
   </div>
   <div class="row">
-    <div class="field" style="flex:1"><label for="e-amount">المبلغ (<span data-i18n="ر.س">ر.س</span>) *</label><input id="e-amount" type="number" min="0" step="0.01" oninput="updateTotalPreview()"></div>
+    <div class="field" style="flex:1"><label for="e-amount"><span data-i18n="المبلغ (">المبلغ (</span><span data-i18n="ر.س">ر.س</span>) *</label><input id="e-amount" type="number" min="0" step="0.01" oninput="updateTotalPreview()"></div>
     <div class="field" style="flex:1"><label for="e-vat" data-i18n="نسبة الضريبة %">نسبة الضريبة %</label><input id="e-vat" type="number" min="0" max="100" step="0.01" value="15" oninput="updateTotalPreview()"></div>
   </div>
   <div class="note note-info" id="e-total-preview" style="font-size:13px"></div>
@@ -429,6 +429,21 @@ Object.assign(I18N_EN, {
   '(رصيد قديم)':'(earlier balance)', 'رصيد سابق (قبل التتبّع الفردي)':'Earlier balance (before individual tracking)',
   'قابل للتراجع (دفعة واحدة)':'Reversible (lump sum)',
   'سيُسجَّل كسجل جديد الآن يمثّل هذا الإجراء، دون تلفيق تاريخ سابق':'This will be recorded as a new record now representing this action — no past history is fabricated'
+});
+Object.assign(I18N_EN, {
+  "📊 تكلفة المواد لكل بند مقابل المستهدف":"📊 Material cost per item vs. target",
+  "عيّن المستهدف لكل وحدة لتظهر المقارنة والحالة":"Set the target per unit to see the comparison and status",
+  "البند":"Item",
+  "الوحدة":"Unit",
+  "المنفّذ":"Executed",
+  "مواد مصروفة":"Materials spent",
+  "تكلفة الوحدة (فعلي)":"Unit cost (actual)",
+  "المستهدف/وحدة":"Target/unit",
+  "الفرق":"Difference",
+  "التوزيع (راحت وين)":"Distribution (where it went)",
+  "💡 «تكلفة الوحدة الفعلية» = إجمالي المواد المصروفة على البند ÷ الكمية المنفّذة. إن تجاوزت المستهدف يظهر 🔴 مع قيمة الهدر.":"💡 \"Actual unit cost\" = total materials spent on the item ÷ executed quantity. If it exceeds the target, 🔴 appears with the waste value.",
+  "🧭 المواد راحت وين؟ (التوزيع على الجهات)":"🧭 Where did the materials go? (distribution by party)",
+  "المبلغ (":"Amount ("
 });
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(CUR){ renderBoqPicker(); if(EXP){ renderKpis(); renderList(); } if(CURVIEW==='materials'&&MREPORT) renderMaterialReport(MREPORT); } };

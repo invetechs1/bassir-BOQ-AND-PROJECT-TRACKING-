@@ -96,7 +96,7 @@
   </section>
 </div>
 
-<footer><div class="wrap">ZIMAM · <span id="footer-brand">مُقدَّم من شركة بصير التقنية</span></div></footer>
+<footer><div class="wrap">ZIMAM · <span id="footer-brand" data-i18n="مُقدَّم من شركة بصير التقنية">مُقدَّم من شركة بصير التقنية</span></div></footer>
 
 <!-- نافذة التسجيل الجديد -->
 <div class="overlay" id="signup-ov"><div class="modal">
@@ -104,18 +104,18 @@
   <h2 style="margin-bottom:2px" data-i18n="إنشاء حساب جديد">إنشاء حساب جديد</h2>
   <p class="muted" style="margin-top:0;font-size:13.5px" id="signup-plan-line"></p>
   <div id="signup-err" class="note note-err hide" role="alert"></div>
-  <div class="field"><label for="su-company" data-i18n="اسم الشركة *">اسم الشركة *</label><input id="su-company" placeholder="مثال: شركة البناء الحديثة"></div>
+  <div class="field"><label for="su-company" data-i18n="اسم الشركة *">اسم الشركة *</label><input id="su-company" placeholder="مثال: شركة البناء الحديثة" data-i18n-ph="مثال: شركة البناء الحديثة"></div>
   <div class="formgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="field"><label for="su-owner" data-i18n="اسم المالك *">اسم المالك *</label><input id="su-owner" placeholder="الاسم الكامل"></div>
+    <div class="field"><label for="su-owner" data-i18n="اسم المالك *">اسم المالك *</label><input id="su-owner" placeholder="الاسم الكامل" data-i18n-ph="الاسم الكامل"></div>
     <div class="field"><label for="su-phone" data-i18n="الجوال">الجوال</label><input id="su-phone" placeholder="05xxxxxxxx" inputmode="tel"></div>
   </div>
   <div class="formgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="field"><label for="su-username" data-i18n="اسم المستخدم للدخول *">اسم المستخدم للدخول *</label><input id="su-username" placeholder="بالإنجليزية" autocomplete="username"></div>
-    <div class="field"><label for="su-email" data-i18n="البريد الإلكتروني">البريد الإلكتروني</label><input id="su-email" placeholder="للإيصالات" inputmode="email"></div>
+    <div class="field"><label for="su-username" data-i18n="اسم المستخدم للدخول *">اسم المستخدم للدخول *</label><input id="su-username" placeholder="بالإنجليزية" autocomplete="username" data-i18n-ph="بالإنجليزية"></div>
+    <div class="field"><label for="su-email" data-i18n="البريد الإلكتروني">البريد الإلكتروني</label><input id="su-email" placeholder="للإيصالات" inputmode="email" data-i18n-ph="للإيصالات"></div>
   </div>
   <div class="field"><label for="su-pass" data-i18n="كلمة المرور * (6 أحرف فأكثر)">كلمة المرور * (6 أحرف فأكثر)</label><input id="su-pass" type="password" autocomplete="new-password"></div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <div class="field"><label for="su-proj" data-i18n="اسم أول مشروع *">اسم أول مشروع *</label><input id="su-proj" placeholder="مثال: برج الرياض"></div>
+  <div class="field"><label for="su-proj" data-i18n="اسم أول مشروع *">اسم أول مشروع *</label><input id="su-proj" placeholder="مثال: برج الرياض" data-i18n-ph="مثال: برج الرياض"></div>
   <div class="note note-info" id="su-summary"></div>
   <button class="btn btn-primary btn-block" id="su-go" style="font-size:15px" onclick="submitBundleSignup()" data-i18n="متابعة للدفع الآمن ←">متابعة للدفع الآمن ←</button>
 </div></div>
@@ -184,6 +184,13 @@ Object.assign(I18N_EN, {
   'تمّت الترقية بنجاح':'Upgrade successful', 'جارٍ تجهيز نافذة الدفع…':'Preparing the payment window…', 'تعذّر بدء الترقية':'Could not start the upgrade',
   'للتواصل: ':'Contact: '
 });
+Object.assign(I18N_EN, {
+  "مثال: شركة البناء الحديثة":"e.g. Modern Construction Co.",
+  "الاسم الكامل":"Full name",
+  "بالإنجليزية":"In English letters",
+  "للإيصالات":"For receipts",
+  "مثال: برج الرياض":"e.g. Riyadh Tower"
+});
 applyDir(); translateStaticDOM();
 window.onLangChange = function(){ if(CFG) renderPlans(); updateVatNote(); };
 
@@ -195,7 +202,7 @@ function load(){
     CFG = res[0];
     if (res[1] && res[1].ok && res[1].d.saasManaged) ME = res[1].d;
     renderPlans(); updateVatNote(); renderUpgradeBanner();
-    document.getElementById('footer-brand').textContent = (CFG.brand&&CFG.brand.name)||'';
+    document.getElementById('footer-brand').textContent = T((CFG.brand&&CFG.brand.name)||'');
     applyBundleParam();
   }).catch(function(){ toast(T('تعذّر تحميل الباقات')); });
 }
@@ -217,7 +224,7 @@ function updateVatNote(){
 }
 function renderUpgradeBanner(){
   var el=document.getElementById('upgrade-banner');
-  if (ME && ME.plan) el.innerHTML = '<div class="upgrade-note">'+T('باقتك الحالية')+': <strong>'+esc(ME.plan.nameAr||ME.plan.name)+'</strong> — '+ME.plan.usedProjects+'/'+ME.plan.maxProjects+' '+T('مشاريع')+'</div>';
+  if (ME && ME.plan) el.innerHTML = '<div class="upgrade-note">'+T('باقتك الحالية')+': <strong>'+esc(T(ME.plan.nameAr||ME.plan.name))+'</strong> — '+ME.plan.usedProjects+'/'+ME.plan.maxProjects+' '+T('مشاريع')+'</div>';
   else el.innerHTML = '';
 }
 function planFeatures(b){
@@ -234,7 +241,7 @@ function planCard(id, feat){
         ? '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="startUpgrade(\''+id+'\')">'+T('رقِّ إلى هذه الباقة')+'</button>'
         : '<button class="btn '+(feat?'btn-primary':'btn-ghost')+' btn-block" onclick="openSignup(\''+id+'\')">'+T('ابدأ الآن')+'</button>');
   return '<div class="plan'+(feat?' feat':'')+'">'+(feat?'<span class="tag">'+T('الأكثر طلباً')+'</span>':'')+
-    '<h3>'+esc(b.nameAr||b.name)+'</h3><div class="desc"></div>'+
+    '<h3>'+esc(T(b.nameAr||b.name))+'</h3><div class="desc"></div>'+
     '<div class="amt">'+money(net)+' <small>'+T('ر.س')+' / '+cyclePeriodLabel(b)+'</small></div>'+
     '<div class="vat">'+(CFG.priceInclusiveVat?T('شامل'):'+ ')+' '+T('ضريبة القيمة المضافة')+' '+(CFG.vatRate||0)+'% = '+money(total)+' '+T('ر.س')+'</div>'+
     '<ul>'+planFeatures(b)+'</ul>'+btn+'</div>';
@@ -254,7 +261,7 @@ function renderPlans(){
 function openSignup(id){
   selBundle = id;
   var b = CFG.bundles[id];
-  document.getElementById('signup-plan-line').textContent = T('التسجيل في باقة «')+(b.nameAr||b.name)+T('»');
+  document.getElementById('signup-plan-line').textContent = T('التسجيل في باقة «')+T(b.nameAr||b.name)+T('»');
   updateSignupSummary();
   document.getElementById('signup-ov').classList.add('open');
 }

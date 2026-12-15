@@ -52,6 +52,8 @@
       <div class="kpi"><div class="k-label" data-i18n="⚠ مواد بحاجة توريد">⚠ مواد بحاجة توريد</div><div class="k-val" id="k-low" style="color:var(--red)">—</div><div class="k-sub" data-i18n="رصيد صفر أو أقل">رصيد صفر أو أقل</div></div>
     </div>
 
+    <div id="purchase-gap-alert" style="display:none;border:1px solid var(--amber,#e0a800);background:rgba(224,168,0,.09);color:var(--amber,#e0a800);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.75"></div>
+
     <div class="seg" id="view-seg" style="margin-bottom:14px">
       <button class="on" data-v="stock" onclick="setView('stock')" data-i18n="📊 الرصيد الحالي">📊 الرصيد الحالي</button>
       <button data-v="movement" onclick="setView('movement')" data-i18n="🔀 حركة المواد">🔀 حركة المواد</button>
@@ -256,6 +258,31 @@ function renderMovNote(){
     ' <span class="chip bal-neg" style="padding:1px 6px">'+T('فرق')+'</span> '+
     T('فمعناه كمية دُفع عليها ولم تدخل المستودع (اربط فاتورة المادة بصنف المستودع من صفحة المصاريف لتظهر المشتراة).');
 }
+// إشعار فرق الشراء: مواد دُفع عليها (باعتماد) ولم تدخل المستودع بالكامل (المشتراة > الوارد)
+function renderPurchaseGapAlert(){
+  var el=document.getElementById('purchase-gap-alert'); if(!el) return;
+  var pbm=DATA.purchasedByMaterial||{}, short=[], over=[];
+  (DATA.stock||[]).forEach(function(s){
+    var pur=pbm[s.materialId]; if(!pur||!(pur.qty>0)) return;
+    var gap=Number((pur.qty-s.received).toFixed(2));
+    if(gap>0.5) short.push({name:s.name, unit:s.unit||'', gap:gap});
+    else if(gap<-0.5) over.push({name:s.name, unit:s.unit||'', gap:-gap});
+  });
+  if(!short.length && !over.length){ el.style.display='none'; return; }
+  var html='';
+  if(short.length){
+    var tot=short.reduce(function(a,b){return a+b.gap},0);
+    var names=short.slice(0,5).map(function(g){return '<strong>'+esc(g.name)+'</strong> ('+num(g.gap)+' '+esc(g.unit)+')';}).join('، ')+(short.length>5?' …':'');
+    html+='<div><strong>⚠ '+T('تنبيه: فرق شراء')+'</strong> — '+short.length+' '+T('مادة دُفع عليها (باعتماد) ولم تدخل المستودع بالكامل')+'. '+
+      T('المتبقّي للتوريد:')+' <strong>'+num(tot)+'</strong> — '+names+'. '+
+      '<a href="#" onclick="setView(\'movement\');return false" style="color:var(--amber,#e0a800);font-weight:700">'+T('عرض التفاصيل ←')+'</a></div>';
+  }
+  if(over.length){
+    var names2=over.slice(0,5).map(function(g){return esc(g.name)+' (+'+num(g.gap)+' '+esc(g.unit)+')';}).join('، ')+(over.length>5?' …':'');
+    html+='<div style="margin-top:'+(short.length?'6px':'0')+';opacity:.95">ℹ️ '+T('وارد أكثر من المشترى (راجِع التوريد أو ربط الفواتير):')+' '+names2+'.</div>';
+  }
+  el.innerHTML=html; el.style.display='';
+}
 function renderAll(){
   var canAdd=DATA.canAdd, canEdit=DATA.canEdit, canDelete=DATA.canDelete;
   document.getElementById('k-mats').textContent=(DATA.materials||[]).length;
@@ -263,7 +290,7 @@ function renderAll(){
   document.getElementById('k-is').textContent=(DATA.issues||[]).length;
   document.getElementById('k-low').textContent=(DATA.stock||[]).filter(function(s){return s.balance<=0 && (s.received>0||s.issued>0)}).length;
   ['rc-form-panel','is-form-panel','mat-form-panel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=canAdd?'':'none';});
-  fillMaterialSelects(); isBearerChanged(); renderMovNote();
+  fillMaterialSelects(); isBearerChanged(); renderMovNote(); renderPurchaseGapAlert();
   if(!document.getElementById('rc-date').value) document.getElementById('rc-date').value=new Date().toISOString().slice(0,10);
   if(!document.getElementById('is-date').value) document.getElementById('is-date').value=new Date().toISOString().slice(0,10);
   // الرصيد
@@ -426,6 +453,10 @@ Object.assign(I18N_EN, {
   'لا مواد بعد — أضف صنفاً ثم ورّده':'No materials yet — add a type then supply it',
   'ذاتي':'Own', 'لم تُصرف بعد':'Not yet issued', 'لم يدخل':'not received', 'وارد أكثر بـ':'received more by',
   'مطابق':'matches', '— غير مربوط':'— unlinked',
+  'تنبيه: فرق شراء':'Purchase discrepancy alert',
+  'مادة دُفع عليها (باعتماد) ولم تدخل المستودع بالكامل':'material(s) paid for (approved) but not fully received into the warehouse',
+  'المتبقّي للتوريد:':'Remaining to receive:', 'عرض التفاصيل ←':'View details →',
+  'وارد أكثر من المشترى (راجِع التوريد أو ربط الفواتير):':'Received more than purchased (check receipts or invoice links):',
   'حركة':'movement', 'لا حركات توريد':'No supply movements', 'لا حركات صرف':'No issue movements',
   'لا توجد مسحوبات بعد':'No withdrawals yet', 'صنف':'item(s)', 'لا أصناف بعد':'No materials yet',
   'الرصيد المتاح:':'Available balance:',

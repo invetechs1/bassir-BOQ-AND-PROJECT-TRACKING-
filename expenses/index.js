@@ -30,6 +30,12 @@ module.exports = function initExpenses(ctx) {
   const expenseFile = projectId => path.join(EXPENSES_DIR, String(projectId) + '.json');
   const loadExpenses = projectId => readJSON(expenseFile(projectId), { version: 0, items: [] });
   const saveExpenses = (projectId, data) => writeJSON(expenseFile(projectId), data);
+  // أصناف المستودع لهذا المشروع — للتحقّق أن مصروف المواد مربوط بصنف موجود فعلاً في المستودع
+  const WH_DIR = path.join(DATA_DIR, 'warehouse');
+  function warehouseMaterials(pid) {
+    const o = readJSON(path.join(WH_DIR, String(pid) + '.json'), { materials: [] });
+    return Array.isArray(o.materials) ? o.materials : [];
+  }
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
   const genId = () => 'exp_' + crypto.randomBytes(10).toString('hex');
@@ -200,6 +206,14 @@ module.exports = function initExpenses(ctx) {
     // لذا لا يُشترط أي مستند عند إنشاء مصروف المواد (كان يُشترط سابقاً قبل فصل المستندات الثلاثة).
     if (body.boqItemId && !(project.boqItems || []).some(i => i.id === body.boqItemId)) {
       return 'رقم البند غير موجود في جدول الكميات';
+    }
+    // مصروف المواد: ربط البند + صنف المستودع + الكمية إلزامي (الصنف يُضاف في المستودع أولاً ثم يُطلب هنا)
+    if (type === 'material') {
+      if (!body.boqItemId) return 'ربط البند بجدول الكميات مطلوب لمصروف المواد';
+      if (!body.warehouseMaterialId) return 'ربط صنف المستودع مطلوب لمصروف المواد — أضِف المادة في المستودع أولاً ثم اطلبها هنا';
+      if (!warehouseMaterials(project.id).some(m => String(m.id) === String(body.warehouseMaterialId)))
+        return 'صنف المستودع المحدَّد غير موجود — أضِف المادة في المستودع أولاً ثم اطلبها هنا';
+      if (!(Number(body.materialQty) > 0)) return 'الكمية مطلوبة لمصروف المواد ويجب أن تكون أكبر من صفر';
     }
     const vatRate = Number(body.vatRate) || 0;
     if (vatRate < 0 || vatRate > 100) return 'نسبة الضريبة غير صحيحة';

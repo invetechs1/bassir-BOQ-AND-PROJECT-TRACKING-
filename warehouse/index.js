@@ -26,17 +26,24 @@ module.exports = function initWarehouse(ctx) {
 
   // الكميات المشتراة فعلاً حسب فواتير المصاريف — مجمّعة حسب صنف المستودع المربوط بها.
   // تكشف الفرق بين ما دُفع عليه (فاتورة) وما دخل المستودع فعلاً (توريد).
+  // مهم: تُحتسب الكمية والمبلغ المعتمدان فقط — لا المطلوبان. فإذا اعتمد المالك كمية أقل
+  // (اعتماد جزئي)، فالكمية المعتمدة (= المطلوبة × المعتمد/المطلوب) هي ما يظهر كمشتريات،
+  // والمعلّق/المرفوض لا يُحتسب أصلاً. (مثال: طُلب 1000 جالون بـ100,000، واعتُمد 50,000 ⇒ 500 جالون.)
   function purchasedByMaterial(pid) {
     const db = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] });
     const by = {};
     (db.items || []).forEach(e => {
-      if (e.type === 'material' && e.warehouseMaterialId) {
-        const k = String(e.warehouseMaterialId);
-        if (!by[k]) by[k] = { qty: 0, amount: 0, count: 0 };
-        by[k].qty = round2(by[k].qty + (Number(e.materialQty) || 0));
-        by[k].amount = round2(by[k].amount + (Number(e.amount) || 0));
-        by[k].count++;
-      }
+      if (e.type !== 'material' || !e.warehouseMaterialId) return;
+      if (!['approved', 'partially_approved'].includes(e.status)) return; // المعلّق/المرفوض لا يدخل
+      const amount = Number(e.amount) || 0;
+      const reqQty = Number(e.materialQty) || 0;
+      const apprAmount = e.status === 'approved' ? amount : (Number(e.approvedAmount) || 0);
+      const apprQty = e.status === 'approved' ? reqQty : (amount > 0 ? round2(reqQty * apprAmount / amount) : 0);
+      const k = String(e.warehouseMaterialId);
+      if (!by[k]) by[k] = { qty: 0, amount: 0, count: 0 };
+      by[k].qty = round2(by[k].qty + apprQty);
+      by[k].amount = round2(by[k].amount + apprAmount);
+      by[k].count++;
     });
     return by;
   }

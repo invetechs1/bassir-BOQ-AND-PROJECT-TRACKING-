@@ -7291,6 +7291,49 @@ async function doBuildSubMus(){
 
 // ---- عرض/اعتماد/صرف مستخلص مقاول الباطن ----
 const SUBMUS_TYPE_LABEL = { interim: 'دوري (Interim)', final: 'ختامي (Final)', advance: 'دفعة مقدمة (Advance)' };
+// المستخلصات السابقة لهذا المقاول (غير المرفوضة) قبل المستخلص الحالي — مرتّبة بالتاريخ ثم الرقم
+function subPrevClaimsOf(subId, m){
+  var all = (proj().subMustakhlasat||[]).filter(function(x){ return x.subId===subId && x.status!=='rejected'; });
+  all.sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')) || String(a.no||'').localeCompare(String(b.no||'')); });
+  if (m){ var i = all.findIndex(function(x){ return x.id===m.id; }); if (i>=0) return all.slice(0,i); }
+  return all;
+}
+// نموذج تراكمي: تفصيل كميات وقيم المستخلصات السابقة لكل بند حسب كل مستخلص (بدل مجموع مبهم)
+function subPrevBreakdownHtml(m){
+  var prev = subPrevClaimsOf(m.subId, m);
+  var cell = 'padding:5px;border:1px solid var(--border);text-align:center;font-family:var(--mono)';
+  var th = 'padding:6px;border:1px solid var(--border);color:var(--amber);text-align:center';
+  if (!prev.length) return '<div style="margin:12px 0;font-size:12px;color:var(--text3)">ℹ️ ' + T('لا مستخلصات سابقة لهذا المقاول — هذا هو المستخلص الأول.') + '</div>';
+  var order = [], seen = {}, meta = {};
+  function take(l){ if(!seen[l.itemId]){ seen[l.itemId]=1; order.push(l.itemId); } if(!meta[l.itemId]) meta[l.itemId]={desc:l.desc,unit:l.unit}; }
+  (m.lines||[]).forEach(take); prev.forEach(function(pm){ (pm.lines||[]).forEach(take); });
+  var qtyBy = {}; order.forEach(function(id){ qtyBy[id] = {}; });
+  prev.forEach(function(pm){ (pm.lines||[]).forEach(function(l){ qtyBy[l.itemId][pm.id] = round2((qtyBy[l.itemId][pm.id]||0) + (Number(l.currQty)||0)); }); });
+  var curQ = {}; (m.lines||[]).forEach(function(l){ curQ[l.itemId] = round2((curQ[l.itemId]||0) + (Number(l.currQty)||0)); });
+  var prevGross = function(pm){ return pm.gross!=null ? pm.gross : (pm.lines||[]).reduce(function(s,l){ return s+(Number(l.amount)||0); },0); };
+  var summ = '<div style="font-size:13px;font-weight:700;margin:14px 0 6px">' + T('خصم كميات وقيم المستخلصات السابقة') + '</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px"><thead><tr style="background:var(--bg3)">' +
+    [T('المستخلص'),T('التاريخ'),T('قيمة الأعمال (ر.س)')].map(function(h){ return '<th style="'+th+'">'+h+'</th>'; }).join('') + '</tr></thead><tbody>' +
+    prev.map(function(pm){ return '<tr><td style="'+cell+';color:var(--amber)">'+esc(pm.no||'')+'</td><td style="'+cell+'">'+dualDate(pm.date)+'</td><td style="'+cell+'">'+fmtN(prevGross(pm))+'</td></tr>'; }).join('') +
+    '<tr style="background:var(--bg2);font-weight:700"><td colspan="2" style="'+cell+';text-align:start">'+T('إجمالي الأعمال السابقة (تُخصم)')+'</td><td style="'+cell+'">'+fmtN(prev.reduce(function(s,pm){ return s+prevGross(pm); },0))+'</td></tr>' +
+    '</tbody></table>';
+  var head = '<tr style="background:var(--bg3)"><th style="'+th+';text-align:start">'+T('البند')+'</th><th style="'+th+'">'+T('الوحدة')+'</th>' +
+    prev.map(function(pm){ return '<th style="'+th+'" title="'+esc(dualDate(pm.date))+'">'+esc(pm.no||'')+'</th>'; }).join('') +
+    '<th style="'+th+'">'+T('إجمالي السابق')+'</th><th style="'+th+';color:var(--green-bright)">'+T('هذا المستخلص')+'</th><th style="'+th+'">'+T('التراكمي')+'</th></tr>';
+  var body = order.map(function(id){
+    var mt = meta[id]||{}; var prevSum = round2(prev.reduce(function(s,pm){ return s+(qtyBy[id][pm.id]||0); },0));
+    var cur = curQ[id]||0; var cum = round2(prevSum+cur);
+    return '<tr><td style="'+cell+';text-align:start"><span style="color:var(--amber)">'+esc(id)+'</span> '+esc((mt.desc||'').substring(0,26))+'</td>' +
+      '<td style="'+cell+'">'+esc(mt.unit||'')+'</td>' +
+      prev.map(function(pm){ var q = qtyBy[id][pm.id]||0; return '<td style="'+cell+(q?'':';color:var(--text3)')+'">'+(q?fmtQ(q):'—')+'</td>'; }).join('') +
+      '<td style="'+cell+';color:var(--text2)">'+fmtQ(prevSum)+'</td>' +
+      '<td style="'+cell+';font-weight:700;color:var(--green-bright)">'+(cur?fmtQ(cur):'—')+'</td>' +
+      '<td style="'+cell+';font-weight:700">'+fmtQ(cum)+'</td></tr>';
+  }).join('');
+  return summ +
+    '<div style="font-size:12px;color:var(--text2);margin:2px 0 4px">' + T('تفصيل الكميات السابقة لكل بند حسب المستخلص (بدل مجموع مبهم):') + '</div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">' + head + '<tbody>' + body + '</tbody></table></div>';
+}
 function subMusDocHtml(m){
   const sub = getSub(m.subId); const p = proj().info; const contract = m.contract || {};
   const sumRow = (label, val, color, strong) =>
@@ -7362,6 +7405,7 @@ function subMusDocHtml(m){
       .map(h=>'<th style="padding:6px;border:1px solid var(--border);color:var(--amber);text-align:center">' + h + '</th>').join('') +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<div style="font-size:10px;color:var(--text3);margin:4px 0 10px">* ' + T('سقف الاستشاري (تراكمي) = إجمالي ما اعتمده الاستشاري تنفيذاً لهذا البند حتى الآن (سقف أعلى، مستقل عن المطالبات). الكمية المطالَب بها (تراكمياً) = ما طالب به المقاول فعلياً عبر كل مستخلصاته حتى هذا المستخلص.') + '</div>' +
+    subPrevBreakdownHtml(m) +
     (additions.materialsOnSite || additions.extraWorks ?
       '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px">' +
       '<tr><td colspan="2" style="padding:5px;border:1px solid var(--border);font-weight:700">' + T('الإضافات') + '</td></tr>' +
@@ -7610,6 +7654,11 @@ Object.assign(I18N_EN, {
   'المرفقات والتسوية:':'Attachments and settlement:',
   'لا مرفقات':'No attachments',
   'مستخلص مقاول باطن':'Subcontractor claim',
+  'لا مستخلصات سابقة لهذا المقاول — هذا هو المستخلص الأول.':'No previous claims for this subcontractor — this is the first claim.',
+  'خصم كميات وقيم المستخلصات السابقة':'Deduction — previous claims (quantities & values)',
+  'قيمة الأعمال (ر.س)':'Work value (SAR)', 'إجمالي الأعمال السابقة (تُخصم)':'Total previous work (deducted)',
+  'إجمالي السابق':'Previous total', 'التراكمي':'Cumulative',
+  'تفصيل الكميات السابقة لكل بند حسب المستخلص (بدل مجموع مبهم):':'Previous quantities per item, broken down by each claim (instead of one lump):',
   'المقاول:':'Subcontractor:',
   'أعدّه:':'Prepared by:',
   'سبق صرفه تراكمياً':'Previously disbursed (cumulative)',

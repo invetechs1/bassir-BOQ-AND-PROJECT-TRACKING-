@@ -376,9 +376,10 @@ const noPerm = () => ({ view: false, add: false, edit: false, delete: false });
 // الافتراضي لكل دور — يطابق تماماً السلوك الفعلي الحالي اليوم؛ لا يتغيّر شيء لأي مستخدم قائم
 // إلا إذا أضافه العميل صراحةً لفريق مشروع وخصّص صلاحياته. القيود التفصيلية الحالية (مَن يعتمد/يعدّل سعر العقد
 // إلخ) مفروضة في أماكنها أصلاً بشكل مستقل ولا تتغيّر — هذا طبقة إضافية فوقها فقط، لا تُخفّف شيئاً قائماً.
-// صلاحية مدير المشروع الخاصة على أسعار الباطن المعتمدة وأصناف/حركات المستودع: يضيف سعراً/صنفاً/حركة
-// جديدة لم تكن موجودة من قبل (إضافة)، لكن لا يُعدّل سعراً أو سعر صنف مثبَّتاً سلفاً ولا يحذف أي حركة —
-// يبقى ذلك بيد الإدارة/المالك فقط.
+// صلاحية مدير المشروع على أصناف/حركات المستودع: يضيف صنفاً/حركة جديدة (إضافة) لكن لا يُعدّل سعر صنف
+// مثبَّتاً سلفاً ولا يحذف — يبقى ذلك بيد الإدارة/المالك فقط.
+// أسعار الباطن المعتمدة: عرض فقط لمدير المشروع افتراضياً — فتثبيت/اعتماد الأسعار بيد المالك (الإدارة/العميل)
+// وحده، مع إمكانية تفويض مدير المشروع لمشاريع محدّدة بمنحه صلاحية add/edit على subprices في فريق المشروع.
 const addOnlyPerm = () => ({ view: true, add: true, edit: false, delete: false });
 const DEFAULT_PERMS = {
   pmo: {
@@ -387,7 +388,7 @@ const DEFAULT_PERMS = {
   },
   pm: {
     items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: fullPerm(), blocked: fullPerm(), archive: viewPerm(),
-    warehouse: addOnlyPerm(), expenses: fullPerm(), matprod: viewPerm(), wir: fullPerm(), subprices: addOnlyPerm(), unitcost: viewPerm(), overhead: noPerm()
+    warehouse: addOnlyPerm(), expenses: fullPerm(), matprod: viewPerm(), wir: fullPerm(), subprices: viewPerm(), unitcost: viewPerm(), overhead: noPerm()
   },
   finance: {
     items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: viewPerm(), blocked: fullPerm(), archive: viewPerm(),

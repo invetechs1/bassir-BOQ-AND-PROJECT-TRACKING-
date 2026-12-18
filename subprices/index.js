@@ -95,7 +95,8 @@ module.exports = function initSubPrices(ctx) {
       subExecByItem[l.itemId] = round2((subExecByItem[l.itemId] || 0) + (Number(l.appliedQty) || 0));
     });
 
-    const rows = boqItems.filter(it => subExecByItem[it.id] != null || rates[it.id] != null).map(it => {
+    // تُعرض كل بنود جدول الكميات (حتى بلا سعر باطن أو تنفيذ) حتى يراها المالك ويثبّت أسعارها — لا تُخفى البنود
+    const rows = boqItems.map(it => {
       const executed = round2(subExecByItem[it.id] || 0);
       const ourRate = Number(it.unitRate) || 0;
       const rv = normRate(rates[it.id]);

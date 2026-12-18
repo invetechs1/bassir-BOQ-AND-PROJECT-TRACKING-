@@ -510,6 +510,24 @@ const OVERHEAD = require('./overhead')({
   auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
 
+const REVIEW = require('./review')({
+  app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
+  readJSON, writeJSON, fs,
+  auth, isAdmin, loadProject, canAccessProject, listProjects
+});
+
+// لقطة مراجعة يومية تلقائية (مستقلة عن تذكير الواتساب): تحفظ إنتاجية كل مُنفِّذ مرة كل يوم (رياض)
+// لكشف أي نقل/حذف لاحق للإنتاجية بين المُنفِّذين — دفاع يعمل حتى لو لم يفتح أحد صفحة المراجعة.
+let __lastReviewSnapDay = null;
+setInterval(() => {
+  try {
+    const riyadh = new Date(Date.now() + 3 * 3600 * 1000);
+    const day = riyadh.toISOString().slice(0, 10);
+    if (riyadh.getUTCHours() >= 1 && __lastReviewSnapDay !== day) { __lastReviewSnapDay = day; REVIEW.snapshotAllProjects(); }
+  } catch (e) { /* لا يوقف الخادم */ }
+}, 60 * 60 * 1000);
+try { REVIEW.snapshotAllProjects(); } catch (e) { /* لقطة أولى عند الإقلاع */ }
+
 // ---------- المصادقة ----------
 app.post('/api/auth/login', (req, res) => {
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?';

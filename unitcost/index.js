@@ -22,6 +22,8 @@ module.exports = function initUnitCost(ctx) {
   const SP_DIR = path.join(DATA_DIR, 'subprices');
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  // سعر الباطن المعتمد قد يكون رقماً (توافق رجعي) أو { install, supply } — نأخذ الإجمالي.
+  const subTotal = v => { if (v == null) return null; const t = (typeof v === 'object') ? ((Number(v.install) || 0) + (Number(v.supply) || 0)) : Number(v); return t > 0 ? round2(t) : null; };
   function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
   function loadSubPrices(pid) { const o = readJSON(path.join(SP_DIR, pid + '.json'), { rates: {} }); o.rates = o.rates || {}; return o; }
 
@@ -85,8 +87,8 @@ module.exports = function initUnitCost(ctx) {
     itemKeys.forEach(itemId => {
       const it = boqById.get(itemId);
       const ourRate = it ? (Number(it.unitRate) || 0) : 0;
-      const hasSubRate = rates[itemId] != null;
-      const subRate = hasSubRate ? round2(rates[itemId]) : null;
+      const subRate = subTotal(rates[itemId]);
+      const hasSubRate = subRate != null;
       const recipientKeys = new Set();
       Object.keys(costMap).forEach(k => { if (k.split('|')[0] === itemId) recipientKeys.add(k.split('|')[1]); });
       Object.keys(prodMap).forEach(k => { if (k.split('|')[0] === itemId) recipientKeys.add(k.split('|')[1]); });

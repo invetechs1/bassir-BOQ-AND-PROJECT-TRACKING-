@@ -154,9 +154,9 @@
 
     <div class="card">
       <div class="card-title"><strong data-i18n="📋 ربح/خسارة كل بند">📋 ربح/خسارة كل بند</strong><span class="hint" id="rows-count"></span></div>
-      <p class="hint" style="margin:0 0 8px" data-i18n="السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.">السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.</p>
+      <p class="hint" style="margin:0 0 8px" data-i18n="لكل بند: سعر التركيب (مصنعية) وسعر التوريد (المواد). اترك التوريد صفراً/فارغاً إذا كان المقاول مصنعية فقط. الإجمالي = التركيب + التوريد.">لكل بند: سعر التركيب (مصنعية) وسعر التوريد (المواد). اترك التوريد صفراً/فارغاً إذا كان المقاول مصنعية فقط. الإجمالي = التركيب + التوريد.</p>
       <div class="table-wrap"><table>
-        <thead><tr><th class="sticky-col-th" data-i18n="البند">البند</th><th data-i18n="سعرنا (العقد)">سعرنا (العقد)</th><th data-i18n="السعر المعتمد للمقاول">السعر المعتمد للمقاول</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="تكلفة المواد/وحدة (علينا)">تكلفة المواد/وحدة (علينا)</th><th data-i18n="تكلفة المواد/وحدة (محمَّلة عليه)">تكلفة المواد/وحدة (محمَّلة عليه)</th><th data-i18n="هامش الوحدة">هامش الوحدة</th><th data-i18n="الإجمالي">الإجمالي</th><th data-i18n="الحالة">الحالة</th></tr></thead>
+        <thead><tr><th class="sticky-col-th" data-i18n="البند">البند</th><th data-i18n="سعرنا (العقد)">سعرنا (العقد)</th><th data-i18n="سعر التركيب (مصنعية)">سعر التركيب (مصنعية)</th><th data-i18n="سعر التوريد (مع المواد)">سعر التوريد (مع المواد)</th><th data-i18n="إجمالي سعر المقاول">إجمالي سعر المقاول</th><th data-i18n="المنفَّذ">المنفَّذ</th><th data-i18n="تكلفة المواد/وحدة (علينا)">تكلفة المواد/وحدة (علينا)</th><th data-i18n="تكلفة المواد/وحدة (محمَّلة عليه)">تكلفة المواد/وحدة (محمَّلة عليه)</th><th data-i18n="هامش الوحدة">هامش الوحدة</th><th data-i18n="إجمالي الهامش">إجمالي الهامش</th><th data-i18n="الحالة">الحالة</th></tr></thead>
         <tbody id="rows-body"></tbody>
       </table></div>
     </div>
@@ -246,28 +246,50 @@ function renderAll(){
   document.getElementById('rows-body').innerHTML = (rep.rows||[]).length ? rep.rows.map(function(r){
     var hasRate = r.subRate != null;
     var canEditThis = hasRate ? DATA.canEditRate : DATA.canAddRate;
-    var subRateCell = canEditThis
-      ? '<input type="number" min="0" step="0.01" value="'+(hasRate?r.subRate:'')+'" placeholder="—" onchange="setRate(\''+esc(r.itemId)+'\',this.value)">'
-      : (hasRate?num(r.subRate):'—');
+    var iid = esc(r.itemId);
+    var installCell = canEditThis
+      ? '<input type="number" min="0" step="0.01" class="sp-install" value="'+(r.subInstall!=null?r.subInstall:'')+'" placeholder="—" onchange="setRate(\''+iid+'\',this)">'
+      : (r.subInstall!=null?num(r.subInstall):'—');
+    var supplyCell = canEditThis
+      ? '<input type="number" min="0" step="0.01" class="sp-supply" value="'+(r.subSupply?r.subSupply:'')+'" placeholder="0" onchange="setRate(\''+iid+'\',this)">'
+      : (r.subSupply>0?num(r.subSupply):'—');
+    // خلية الإجمالي + شارة نوع التعاقد
+    var totalCell;
+    if(!hasRate) totalCell = '<span class="pill gray">'+T('— لا سعر معتمد')+'</span>';
+    else {
+      var badge = r.isSupplyInstall
+        ? '<span class="pill blue" data-tip="'+T('المقاول يورّد المواد + يركّب')+'">'+T('توريد وتركيب')+'</span>'
+        : '<span class="pill gray" data-tip="'+T('الشركة تورّد المواد والمقاول يركّب فقط')+'">'+T('مصنعية فقط')+'</span>';
+      totalCell = '<b>'+num(r.subRate)+'</b> '+badge;
+    }
     var rowCls = r.status==='loss' ? ' class="row-neg"' : '';
     var pill = {profit:'green',loss:'red',no_rate:'gray'}[r.status]||'gray';
+    // تنبيه ازدواج: بند توريد وتركيب انصرفت له مواد من المستودع
+    var matWarn = r.supplyMatLeak ? ' <span class="pill red" data-tip="'+T('بند توريد وتركيب لكن انصرفت له مواد من مستودع الشركة — تكلفة مزدوجة تُخصم من الهامش')+'">⚠</span>' : '';
     return '<tr'+rowCls+'>'+
-      '<td class="sticky-col-th"><span class="item-no">'+esc(r.itemId)+'</span> '+
+      '<td class="sticky-col-th"><span class="item-no">'+iid+'</span> '+
         '<span data-tip="'+esc(r.itemDesc||'')+'"><span class="desc-text">'+esc(r.itemDesc||'')+'</span></span></td>'+
       '<td class="amount tight">'+num(r.ourRate)+'</td>'+
-      '<td class="amount tight">'+subRateCell+'</td>'+
+      '<td class="amount tight">'+installCell+'</td>'+
+      '<td class="amount tight">'+supplyCell+'</td>'+
+      '<td class="amount tight">'+totalCell+'</td>'+
       '<td class="amount tight">'+num(r.executed)+' '+esc(r.itemUnit||'')+'</td>'+
-      '<td class="amount tight">'+num(r.matRate)+' <span class="hint">'+matSourceTag(r.matSource)+'</span></td>'+
+      '<td class="amount tight">'+num(r.matRate)+' <span class="hint">'+matSourceTag(r.matSource)+'</span>'+matWarn+'</td>'+
       '<td class="amount tight">'+(r.subMatRate>0?num(r.subMatRate):'—')+'</td>'+
       '<td class="amount tight"'+(r.marginPerUnit!=null&&r.marginPerUnit<0?' style="color:var(--red);font-weight:700"':'')+'>'+(r.marginPerUnit!=null?num(r.marginPerUnit):'—')+'</td>'+
       '<td class="amount tight"'+(r.marginTotal!=null?' style="color:'+(r.marginTotal<0?'var(--red)':'var(--green-bright)')+';font-weight:700"':'')+'>'+(r.marginTotal!=null?num(r.marginTotal):'—')+'</td>'+
       '<td><span class="pill '+pill+'">'+statusLabel(r.status)+'</span></td></tr>';
-  }).join('') : ('<tr><td colspan="9" class="muted center">'+T('لا بنود منفَّذة من مقاولي باطن بعد')+'</td></tr>');
+  }).join('') : ('<tr><td colspan="11" class="muted center">'+T('لا بنود منفَّذة من مقاولي باطن بعد')+'</td></tr>');
 }
 
-function setRate(itemId, val){
+// يقرأ التركيب والتوريد من نفس الصف ويحفظهما معاً. التوريد صفر/فارغ = مصنعية فقط؛ الاثنان فارغان = حذف.
+function setRate(itemId, el){
+  var tr = el.closest('tr');
+  var iEl = tr.querySelector('.sp-install'), sEl = tr.querySelector('.sp-supply');
+  var iv = iEl ? iEl.value : '', sv = sEl ? sEl.value : '';
+  var install = iv===''?0:Number(iv), supply = sv===''?0:Number(sv);
   var q = VILLA_FILTER ? ('?villa='+encodeURIComponent(VILLA_FILTER)) : '';
-  api('POST','/api/projects/'+PID+'/subprices/rate'+q,{itemId:itemId,rate:(val===''?null:Number(val))}).then(function(r){
+  api('POST','/api/projects/'+PID+'/subprices/rate'+q,{itemId:itemId,install:install,supply:supply}).then(function(r){
     if(!r.ok){ toast(r.d.error||T('تعذّر الحفظ')); return; }
     DATA.report=r.d.report; DATA.rates=r.d.rates; renderAll(); toast('✅ '+T('تم حفظ السعر المعتمد'));
   });
@@ -283,8 +305,14 @@ Object.assign(I18N_EN, {
   '📋 ربح/خسارة كل بند':'📋 Profit/loss per item',
   'السعر المعتمد يُثبَّت مرة واحدة لكل بند — نفسه لكل مقاول ينفّذه.':'The approved rate is fixed once per item — the same for whichever subcontractor executes it.',
   'البند':'Item', 'سعرنا (العقد)':'Our rate (contract)', 'السعر المعتمد للمقاول':'Approved sub rate',
+  'سعر التركيب (مصنعية)':'Install rate (labor)', 'سعر التوريد (مع المواد)':'Supply rate (materials)', 'إجمالي سعر المقاول':'Sub total rate',
+  'لكل بند: سعر التركيب (مصنعية) وسعر التوريد (المواد). اترك التوريد صفراً/فارغاً إذا كان المقاول مصنعية فقط. الإجمالي = التركيب + التوريد.':
+    'Per item: install rate (labor) and supply rate (materials). Leave supply at zero/empty if the subcontractor is labor-only. Total = install + supply.',
+  'توريد وتركيب':'Supply & install', 'مصنعية فقط':'Labor only',
+  'المقاول يورّد المواد + يركّب':'The subcontractor supplies materials + installs', 'الشركة تورّد المواد والمقاول يركّب فقط':'The company supplies materials; the subcontractor only installs',
+  'بند توريد وتركيب لكن انصرفت له مواد من مستودع الشركة — تكلفة مزدوجة تُخصم من الهامش':'Supply & install item but company warehouse materials were issued to it — double cost deducted from margin',
   'المنفَّذ':'Executed', 'تكلفة المواد/وحدة (علينا)':'Material cost/unit (ours)', 'تكلفة المواد/وحدة (محمَّلة عليه)':'Material cost/unit (charged to sub)',
-  'هامش الوحدة':'Unit margin', 'الإجمالي':'Total', 'الحالة':'Status',
+  'هامش الوحدة':'Unit margin', 'إجمالي الهامش':'Total margin', 'الإجمالي':'Total', 'الحالة':'Status',
   '(من المستودع)':'(from warehouse)', '(من الفواتير)':'(from invoices)',
   '✅ ربح':'✅ Profit', '🔴 خسارة':'🔴 Loss', '— لا سعر معتمد':'— No approved rate',
   '✅ لا خسارة في أي بند':'✅ No loss on any item', '🔴 خسارة في بعض البنود':'🔴 Loss on some items',

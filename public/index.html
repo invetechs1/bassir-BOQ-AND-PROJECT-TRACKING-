@@ -1286,6 +1286,13 @@
     <div class="modal-title"><span id="sub-edit-title" data-i18n="مقاول باطن">مقاول باطن</span><span class="modal-close" onclick="closeModal('sub-edit-modal')">✕</span></div>
     <div class="f-grid">
       <div class="f-field"><label data-i18n="اسم مقاول الباطن *">اسم مقاول الباطن *</label><input type="text" id="sub-name" placeholder="مؤسسة ..." data-i18n-ph="مؤسسة ..."></div>
+      <div class="f-field"><label data-i18n="نوع تعاقد المقاول">نوع تعاقد المقاول</label>
+        <select id="sub-supply-mode">
+          <option value="labor" data-i18n="مصنعية فقط (تركيب)">مصنعية فقط (تركيب)</option>
+          <option value="supply_install" data-i18n="توريد وتركيب (مع مواد)">توريد وتركيب (مع مواد)</option>
+        </select>
+        <div class="hint" data-i18n="للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).">للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).</div>
+      </div>
       <div class="f-field"><label data-i18n="جوال / تواصل">جوال / تواصل</label><input type="text" id="sub-phone" placeholder="05xxxxxxxx" dir="ltr" style="text-align:left"></div>
       <div class="f-field"><label data-i18n="نسبة حجز الجودة الافتراضية %">نسبة حجز الجودة الافتراضية %</label><input type="number" id="sub-ret" min="0" max="100" step="0.5" value="10"></div>
       <div class="f-field"><label data-i18n="قيمة العقد الأصلية (ر.س) (اختياري)">قيمة العقد الأصلية (ر.س) (اختياري)</label><input type="number" id="sub-contract-value" min="0" step="0.01" placeholder="0"></div>
@@ -6637,9 +6644,12 @@ function renderSubs(){
     const contractLink = (s.contractDocs||[]).length
       ? '<a href="' + esc(s.contractDocs[0].url) + '" target="_blank" style="color:var(--blue)">📄 ' + T('عقد المقاول') + ((s.contractDocs.length>1)?(' ×'+s.contractDocs.length):'') + ' ↗</a>'
       : (s.status==='pending' ? '<span style="color:var(--red)">⚠ ' + T('لا عقد مرفق') + '</span>' : '<span style="color:var(--text3)">—</span>');
+    const modeBadge = s.supplyMode==='supply_install'
+      ? '<span class="pill" style="background:var(--blue-dim);color:var(--blue);font-size:10px" title="' + T('يورّد المواد + يركّب') + '">🚚 ' + T('توريد وتركيب') + '</span>'
+      : '<span class="pill" style="background:var(--bg4,#21262d);color:var(--text2);font-size:10px" title="' + T('الشركة تورّد المواد — تركيب فقط') + '">🔧 ' + T('مصنعية فقط') + '</span>';
     return '<div class="card" style="cursor:default">' +
       '<div class="sc-header"><div class="sc-icon" style="background:var(--blue-dim,rgba(88,166,255,0.15))">🧱</div>' +
-      '<div><div style="font-weight:700">' + esc(s.name) + (stBadge?' ' + stBadge:'') + '</div>' +
+      '<div><div style="font-weight:700">' + esc(s.name) + (stBadge?' ' + stBadge:'') + ' ' + modeBadge + '</div>' +
       '<div style="font-size:11px;color:var(--text2)">' + (s.phone?esc(s.phone)+' · ':'') + (s.items||[]).length + ' ' + T('بند') + ' · ' + T('حجز') + ' ' + (s.retentionRate!=null?s.retentionRate:10) + '%</div></div></div>' +
       '<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:12px">' +
       '<div class="sc-item"><span class="sc-item-name">📄 ' + T('العقد') + '</span><span style="font-size:11px">' + contractLink + '</span></div>' +
@@ -6731,6 +6741,7 @@ function openSubEdit(id){
   subContractPending = [];
   $('sub-edit-title').textContent = s ? T('تعديل مقاول باطن') : T('إضافة مقاول باطن');
   $('sub-name').value = s ? s.name : '';
+  $('sub-supply-mode').value = s ? (s.supplyMode==='supply_install' ? 'supply_install' : 'labor') : 'labor';
   $('sub-phone').value = s ? (s.phone||'') : '';
   $('sub-ret').value = s ? (s.retentionRate!=null?s.retentionRate:10) : 10;
   $('sub-contract-value').value = s ? (s.originalValue||0) : '';
@@ -6771,7 +6782,9 @@ async function subAddItemRate(){
   let rates;
   try { rates = await subApprovedRates; }
   catch(e) { alert(T('تعذر جلب الأسعار المعتمدة:') + ' ' + e.message); loadSubApprovedRates(); return; }
-  const rate = Number(rates[itemId]);
+  // السعر المعتمد قد يكون رقماً (توافق رجعي) أو { install, supply } — نأخذ الإجمالي (تركيب + توريد).
+  const _rv = rates[itemId];
+  const rate = (_rv && typeof _rv === 'object') ? (Number(_rv.install||0) + Number(_rv.supply||0)) : Number(_rv);
   if (!rate || rate <= 0) { alert(T('لا يوجد سعر معتمد لهذا البند — ثبّت سعره أولاً من صفحة «أسعار الباطن».')); return; }
   if (subDraftItems.some(r => r.itemId === itemId)) { alert(T('البند مضاف مسبقاً')); return; }
   // سعر مقاول الباطن لا يتجاوز سعر العقد (لا تُدفع للمقاول أكثر مما يُطالَب به العميل)
@@ -6798,6 +6811,7 @@ async function saveSub(){
     catch(e){ alert(T('تعذر رفع العقد:') + ' ' + e.message); return; }
   }
   const data = { name, phone:$('sub-phone').value.trim(), retentionRate:clamp($('sub-ret').value,0,100),
+    supplyMode:($('sub-supply-mode').value==='supply_install'?'supply_install':'labor'),
     originalValue:Number($('sub-contract-value').value)||0, variations:Number($('sub-contract-variations').value)||0,
     advanceRecoveryRate:clamp($('sub-adv-recovery-rate').value,0,100), note:$('sub-note').value.trim(), items:subDraftItems, contractDocs };
   if (editingSubId) {
@@ -6826,6 +6840,11 @@ function deleteSub(id){
   save(); renderAll();
 }
 Object.assign(I18N_EN, {
+  'نوع تعاقد المقاول':'Subcontractor contract type',
+  'مصنعية فقط (تركيب)':'Labor only (install)', 'توريد وتركيب (مع مواد)':'Supply & install (with materials)',
+  'للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).':'For reference only — actual rates are set on the "Sub Prices" page (install + supply per item).',
+  'توريد وتركيب':'Supply & install', 'مصنعية فقط':'Labor only',
+  'يورّد المواد + يركّب':'Supplies materials + installs', 'الشركة تورّد المواد — تركيب فقط':'Company supplies materials — install only',
   '⛔ سعر مقاول الباطن (':'⛔ Subcontractor rate (',
   ') لا يمكن أن يتجاوز سعر العقد للبند (':') cannot exceed the item\'s contract rate (',
   '⚠️ تنبيه: سعر مقاول الباطن (':'⚠️ Note: subcontractor rate (',

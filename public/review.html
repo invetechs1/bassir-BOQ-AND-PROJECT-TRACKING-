@@ -1,0 +1,445 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المراجعة والتدقيق — نظام بصير</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --bg3: #1c2333; --bg4: #21262d;
+    --border: #30363d; --border2: #21262d;
+    --text: #e6edf3; --text2: #8b949e; --text3: #6e7681;
+    --green: #3fb950; --green-dim: #1e3a29; --green-bright: #56d364;
+    --blue: #58a6ff; --blue-dim: #0c2d6b;
+    --amber: #e3b341; --amber-dim: #3d2c0a;
+    --red: #f85149; --red-dim: #3d1212;
+    --purple: #bc8cff; --purple-dim: #2d1e4a;
+    --orange: #f0883e; --orange-dim: #3d2010;
+    --teal: #39d0d8; --teal-dim: #0e2e30;
+    --font: 'Cairo', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  .hide { display: none !important; }
+
+  .top-header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 8px; }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 36px; height: 36px; background: #071F33; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-text h1 { font-size: 15px; font-weight: 600; }
+  .header-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tool-btn { font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text2); cursor: pointer; font-family: var(--font); }
+  .tool-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .main { padding: 24px; max-width: 1500px; margin: 0 auto; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; overflow: hidden; }
+  .kpi-card::before { content: ''; position: absolute; top: 0; inset-inline-start: 0; width: 3px; height: 100%; }
+  .kpi-card.blue::before { background: var(--blue); } .kpi-card.teal::before { background: var(--teal); }
+  .kpi-card.purple::before { background: var(--purple); } .kpi-card.green::before { background: var(--green); }
+  .kpi-card.red::before { background: var(--red); } .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.orange::before { background: var(--orange); }
+  .kpi-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+  .kpi-value { font-size: 19px; font-weight: 700; font-family: var(--mono); line-height: 1.2; }
+  .kpi-value.blue { color: var(--blue); } .kpi-value.teal { color: var(--teal); } .kpi-value.purple { color: var(--purple); }
+  .kpi-value.green { color: var(--green-bright); } .kpi-value.red { color: var(--red); } .kpi-value.amber { color: var(--amber); }
+  .kpi-value.orange { color: var(--orange); }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill.blue { background: var(--blue-dim); color: var(--blue); } .pill.teal { background: var(--teal-dim); color: var(--teal); }
+  .pill.green { background: var(--green-dim); color: var(--green-bright); } .pill.red { background: var(--red-dim); color: var(--red); }
+  .pill.amber { background: var(--amber-dim); color: var(--amber); } .pill.orange { background: var(--orange-dim); color: var(--orange); }
+  .pill.gray { background: var(--bg4); color: var(--text2); }
+
+  .alert { padding: 11px 15px; border-radius: 8px; margin-bottom: 9px; font-size: 13px; display:flex; gap:8px; align-items:flex-start; }
+  .alert.success { background: var(--green-dim); border: 1px solid rgba(63,185,80,0.3); color: var(--green-bright); }
+  .alert.danger { background: var(--red-dim); border: 1px solid rgba(248,81,73,0.3); color: var(--red); }
+  .alert.warn { background: var(--amber-dim); border: 1px solid rgba(227,179,65,0.3); color: var(--amber); }
+
+  .verdict-box { border-radius: 10px; padding: 15px 20px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .verdict-title { font-size: 17px; font-weight: 700; }
+  .verdict-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  .section-head { font-size: 15px; font-weight: 800; margin: 22px 0 10px; display:flex; align-items:center; gap:8px; border-bottom:2px solid var(--border); padding-bottom:6px; }
+  .section-head .hint { font-weight:400; font-size:11px; color:var(--text3); }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .f-field { min-width: 180px; margin-bottom: 6px; }
+  .f-field label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .hint { font-size: 11px; color: var(--text3); }
+  .search-box, select, input { padding: 7px 12px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: var(--font); font-size: 13px; }
+  select:focus, input:focus { outline: none; border-color: var(--amber); }
+
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 12px; background: var(--bg3); color: var(--text2); font-size: 11px; font-weight: 600; text-align: start; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border2); font-size: 13px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg3); }
+  tr.row-red { background: rgba(248,81,73,0.08); } tr.row-amber { background: rgba(227,179,65,0.06); } tr.row-orange { background: rgba(240,136,62,0.06); }
+  .item-no { font-family: var(--mono); font-size: 12px; color: var(--amber); font-weight: 600; white-space: nowrap; }
+  .amount { font-family: var(--mono); font-size: 12px; text-align: end; white-space: nowrap; }
+  .desc-text { max-width: clamp(100px, 16vw, 280px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+  .center { text-align: center; } .muted { color: var(--text3); }
+
+  .recip-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .recip-head { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; cursor: pointer; background: var(--bg3); }
+  .recip-head:hover { background: var(--bg4); }
+  .recip-name { font-size: 14px; font-weight: 700; display:flex; align-items:center; gap:8px; }
+  .recip-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items:center; }
+  .recip-body { display: none; }
+  .recip-card.open .recip-body { display: block; }
+  .chev { transition: transform .15s; display:inline-block; color:var(--text3); }
+  .recip-card.open .chev { transform: rotate(90deg); }
+  .mini { font-size: 11px; color: var(--text3); }
+
+  .btn { padding: 7px 14px; border-radius: 6px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: 600; border: none; }
+  .btn-amber { background: var(--amber); color: #000; } .btn-amber:hover { background: #f0c040; }
+  .btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); } .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg4); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 500; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #gtip { position: fixed; z-index: 9999; background: var(--bg4); color: var(--text); padding: 4px 10px; border-radius: 4px; font-size: 11px; white-space: normal; max-width: 340px; width: max-content; border: 1px solid var(--border); pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<div id="gtip"></div>
+<div class="top-header">
+  <div class="logo-area">
+    <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><path d="M22 28 H72 L34 72 H66" fill="none" stroke="#00C6A7" stroke-width="12" stroke-linecap="square"/><rect x="60" y="58" width="8" height="18" fill="#3ED6E3"/><rect x="71" y="46" width="8" height="30" fill="#00C6A7"/><rect x="82" y="34" width="8" height="42" fill="#00C6A7"/></svg></div>
+    <div class="logo-text"><h1 data-i18n="🧾 المراجعة والتدقيق">🧾 المراجعة والتدقيق</h1></div>
+  </div>
+  <div class="header-meta">
+    <button class="tool-btn" id="lang-switch" style="border-color:var(--purple);color:var(--purple)" onclick="toggleLang()">🌐 English</button>
+    <a class="tool-btn" href="/app" data-i18n="→ النظام">→ النظام</a>
+    <a class="tool-btn" href="/wir" data-i18n="🔍 التحقّق">🔍 التحقّق</a>
+    <button class="tool-btn" style="border-color:var(--red);color:var(--red)" onclick="logout()" data-i18n="خروج">خروج</button>
+  </div>
+</div>
+
+<div class="main">
+  <div id="login-gate" class="card hide" style="max-width:420px;margin:40px auto">
+    <h2 style="margin-bottom:12px" data-i18n="تسجيل الدخول">تسجيل الدخول</h2>
+    <div id="login-err" class="alert danger hide"></div>
+    <div class="f-field"><label data-i18n="اسم المستخدم">اسم المستخدم</label><input id="lg-user" autocomplete="username" style="width:100%"></div>
+    <div class="f-field"><label data-i18n="كلمة المرور">كلمة المرور</label><input id="lg-pass" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-amber" style="width:100%" onclick="doLogin()" data-i18n="دخول">دخول</button>
+  </div>
+  <div id="denied-note" class="card hide" style="max-width:520px;margin:40px auto">
+    <p data-i18n="صفحة المراجعة والتدقيق صلاحية الإدارة/المالك/مدير المشاريع فقط.">صفحة المراجعة والتدقيق صلاحية الإدارة/المالك/مدير المشاريع فقط.</p>
+  </div>
+
+  <div id="content" class="hide">
+    <div class="filter-bar">
+      <div class="f-field" style="min-width:230px"><label data-i18n="المشروع">المشروع</label><select id="proj-sel" class="search-box" style="width:100%" onchange="loadProject()"></select></div>
+      <div class="f-field" style="min-width:150px"><label data-i18n="شهر الربحية">شهر الربحية</label><select id="month-sel" class="search-box" style="width:100%" onchange="monthChanged()"></select></div>
+      <div class="f-field" style="min-width:0"><button class="btn btn-ghost" onclick="snapshotNow()" data-tip="يحفظ لقطة لإنتاجية كل منفّذ الآن للمقارنة لاحقاً">📸 <span data-i18n="لقطة الآن">لقطة الآن</span></button></div>
+      <div class="f-field" style="min-width:0"><button class="btn btn-ghost" onclick="fetchReport()">🔄 <span data-i18n="تحديث">تحديث</span></button></div>
+    </div>
+
+    <div id="verdict" class="verdict-box">
+      <div><div id="verdict-title" class="verdict-title">—</div><div id="verdict-sub" class="verdict-sub"></div></div>
+    </div>
+
+    <!-- ===== القسم 1: مطابقة كل مُنفِّذ ===== -->
+    <div class="section-head">👷 <span data-i18n="مطابقة كل مُنفِّذ">مطابقة كل مُنفِّذ</span> <span class="hint" data-i18n="— نُفِّذ ميدانياً مقابل المعتمد من الاستشاري مقابل المطالَب به مقابل المدفوع">— نُفِّذ ميدانياً مقابل المعتمد من الاستشاري مقابل المطالَب به مقابل المدفوع</span></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card teal"><div class="kpi-label" data-i18n="📈 منفّذ ميدانياً (قيمة)">📈 منفّذ ميدانياً (قيمة)</div><div class="kpi-value teal" id="k-exec">—</div><div class="kpi-sub" data-i18n="من اليوميات × سعر الوحدة">من اليوميات × سعر الوحدة</div></div>
+      <div class="kpi-card blue"><div class="kpi-label" data-i18n="✅ معتمد من الاستشاري">✅ معتمد من الاستشاري</div><div class="kpi-value blue" id="k-appr">—</div><div class="kpi-sub" data-i18n="له إيرات/استلام WIR">له إيرات/استلام WIR</div></div>
+      <div class="kpi-card amber"><div class="kpi-label" data-i18n="🧾 مطالَب به (مستخلصات الباطن)">🧾 مطالَب به (مستخلصات الباطن)</div><div class="kpi-value amber" id="k-claim">—</div></div>
+      <div class="kpi-card purple"><div class="kpi-label" data-i18n="💸 مدفوع فعلاً للباطن">💸 مدفوع فعلاً للباطن</div><div class="kpi-value purple" id="k-paid">—</div></div>
+      <div class="kpi-card red"><div class="kpi-label" data-i18n="🚫 مطالبات تتجاوز المعتمد">🚫 مطالبات تتجاوز المعتمد</div><div class="kpi-value red" id="k-over">—</div><div class="kpi-sub" data-i18n="لا تُرفع لها مستحقات">لا تُرفع لها مستحقات</div></div>
+    </div>
+
+    <div id="findings-box"></div>
+    <div id="recip-box"></div>
+
+    <!-- ===== القسم 2: التشييك اليومي ===== -->
+    <div class="section-head">🛡️ <span data-i18n="التشييك اليومي (كشف العبث)">التشييك اليومي (كشف العبث)</span> <span class="hint" id="snap-info"></span></div>
+    <div id="suspicious-box"></div>
+    <div class="card">
+      <div class="card-title"><strong data-i18n="📅 سجل تغيّرات الإنتاجية بين الأيام">📅 سجل تغيّرات الإنتاجية بين الأيام</strong><span class="hint" id="changes-count"></span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th data-i18n="التاريخ">التاريخ</th><th data-i18n="المُنفِّذ">المُنفِّذ</th><th data-i18n="البند">البند</th><th data-i18n="كان">كان</th><th data-i18n="أصبح">أصبح</th><th data-i18n="التغيّر">التغيّر</th></tr></thead>
+        <tbody id="changes-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ===== القسم 3: ربحية الشهر ===== -->
+    <div class="section-head">💹 <span data-i18n="ربحية المشروع">ربحية المشروع</span> <span class="hint" id="prof-month-lbl"></span></div>
+    <div class="kpi-grid">
+      <div class="kpi-card red"><div class="kpi-label" data-i18n="💵 إجمالي الصرف هذا الشهر">💵 إجمالي الصرف هذا الشهر</div><div class="kpi-value red" id="p-spend">—</div></div>
+      <div class="kpi-card blue"><div class="kpi-label" data-i18n="✅ إنتاج معتمد (الاستشاري)">✅ إنتاج معتمد (الاستشاري)</div><div class="kpi-value blue" id="p-appr">—</div></div>
+      <div class="kpi-card orange"><div class="kpi-label" data-i18n="⏳ منفّذ لم يُعتمد بعد">⏳ منفّذ لم يُعتمد بعد</div><div class="kpi-value orange" id="p-notappr">—</div></div>
+      <div class="kpi-card" id="p-margin-card"><div class="kpi-label" data-i18n="🧮 هامش الشهر (على المعتمد)">🧮 هامش الشهر (على المعتمد)</div><div class="kpi-value" id="p-margin">—</div><div class="kpi-sub" id="p-margin-pct"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><strong data-i18n="🗂 تفصيل صرف الشهر">🗂 تفصيل صرف الشهر</strong></div>
+      <div id="spend-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><strong data-i18n="📊 التراكمي لكامل المشروع">📊 التراكمي لكامل المشروع</strong><span class="hint" data-i18n="كل المدة">كل المدة</span></div>
+      <div id="cumulative-box"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span></span></div>
+
+<script src="/saas/shared.js"></script>
+<script>
+var TOKEN=localStorage.getItem('azoom_token')||'', ST=null, PID=null, DATA=null, MONTH='';
+var EMBED = new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED){ var tb=document.querySelector('.top-header'); if(tb) tb.style.display='none'; }
+window.addEventListener('message', function(ev){
+  if(!ev.data || ev.data.type!=='zimam:project-changed' || !ev.data.projectId) return;
+  var id=String(ev.data.projectId);
+  if(ST && (ST.projects||[]).some(function(p){return String(p.id)===id})){
+    document.getElementById('proj-sel').value=id; MONTH=''; loadProject();
+  }
+});
+function num(n){return n==null?'—':Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function sar(n){return n==null?'—':(num(n)+' '+T('ر.س'))}
+function api(method,path,body){return fetch(path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){return{status:r.status,ok:r.ok,d:d}}).catch(function(){return{status:r.status,ok:r.ok,d:{}}})})}
+
+function boot(){
+  if(!TOKEN){ show('login-gate',true); show('content',false); return; }
+  api('GET','/api/state').then(function(r){
+    if(r.status===401){ localStorage.removeItem('azoom_token'); TOKEN=''; show('login-gate',true); show('content',false); return; }
+    ST=r.d; show('login-gate',false); show('content',true);
+    var sel=document.getElementById('proj-sel');
+    sel.innerHTML=(ST.projects||[]).map(function(p){return '<option value="'+p.id+'">'+esc(p.info&&p.info.name||(T('مشروع')+' '+p.id))+'</option>'}).join('')||('<option value="">'+T('لا مشاريع')+'</option>');
+    if((ST.projects||[]).length){
+      var qp=new URLSearchParams(location.search).get('project');
+      var want=(qp && (ST.projects||[]).some(function(p){return String(p.id)===String(qp)})) ? Number(qp) : ST.projects[0].id;
+      PID=want; sel.value=String(want); loadProject();
+    }
+  });
+}
+function doLogin(){
+  var u=document.getElementById('lg-user').value.trim(), p=document.getElementById('lg-pass').value;
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(res){
+    if(!res.ok){ var e=document.getElementById('login-err'); e.textContent=res.d.error||T('فشل الدخول'); e.classList.remove('hide'); return; }
+    TOKEN=res.d.token; localStorage.setItem('azoom_token',TOKEN); boot();
+  });
+}
+function loadProject(){ PID=Number(document.getElementById('proj-sel').value)||PID; if(!PID) return; MONTH=''; fetchReport(); }
+function monthChanged(){ MONTH=document.getElementById('month-sel').value; fetchReport(); }
+function fetchReport(){
+  if(!PID) return;
+  var q = MONTH ? ('?month='+encodeURIComponent(MONTH)) : '';
+  show('denied-note',false); show('content',true);
+  api('GET','/api/projects/'+PID+'/review'+q).then(function(r){
+    if(r.status===403){ show('content',false); show('denied-note',true); return; }
+    if(!r.ok){ toast((r.d&&r.d.error)||T('تعذّر التحميل')); return; }
+    DATA=r.d; renderAll();
+  });
+}
+function snapshotNow(){
+  if(!PID) return;
+  var q = MONTH ? ('?month='+encodeURIComponent(MONTH)) : '';
+  api('POST','/api/projects/'+PID+'/review/snapshot'+q).then(function(r){
+    if(!r.ok){ toast((r.d&&r.d.error)||T('تعذّر الحفظ')); return; }
+    DATA=r.d.analysis; renderAll(); toast(T('📸 تم حفظ لقطة اليوم'));
+  });
+}
+
+var STATUS_META = {
+  'claim-over-appr': {cls:'red',  row:'row-red',    label:'🔴 مطالبة تتجاوز المعتمد'},
+  'appr-over-exec':  {cls:'amber',row:'row-amber',  label:'🟡 معتمد أكثر من المنفّذ'},
+  'exec-over-appr':  {cls:'orange',row:'row-orange',label:'🟠 منفّذ ينتظر الاعتماد'},
+  'ok':              {cls:'green', row:'',           label:'✅ مطابق'}
+};
+function statusPill(s){ var m=STATUS_META[s]||STATUS_META.ok; return '<span class="pill '+m.cls+'">'+T(m.label)+'</span>'; }
+
+function renderAll(){
+  // شهر
+  var msel=document.getElementById('month-sel');
+  var months=DATA.months||[];
+  if(!months.length) months=[DATA.selectedMonth];
+  msel.innerHTML=months.map(function(m){return '<option value="'+m+'"'+(m===DATA.selectedMonth?' selected':'')+'>'+m+'</option>'}).join('');
+  MONTH=DATA.selectedMonth;
+
+  // الحكم
+  var fcount=(DATA.reconciliation.findings||[]).length;
+  var v=document.getElementById('verdict');
+  v.className='verdict-box alert '+(fcount?'warn':'success');
+  document.getElementById('verdict-title').textContent=DATA.verdict;
+  document.getElementById('verdict-sub').textContent=DATA.projectName+' · '+T('حُدِّثت')+' '+String(DATA.generatedAt||'').slice(0,16).replace('T',' ');
+
+  // القسم 1 — KPIs
+  var t=DATA.reconciliation.totals||{};
+  document.getElementById('k-exec').textContent=num(t.execVal);
+  document.getElementById('k-appr').textContent=num(t.apprVal);
+  document.getElementById('k-claim').textContent=num(t.claimVal);
+  document.getElementById('k-paid').textContent=num(t.paidVal);
+  document.getElementById('k-over').textContent=num(t.overClaim);
+
+  // findings
+  document.getElementById('findings-box').innerHTML=(DATA.reconciliation.findings||[]).map(function(f){
+    return '<div class="alert '+(f.sev==='high'?'danger':'warn')+'"><span>'+esc(f.text)+'</span></div>';
+  }).join('');
+
+  // recipients
+  renderRecipients();
+
+  // القسم 2 — daily
+  var d=DATA.daily||{};
+  document.getElementById('snap-info').textContent=(d.snapshotDays||0)+' '+T('لقطة محفوظة')+(d.lastSnapshot?(' · '+T('آخر لقطة')+' '+d.lastSnapshot):'');
+  var susp=d.suspicious||[];
+  document.getElementById('suspicious-box').innerHTML = susp.length ? susp.map(function(x){
+    return '<div class="alert danger"><span>🔀 '+T('نقل محتمل')+': '+T('بتاريخ')+' '+x.date+' — '+T('نُقلت')+' '+num(x.qty)+' '+esc(x.unit||'')+' '+T('في بند')+' «'+esc(x.desc)+'» '+T('من')+' <b>'+esc(x.from)+'</b> '+T('إلى')+' <b>'+esc(x.to)+'</b>. '+T('تأكّد من سبب النقل.')+'</span></div>';
+  }).join('') : ('<div class="alert success"><span>✅ '+T('لا نقل أو حذف مشبوه للإنتاجية بين الأيام المرصودة.')+'</span></div>');
+
+  var changes=d.changes||[];
+  document.getElementById('changes-count').textContent=changes.length+' '+T('تغيّر');
+  document.getElementById('changes-body').innerHTML = changes.length ? changes.map(function(c){
+    var col=c.dir==='down'?'var(--red)':'var(--green-bright)';
+    return '<tr class="'+(c.dir==='down'?'row-red':'')+'"><td class="mini">'+c.date+'</td>'+
+      '<td>'+esc(c.recipName)+'</td>'+
+      '<td><span class="item-no">'+esc(c.itemId)+'</span> <span class="desc-text" data-tip="'+esc(c.desc)+'">'+esc(c.desc)+'</span></td>'+
+      '<td class="amount">'+num(c.was)+'</td>'+
+      '<td class="amount">'+num(c.is)+'</td>'+
+      '<td class="amount" style="color:'+col+';font-weight:700">'+(c.delta>0?'+':'')+num(c.delta)+' '+esc(c.unit||'')+'</td></tr>';
+  }).join('') : ('<tr><td colspan="6" class="muted center">'+T('لا تغيّرات مسجّلة بعد — تُبنى تلقائياً من اللقطات اليومية.')+'</td></tr>');
+
+  // القسم 3 — profitability
+  var pr=DATA.profitability||{};
+  document.getElementById('prof-month-lbl').textContent='— '+(pr.month||'');
+  document.getElementById('p-spend').textContent=num(pr.spendTotal);
+  document.getElementById('p-appr').textContent=num(pr.production&&pr.production.approved);
+  document.getElementById('p-notappr').textContent=num(pr.production&&pr.production.notApproved);
+  var mg=pr.marginApproved||0;
+  document.getElementById('p-margin-card').className='kpi-card '+(mg>=0?'green':'red');
+  document.getElementById('p-margin').className='kpi-value '+(mg>=0?'green':'red');
+  document.getElementById('p-margin').textContent=num(mg);
+  document.getElementById('p-margin-pct').textContent=(pr.marginApprovedPct!=null?(T('هامش')+' '+pr.marginApprovedPct+'%'):'')+(pr.production?(' · '+T('منفّذ')+' '+num(pr.production.executed)):'');
+
+  var sp=pr.spend||{};
+  var buckets=[['material','🧱 '+T('مواد'),'blue'],['salary','👥 '+T('رواتب'),'teal'],['other','🧾 '+T('نثريات وأخرى'),'amber'],['sub','🏗️ '+T('مقاولو الباطن'),'purple']];
+  document.getElementById('spend-box').innerHTML=buckets.map(function(b){
+    return '<span class="pill '+b[2]+'" style="margin:3px;font-size:12px;padding:5px 12px">'+b[1]+': '+sar(sp[b[0]])+'</span>';
+  }).join('')+'<span class="pill gray" style="margin:3px;font-size:12px;padding:5px 12px"><b>'+T('الإجمالي')+': '+sar(pr.spendTotal)+'</b></span>';
+
+  var c=DATA.cumulative||{};
+  document.getElementById('cumulative-box').innerHTML=
+    '<span class="pill blue" style="margin:3px;font-size:12px;padding:5px 12px">'+T('معتمد تراكمي')+': '+sar(c.approvedWork)+'</span>'+
+    '<span class="pill teal" style="margin:3px;font-size:12px;padding:5px 12px">'+T('منفّذ تراكمي')+': '+sar(c.executedWork)+'</span>'+
+    '<span class="pill red" style="margin:3px;font-size:12px;padding:5px 12px">'+T('إجمالي الصرف')+': '+sar(c.spend)+'</span>'+
+    '<span class="pill '+((c.marginApproved||0)>=0?'green':'red')+'" style="margin:3px;font-size:12px;padding:5px 12px"><b>'+T('الهامش على المعتمد')+': '+sar(c.marginApproved)+(c.marginApprovedPct!=null?(' ('+c.marginApprovedPct+'%)'):'')+'</b></span>';
+
+  translateStaticDOM();
+}
+
+var openRecips = {};
+function toggleRecip(k){ openRecips[k]=!openRecips[k]; renderRecipients(); }
+function renderRecipients(){
+  var recips=DATA.reconciliation.recipients||[];
+  var box=document.getElementById('recip-box');
+  if(!recips.length){ box.innerHTML='<div class="card muted center">'+T('لا مُنفِّذين بإنتاجية أو اعتماد مسجّل بعد.')+'</div>'; return; }
+  box.innerHTML=recips.map(function(rc){
+    var open=!!openRecips[rc.key];
+    var badges='';
+    if(rc.flags>0) badges+='<span class="pill red">⚑ '+rc.flags+' '+T('ملاحظة')+'</span>';
+    else badges+='<span class="pill green">✅ '+T('مطابق')+'</span>';
+    badges+='<span class="pill blue" data-tip="'+T('المعتمد من الاستشاري (قيمة)')+'">✅ '+num(rc.apprVal)+'</span>';
+    if(rc.isSub){
+      badges+='<span class="pill amber" data-tip="'+T('المطالَب به')+'">🧾 '+num(rc.claimVal)+'</span>';
+      badges+='<span class="pill purple" data-tip="'+T('المدفوع فعلاً')+'">💸 '+num(rc.paidVal)+'</span>';
+      if(rc.overClaimTotal>0.5) badges+='<span class="pill red" data-tip="'+T('كمية مطالَب بها تتجاوز المعتمد')+'">🚫 '+num(rc.overClaimTotal)+'</span>';
+    }
+    var rows=(rc.rows||[]).map(function(r){
+      var m=STATUS_META[r.status]||STATUS_META.ok;
+      return '<tr class="'+m.row+'">'+
+        '<td><span class="item-no">'+esc(r.itemId)+'</span> <span class="desc-text" data-tip="'+esc(r.desc)+'">'+esc(r.desc)+'</span></td>'+
+        '<td class="amount">'+num(r.execQty)+' '+esc(r.unit||'')+'</td>'+
+        '<td class="amount">'+num(r.apprQty)+' '+esc(r.unit||'')+'</td>'+
+        (rc.isSub?('<td class="amount">'+num(r.claimQty)+' '+esc(r.unit||'')+'</td>'):'')+
+        '<td class="amount" style="color:var(--green-bright)">'+num(r.eligibleQty)+' '+esc(r.unit||'')+'</td>'+
+        '<td>'+statusPill(r.status)+'</td></tr>';
+    }).join('');
+    var head='<tr><th data-i18n="البند">البند</th><th data-i18n="نُفِّذ">نُفِّذ</th><th data-i18n="معتمد">معتمد</th>'+(rc.isSub?'<th data-i18n="مطالَب">مطالَب</th>':'')+'<th data-i18n="قابل للمطالبة">قابل للمطالبة</th><th data-i18n="الحالة">الحالة</th></tr>';
+    var note='';
+    if(rc.apprMinusExec>0.5) note+='<div class="alert warn" style="margin:10px"><span>🟡 '+T('المعتمد من الاستشاري أكبر من المسجّل منفّذاً بـ')+' '+num(rc.apprMinusExec)+' '+T('ر.س — راجع إن كان المهندسون نسبوا له أكثر من حقه.')+'</span></div>';
+    if(!rc.isSub) note+='<div class="mini" style="margin:10px">'+T('العمالة الذاتية تُدفع رواتب (انظر قسم الربحية) — لا مستخلصات باطن لها.')+'</div>';
+    return '<div class="recip-card'+(open?' open':'')+'">'+
+      '<div class="recip-head" onclick="toggleRecip(\''+esc(rc.key)+'\')">'+
+        '<div class="recip-name"><span class="chev">▸</span> '+(rc.isSub?'🏗️':'🏢')+' '+esc(rc.name)+'</div>'+
+        '<div class="recip-badges">'+badges+'</div>'+
+      '</div>'+
+      '<div class="recip-body">'+note+'<div class="table-wrap" style="border:0;border-radius:0"><table><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div></div>'+
+    '</div>';
+  }).join('');
+  translateStaticDOM();
+}
+
+Object.assign(I18N_EN, {
+  'المراجعة والتدقيق — نظام بصير':'Review & Audit — Bassir System',
+  '🧾 المراجعة والتدقيق':'🧾 Review & Audit',
+  '→ النظام':'→ System', '🔍 التحقّق':'🔍 Verification', 'خروج':'Log out',
+  'تسجيل الدخول':'Log in', 'اسم المستخدم':'Username', 'كلمة المرور':'Password', 'دخول':'Log in',
+  'المشروع':'Project', 'لا مشاريع':'No projects', 'مشروع':'Project', 'فشل الدخول':'Login failed',
+  'تعذّر التحميل':'Failed to load', 'تعذّر الحفظ':'Failed to save',
+  'صفحة المراجعة والتدقيق صلاحية الإدارة/المالك/مدير المشاريع فقط.':'Review & Audit is restricted to admin/owner/portfolio manager only.',
+  'شهر الربحية':'Profitability month', 'لقطة الآن':'Snapshot now', 'تحديث':'Refresh',
+  '📸 تم حفظ لقطة اليوم':'📸 Today\'s snapshot saved',
+  'حُدِّثت':'Updated', 'ر.س':'SAR', 'الإجمالي':'Total',
+  'مطابقة كل مُنفِّذ':'Reconcile each performer',
+  '— نُفِّذ ميدانياً مقابل المعتمد من الاستشاري مقابل المطالَب به مقابل المدفوع':'— field-executed vs consultant-approved vs claimed vs paid',
+  '📈 منفّذ ميدانياً (قيمة)':'📈 Field-executed (value)', 'من اليوميات × سعر الوحدة':'from work logs × unit rate',
+  '✅ معتمد من الاستشاري':'✅ Consultant-approved', 'له إيرات/استلام WIR':'has WIR acceptance',
+  '🧾 مطالَب به (مستخلصات الباطن)':'🧾 Claimed (sub claims)', '💸 مدفوع فعلاً للباطن':'💸 Actually paid to subs',
+  '🚫 مطالبات تتجاوز المعتمد':'🚫 Claims exceeding approved', 'لا تُرفع لها مستحقات':'no dues may be raised',
+  'التشييك اليومي (كشف العبث)':'Daily check-up (tamper detection)',
+  'لقطة محفوظة':'snapshot(s) stored', 'آخر لقطة':'last snapshot',
+  '📅 سجل تغيّرات الإنتاجية بين الأيام':'📅 Day-over-day productivity change log',
+  'التاريخ':'Date', 'المُنفِّذ':'Performer', 'البند':'Item', 'كان':'Was', 'أصبح':'Became', 'التغيّر':'Change', 'تغيّر':'change(s)',
+  'نقل محتمل':'Possible transfer', 'بتاريخ':'on', 'نُقلت':'moved', 'في بند':'in item', 'من':'from', 'إلى':'to', 'تأكّد من سبب النقل.':'verify the reason for the move.',
+  'لا نقل أو حذف مشبوه للإنتاجية بين الأيام المرصودة.':'No suspicious productivity move/delete across observed days.',
+  'لا تغيّرات مسجّلة بعد — تُبنى تلقائياً من اللقطات اليومية.':'No changes yet — built automatically from daily snapshots.',
+  'ربحية المشروع':'Project profitability',
+  '💵 إجمالي الصرف هذا الشهر':'💵 Total spend this month', '✅ إنتاج معتمد (الاستشاري)':'✅ Approved production (consultant)',
+  '⏳ منفّذ لم يُعتمد بعد':'⏳ Executed, not yet approved', '🧮 هامش الشهر (على المعتمد)':'🧮 Month margin (on approved)',
+  'هامش':'margin', 'منفّذ':'executed',
+  '🗂 تفصيل صرف الشهر':'🗂 Month spend breakdown', 'مواد':'Materials', 'رواتب':'Salaries', 'نثريات وأخرى':'Misc & other', 'مقاولو الباطن':'Subcontractors',
+  '📊 التراكمي لكامل المشروع':'📊 Project-to-date cumulative', 'كل المدة':'whole period',
+  'معتمد تراكمي':'Approved to date', 'منفّذ تراكمي':'Executed to date', 'إجمالي الصرف':'Total spend', 'الهامش على المعتمد':'Margin on approved',
+  'لا مُنفِّذين بإنتاجية أو اعتماد مسجّل بعد.':'No performers with recorded productivity or approval yet.',
+  'ملاحظة':'flag(s)', 'مطابق':'Matches',
+  'المعتمد من الاستشاري (قيمة)':'Consultant-approved (value)', 'المطالَب به':'Claimed', 'المدفوع فعلاً':'Actually paid', 'كمية مطالَب بها تتجاوز المعتمد':'claimed qty exceeds approved',
+  'نُفِّذ':'Executed', 'معتمد':'Approved', 'مطالَب':'Claimed', 'قابل للمطالبة':'Claimable', 'الحالة':'Status',
+  '🔴 مطالبة تتجاوز المعتمد':'🔴 Claim exceeds approved', '🟡 معتمد أكثر من المنفّذ':'🟡 Approved exceeds executed', '🟠 منفّذ ينتظر الاعتماد':'🟠 Executed awaiting approval', '✅ مطابق':'✅ Matches',
+  'المعتمد من الاستشاري أكبر من المسجّل منفّذاً بـ':'Consultant-approved exceeds recorded executed by',
+  'ر.س — راجع إن كان المهندسون نسبوا له أكثر من حقه.':'SAR — check whether engineers credited more than due.',
+  'العمالة الذاتية تُدفع رواتب (انظر قسم الربحية) — لا مستخلصات باطن لها.':'Own labor is paid via salaries (see profitability) — no sub claims.'
+});
+applyDir(); translateStaticDOM();
+window.onLangChange = function(){ if(DATA) renderAll(); };
+boot();
+
+(function(){
+  var tip = document.getElementById('gtip');
+  document.addEventListener('mouseover', function(e){
+    var el = e.target.closest && e.target.closest('[data-tip]');
+    var txt = el && el.getAttribute('data-tip');
+    if (!txt) { tip.style.display = 'none'; return; }
+    tip.textContent = txt; tip.style.display = 'block';
+    var r = el.getBoundingClientRect();
+    var top = r.bottom + 6, left = r.left + r.width / 2 - tip.offsetWidth / 2;
+    left = Math.min(Math.max(8, left), window.innerWidth - tip.offsetWidth - 8);
+    if (top + tip.offsetHeight > window.innerHeight) top = r.top - tip.offsetHeight - 6;
+    tip.style.top = top + 'px'; tip.style.left = left + 'px';
+  });
+  document.addEventListener('mouseout', function(e){ if (e.target.closest && e.target.closest('[data-tip]')) tip.style.display = 'none'; });
+})();
+</script>
+</body>
+</html>

@@ -367,6 +367,7 @@
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة" data-i18n-title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
   <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ" data-i18n-title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
   <div class="nav-tab" data-tab="overhead" onclick="switchTab('overhead')" title="توزيع المصاريف غير المباشرة" data-i18n-title="توزيع المصاريف غير المباشرة"><span data-i18n="🧮 التكاليف العامة">🧮 التكاليف العامة</span></div>
+  <div class="nav-tab" id="nav-review" data-tab="review" onclick="switchTab('review')" style="display:none" title="المراجعة والتدقيق — مطابقة كل منفّذ وربحية المشروع" data-i18n-title="المراجعة والتدقيق — مطابقة كل منفّذ وربحية المشروع"><span data-i18n="🧾 المراجعة والتدقيق">🧾 المراجعة والتدقيق</span></div>
   <div class="nav-tab" id="nav-team" data-tab="team" onclick="switchTab('team')" style="display:none" title="فريق المشروع وصلاحياته" data-i18n-title="فريق المشروع وصلاحياته"><span data-i18n="👥 الفريق والصلاحيات">👥 الفريق والصلاحيات</span></div>
 </div>
 
@@ -786,6 +787,11 @@
   <!-- ===================== توزيع المصاريف غير المباشرة (مضمّنة داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-overhead">
     <iframe id="overhead-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== المراجعة والتدقيق (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-review">
+    <iframe id="review-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
   <!-- ===================== فريق المشروع وصلاحياته ===================== -->
@@ -2858,6 +2864,9 @@ let tmEditingUserId = null; // null = إضافة عضو جديد، رقم = تع
 function updateTeamNavVisibility(){
   const navTeam = $('nav-team');
   if (navTeam) navTeam.style.display = isManagerial() ? '' : 'none';
+  // المراجعة والتدقيق: صلاحية الإدارة/المالك/مدير المشاريع فقط (يطابق فحص الدور في الخادم)
+  const navReview = $('nav-review');
+  if (navReview) navReview.style.display = ['admin','client','pmo'].includes(state.me.role) ? '' : 'none';
 }
 
 // تحميل وعرض قائمة الفريق الكاملة — يُستدعى فقط عند فتح التبويب أو بعد حفظ/حذف عضو
@@ -3282,7 +3291,7 @@ function switchTab(id){
   if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
-const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', standards: '/standards', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead' };
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', standards: '/standards', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead', review: '/review' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');

@@ -6589,6 +6589,8 @@ function numberToWordsAr(amount){
 // اعتماد مستخلصات مقاولي الباطن وصرف دفعاتها وتعديلها: صاحب الشركة (العميل) أو أدمن النظام فقط.
 // مدير المشروع (pm) ومدير المشاريع (pmo) يرفعون المستخلص فقط ولا يصرفون.
 const canApproveSubMus = () => isAdmin() || (!!state.me && state.me.role === 'client');
+// صرف المستخلص ورفع إيصال التحويل: المالك/الأدمن + الماليّة (كصفحة المصاريف) — الماليّة تصرف ولا تعتمد
+const canPaySubMus = () => canApproveSubMus() || (!!state.me && state.me.role === 'finance');
 const SUBMUS_STATUS = {
   submitted:{label:'⏳ بانتظار الاعتماد', color:'amber'},
   rejected:{label:'↩ مرفوض', color:'red'},
@@ -6679,10 +6681,9 @@ function renderSubMusTable(){
     const payable = subMusPayable(m); const paid = subPaid(m); const nAtt = (m.docs||[]).length;
     const partial = m.approvedAmount != null && m.approvedAmount < round2(m.net) - 0.01;
     let btns = '<button class="mini-btn" onclick="viewSubMus(' + m.id + ')">📄 ' + T('عرض') + '</button> ';
-    if (canApproveSubMus()) {
-      if (m.status === 'submitted') btns += '<button class="mini-btn green" onclick="openSubApprove(' + m.id + ')">✅ ' + T('اعتماد') + '</button> <button class="mini-btn red" onclick="rejectSubMus(' + m.id + ')">↩ ' + T('رفض') + '</button> ';
-      if (['approved','paid'].includes(m.status)) btns += '<button class="mini-btn green" onclick="openSubPay(' + m.id + ')">💵 ' + T('اعتماد صرف') + '</button> ';
-    }
+    if (canApproveSubMus() && m.status === 'submitted') btns += '<button class="mini-btn green" onclick="openSubApprove(' + m.id + ')">✅ ' + T('اعتماد') + '</button> <button class="mini-btn red" onclick="rejectSubMus(' + m.id + ')">↩ ' + T('رفض') + '</button> ';
+    // زر الصرف ورفع إيصال التحويل: يظهر للمالك/الأدمن وللماليّة على المستخلصات المعتمدة
+    if (canPaySubMus() && ['approved','paid'].includes(m.status)) btns += '<button class="mini-btn green" onclick="openSubPay(' + m.id + ')">💵 ' + T('صرف ورفع الإيصال') + '</button> ';
     const canDel = isManagerial() || ['submitted','rejected'].includes(m.status);
     return '<tr>' +
       '<td><span class="item-no">' + esc(m.no) + '</span>' + (nAtt?'<br><span class="pill blue" style="font-size:9px">📎 ' + nAtt + '</span>':'') + '</td>' +
@@ -6694,7 +6695,7 @@ function renderSubMusTable(){
       '<td class="amount claimable">' + fmtN(m.net) + (partial?('<br><span class="pill amber" style="font-size:9px" data-tip="'+T('اعتماد جزئي')+'">✓ ' + fmtN(m.approvedAmount) + '</span>'):'') + '</td>' +
       '<td class="amount muted">' + (m.prevPaid?fmtN(m.prevPaid):'—') + '</td>' +
       '<td class="amount" style="color:' + (paid>=payable-1?'var(--green-bright)':paid>0?'var(--amber)':'var(--text3)') + '">' + (paid>0?fmtN(paid):'—') +
-        (paid>0 && canApproveSubMus() ? ' <span onclick="quickEditSubPaid(' + m.id + ')" title="' + T('تعديل المبلغ المدفوع') + '" style="cursor:pointer;color:var(--text3);font-size:12px">✎</span>' : '') +
+        (paid>0 && canPaySubMus() ? ' <span onclick="quickEditSubPaid(' + m.id + ')" title="' + T('تعديل المبلغ المدفوع') + '" style="cursor:pointer;color:var(--text3);font-size:12px">✎</span>' : '') +
         ((m.payments||[]).length ? '<div style="font-size:9.5px;color:var(--text3);font-weight:400;margin-top:3px;line-height:1.5;font-family:var(--font);text-align:right">' + (m.payments||[]).map(p=>'📅 ' + esc(p.date) + ': ' + fmtN(p.amount)).join('<br>') + '</div>' : '') + '</td>' +
       '<td><span class="pill ' + st.color + '"' + (m.status==='rejected'&&m.rejectReason?' data-tip="'+esc(m.rejectReason)+'"':'') + '>' + T(st.label) + '</span></td>' +
       '<td style="white-space:nowrap">' + btns + (canDel?'<button class="mini-btn red" onclick="deleteSubMus(' + m.id + ')">🗑</button>':'') + '</td>' +
@@ -6871,6 +6872,8 @@ Object.assign(I18N_EN, {
   'بعد الحجز والخصومات':'After retention and deductions',
   '↩ مرفوض':'↩ Rejected',
   'اعتماد صرف':'Approve disbursement',
+  'صرف ورفع الإيصال':'Pay & upload receipt',
+  'صرف المستخلص صلاحية المالك/الأدمن أو الماليّة':'Disbursing a claim is restricted to the owner/admin or finance',
   'لا توجد مستخلصات مقاولي باطن بعد':'No subcontractor claims yet',
   'تعديل مقاول باطن':'Edit subcontractor',
   'إضافة مقاول باطن':'Add subcontractor',
@@ -7445,7 +7448,7 @@ function rejectSubMus(id){
 }
 let subPayId = null, subPayEditId = null, subpayPendingFiles = [], subpayExistingDocs = [];
 function openSubPay(id){
-  if (!canApproveSubMus()) { alert(T('اعتماد الصرف صلاحية مالك الشركة أو أدمن النظام فقط')); return; }
+  if (!canPaySubMus()) { alert(T('صرف المستخلص صلاحية المالك/الأدمن أو الماليّة')); return; }
   const m = (proj().subMustakhlasat||[]).find(x=>x.id===id); if (!m) return;
   m.payments = m.payments || [];
   subPayId = id;
@@ -7526,7 +7529,7 @@ function subPayRecomputeStatus(m){
 // يعمل فقط حين تكون هناك دفعة واحدة؛ لو هناك عدة دفعات تُفتح نافذة الصرف الكاملة لتعديل كل دفعة بعينها.
 let subpaidQuickMusId = null;
 function quickEditSubPaid(musId){
-  if (!canApproveSubMus()) { alert(T('اعتماد الصرف صلاحية مالك الشركة أو أدمن النظام فقط')); return; }
+  if (!canPaySubMus()) { alert(T('صرف المستخلص صلاحية المالك/الأدمن أو الماليّة')); return; }
   const m = (proj().subMustakhlasat||[]).find(x=>x.id===musId); if (!m) return;
   const pays = m.payments||[];
   if (!pays.length) return;

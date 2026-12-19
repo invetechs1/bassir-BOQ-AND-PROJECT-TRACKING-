@@ -432,7 +432,6 @@ function checkSectionPerms(user, stored, data) {
     ['invoice', stored.mustakhlasat, data.mustakhlasat, null],
     ['villas', stored.villas, data.villas, null],
     ['subs', stored.subcontractors, data.subcontractors, null],
-    ['subs', stored.subMustakhlasat, data.subMustakhlasat, null],
     ['subs', stored.subAdvances, data.subAdvances, null],
     ['blocked', stored.blockerLog, data.blockerLog, null]
   ];
@@ -441,6 +440,15 @@ function checkSectionPerms(user, stored, data) {
     if (d.added && !hasPerm(user, stored, page, 'add')) return { page, action: 'add' };
     if (d.edited && !hasPerm(user, stored, page, 'edit')) return { page, action: 'edit' };
     if (d.removed && !hasPerm(user, stored, page, 'delete')) return { page, action: 'delete' };
+  }
+  // مستخلصات مقاولي الباطن (صفحة subs): الماليّة يجوز لها «الصرف» (تسجيل دفعة ورفع إيصال) على مستخلص قائم
+  // دون أن تملك صلاحية تعديل عامة على الصفحة — تُقيَّد تفصيلياً لاحقاً (payments/الحالة فقط). الإضافة/الحذف تبقى حسب الصلاحية.
+  {
+    const d = diffIds(stored.subMustakhlasat, data.subMustakhlasat, null);
+    const financeMayEdit = user.role === 'finance';
+    if (d.added && !hasPerm(user, stored, 'subs', 'add')) return { page: 'subs', action: 'add' };
+    if (d.edited && !financeMayEdit && !hasPerm(user, stored, 'subs', 'edit')) return { page: 'subs', action: 'edit' };
+    if (d.removed && !hasPerm(user, stored, 'subs', 'delete')) return { page: 'subs', action: 'delete' };
   }
   // حقل blocker على بند BOQ يخصّ صفحة العوائق لا صفحة البنود
   {
@@ -1094,15 +1102,36 @@ app.put('/api/projects/:id', auth, (req, res) => {
       if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status)) return deny('approval_admin_only', { id: m.id });
       if (s && (s.approvedBy || '') !== (m.approvedBy || '')) return deny('approval_admin_only', { id: m.id });
     }
-    // اعتماد/صرف مستخلصات مقاولي الباطن: صاحب الشركة (العميل) أو الأدمن. مدير المشروع/المشاريع يرفع فقط.
+    // اعتماد مستخلصات مقاولي الباطن: صاحب الشركة (العميل) أو الأدمن فقط. مدير المشروع/المشاريع يرفع فقط.
+    // صرف المستخلص (تسجيل الدفعة ورفع إيصال التحويل البنكي): صاحب الشركة أو الأدمن أو الماليّة — كصفحة المصاريف.
     const isOwner = canAdminCompany(req.user, stored.companyId);
+    const isFinance = req.user.role === 'finance';
+    const postApprovalSt = st => st === 'approved' || st === 'paid'; // حالات ما بعد الاعتماد (يجوز الصرف منها)
     const storedSubMus = new Map((stored.subMustakhlasat || []).map(m => [m.id, m]));
     for (const m of (Array.isArray(data.subMustakhlasat) ? data.subMustakhlasat : [])) {
       const s = storedSubMus.get(m.id);
-      if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status) && !isOwner) return deny('subcontractor_approval_owner_only', { id: m.id });
+      const prevStatus = s ? s.status : null;
+      // منح/تغيير الاعتماد أو الرفض: صاحب الشركة أو الأدمن فقط — عدا رجوع الماليّة من «مدفوع» إلى «معتمد» عند حذف دفعة.
+      if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status) && !isOwner
+          && !(isFinance && prevStatus === 'paid' && m.status === 'approved')) return deny('subcontractor_approval_owner_only', { id: m.id });
       if (s && (s.approvedBy || '') !== (m.approvedBy || '') && !isOwner) return deny('subcontractor_approval_owner_only', { id: m.id });
-      // الدفعات (إضافة/تعديل/حذف أي دفعة): صاحب الشركة أو الأدمن فقط
-      if (JSON.stringify(s ? (s.payments || []) : []) !== JSON.stringify(m.payments || []) && !isOwner) return deny('subcontractor_payment_owner_only', { id: m.id });
+      // الدفعات (إضافة/تعديل/حذف سند الدفع ورفع إيصال التحويل): صاحب الشركة أو الأدمن أو الماليّة
+      if (JSON.stringify(s ? (s.payments || []) : []) !== JSON.stringify(m.payments || []) && !isOwner && !isFinance) return deny('subcontractor_payment_owner_only', { id: m.id });
+      // الماليّة تُعدّل الدفعات والحالة المترتبة عليها فقط — لا قيمة الاعتماد/الصافي/الإجمالي ولا بنود المستخلص، ولا تنشئ مستخلصاً جديداً
+      if (isFinance && !isOwner) {
+        if (!s) return deny('subcontractor_finance_payments_only', { id: m.id });
+        const touchedCore = Math.abs((Number(s.approvedAmount) || 0) - (Number(m.approvedAmount) || 0)) > 0.01
+          || Math.abs((Number(s.net) || 0) - (Number(m.net) || 0)) > 0.01
+          || Math.abs((Number(s.gross) || 0) - (Number(m.gross) || 0)) > 0.01
+          || (s.subId || null) !== (m.subId || null);
+        if (touchedCore) return deny('subcontractor_finance_payments_only', { id: m.id });
+        if (s.status !== m.status && !(postApprovalSt(s.status) && postApprovalSt(m.status))) return deny('subcontractor_finance_payments_only', { id: m.id });
+      }
+    }
+    // الماليّة لا تحذف مستخلصاً قائماً
+    if (isFinance && !isOwner) {
+      const incIds = new Set((Array.isArray(data.subMustakhlasat) ? data.subMustakhlasat : []).map(m => m.id));
+      for (const sm of (stored.subMustakhlasat || [])) if (!incIds.has(sm.id)) return deny('subcontractor_finance_payments_only', { id: sm.id });
     }
     // اعتماد عقد مقاول الباطن: صاحب الشركة (العميل) أو الأدمن فقط. مدير المشروع يرفع العقد ويرسله للإدارة.
     // (المقاول القديم بلا حقل حالة يُعتبر معتمداً — توافق رجعي)

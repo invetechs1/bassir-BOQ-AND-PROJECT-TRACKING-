@@ -6,6 +6,11 @@
 'use strict';
 
 const MESSAGES = {
+  'صفحة المراجعة صلاحية الإدارة (أدمن/مالك/مدير مشاريع)': 'The Review page is restricted to management (admin / owner / portfolio manager)',
+  'ربط البند بجدول الكميات مطلوب لمصروف المواد': 'Linking a BOQ item is required for a material expense',
+  'ربط صنف المستودع مطلوب لمصروف المواد — أضِف المادة في المستودع أولاً ثم اطلبها هنا': 'Linking a warehouse material is required for a material expense — add the material to the warehouse first, then request it here',
+  'صنف المستودع المحدَّد غير موجود — أضِف المادة في المستودع أولاً ثم اطلبها هنا': 'The selected warehouse material does not exist — add the material to the warehouse first, then request it here',
+  'الكمية مطلوبة لمصروف المواد ويجب أن تكون أكبر من صفر': 'A quantity greater than zero is required for a material expense',
   'رقم غير صالح': 'Invalid number',
   'إعداد UltraMsg ناقص': 'UltraMsg setup is incomplete',
   'خطأ': 'Error',
@@ -58,6 +63,7 @@ const MESSAGES = {
   'اعتماد المصاريف صلاحية العميل أو أدمن النظام': 'Only the client or system admin can approve expenses',
   'مبلغ الاعتماد الآن يجب أن يكون أكبر من صفر': 'The amount to approve now must be greater than zero',
   'إجمالي المعتمد بعد هذه الدفعة ({0}) يتجاوز مبلغ المصروف ({1}) — الحد المتاح للاعتماد الآن {2}': 'The approved total after this step ({0}) exceeds the expense amount ({1}) — available to approve now: {2}',
+  'إجمالي المعتمد بعد هذه الدفعة ({0}) يتجاوز مبلغ المصروف شاملاً الضريبة ({1}) — الحد المتاح للاعتماد الآن {2}': 'The approved total after this step ({0}) exceeds the expense amount including VAT ({1}) — available to approve now: {2}',
   'تسجيل الدفع صلاحية العميل أو الماليّة أو أدمن النظام': 'Only the client, finance or system admin can record payments',
   'لا يمكن تسجيل الدفع قبل اعتماد المصروف': 'A payment cannot be recorded before the expense is approved',
   'مبلغ التحويل الآن يجب أن يكون أكبر من صفر': 'The amount to transfer now must be greater than zero',

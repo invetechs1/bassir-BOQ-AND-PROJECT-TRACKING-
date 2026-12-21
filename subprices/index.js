@@ -25,6 +25,18 @@ module.exports = function initSubPrices(ctx) {
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
   const now = () => new Date().toISOString();
+
+  // نموذج السعر الجديد لكل بند: { install, supply } — التركيب (مصنعية) + التوريد (المواد).
+  // التوريد = 0 أو فارغ ⇒ المقاول مصنعية فقط. الإجمالي = install + supply.
+  // توافق رجعي: القيمة المخزَّنة كرقم مفرد تُعامل كتركيب فقط (supply = 0).
+  function normRate(v) {
+    if (v == null) return null;
+    let i, s;
+    if (typeof v === 'object') { i = round2(v.install || 0); s = round2(v.supply || 0); }
+    else { i = round2(v); s = 0; }
+    if (i <= 0 && s <= 0) return null;
+    return { install: i < 0 ? 0 : i, supply: s < 0 ? 0 : s, total: round2((i < 0 ? 0 : i) + (s < 0 ? 0 : s)) };
+  }
   const spFile = id => path.join(SP_DIR, id + '.json');
   function loadSp(pid) {
     const o = readJSON(spFile(pid), { version: 0, rates: {} });
@@ -71,7 +83,10 @@ module.exports = function initSubPrices(ctx) {
     const invoiceFallback = {}; // itemId -> amt
     expenses.items.forEach(e => {
       if (e.type !== 'material' || !e.boqItemId || e.status === 'rejected' || e.bearer === 'sub' || matCostByItem[e.boqItemId]) return;
-      const amt = Number(e.status === 'partially_approved' ? e.approvedAmount : e.amount) || 0;
+      // المعتمد جزئياً شامل الضريبة ← حصته من المبلغ بدون ضريبة (متسق مع وحدة المصاريف)
+      const tot = Number(e.total) > 0 ? Number(e.total) : (Number(e.amount) || 0) + (Number(e.vat) || 0);
+      const apprd = (e.status === 'partially_approved' || e.status === 'approved') && e.approvedAmount !== undefined && e.approvedAmount !== null;
+      const amt = apprd ? (tot > 0 ? (Number(e.amount) || 0) * Math.min(Number(e.approvedAmount) || 0, tot) / tot : 0) : (Number(e.amount) || 0);
       invoiceFallback[e.boqItemId] = round2((invoiceFallback[e.boqItemId] || 0) + amt);
     });
 
@@ -83,16 +98,25 @@ module.exports = function initSubPrices(ctx) {
       subExecByItem[l.itemId] = round2((subExecByItem[l.itemId] || 0) + (Number(l.appliedQty) || 0));
     });
 
-    const rows = boqItems.filter(it => subExecByItem[it.id] != null || rates[it.id] != null).map(it => {
+    // تُعرض كل بنود جدول الكميات (حتى بلا سعر باطن أو تنفيذ) حتى يراها المالك ويثبّت أسعارها — لا تُخفى البنود
+    const rows = boqItems.map(it => {
       const executed = round2(subExecByItem[it.id] || 0);
       const ourRate = Number(it.unitRate) || 0;
-      const hasSubRate = rates[it.id] != null;
-      const subRate = hasSubRate ? round2(rates[it.id]) : null;
+      const rv = normRate(rates[it.id]);
+      const hasSubRate = rv != null;
+      // التركيب (مصنعية) + التوريد (مواد). سعر المقاول المحسوب في الهامش = الإجمالي (install + supply).
+      const subInstall = rv ? rv.install : null;
+      const subSupply = rv ? rv.supply : null;
+      const subRate = rv ? rv.total : null;                 // الإجمالي — هو سعر المقاول الفعلي
+      const isSupplyInstall = rv ? rv.supply > 0 : false;   // توريد وتركيب (المقاول يورّد المواد)
       const matSource = matCostByItem[it.id] ? 'warehouse' : (invoiceFallback[it.id] != null ? 'invoice' : 'none');
       const matTotal = matCostByItem[it.id] ? matCostByItem[it.id].total : (invoiceFallback[it.id] || 0);
       const subPortionTotal = matCostByItem[it.id] ? matCostByItem[it.id].subPortion : 0;
       const matRate = executed > 0.001 ? round2(matTotal / executed) : 0;
       const subMatRate = executed > 0.001 ? round2(subPortionTotal / executed) : 0;
+      // تنبيه: بند «توريد وتركيب» (المقاول يورّد المواد) لكن انصرفت له مواد من مستودع الشركة —
+      // ازدواج تكلفة، يُخصم من الهامش تلقائياً ويُعلَّم للمراجعة.
+      const supplyMatLeak = isSupplyInstall && matRate > 0.001;
       let marginPerUnit = null, marginTotal = null, status = 'no_rate';
       if (hasSubRate) {
         marginPerUnit = round2(ourRate - subRate - matRate);
@@ -101,7 +125,8 @@ module.exports = function initSubPrices(ctx) {
       }
       return {
         itemId: it.id, itemDesc: it.desc, itemUnit: it.unit, contractQty: Number(it.totalQty) || 0,
-        ourRate, subRate, executed, matRate, subMatRate, matSource,
+        ourRate, subRate, subInstall, subSupply, isSupplyInstall, supplyMatLeak,
+        executed, matRate, subMatRate, matSource,
         marginPerUnit, marginTotal, status
       };
     }).sort((a, b) => (a.marginPerUnit == null ? 1 : 0) - (b.marginPerUnit == null ? 1 : 0) || (a.marginPerUnit || 0) - (b.marginPerUnit || 0));
@@ -141,14 +166,19 @@ module.exports = function initSubPrices(ctx) {
     const itemId = String(b.itemId || '').trim();
     if (!itemId || !(p.boqItems || []).some(it => it.id === itemId)) return res.status(400).json({ error: 'بند غير صحيح' });
     const sp = loadSp(p.id);
-    const hadRate = sp.rates[itemId] != null;
-    const clearing = (b.rate === null || b.rate === '' || Number(b.rate) <= 0);
+    const hadRate = normRate(sp.rates[itemId]) != null;
+    // التركيب (مصنعية) + التوريد (مواد). توافق رجعي: الحقل القديم rate = التركيب.
+    const install = round2(b.install != null ? b.install : (b.rate != null ? b.rate : 0));
+    const supply = round2(b.supply != null ? b.supply : 0);
+    const ins = install > 0 ? install : 0;
+    const sup = supply > 0 ? supply : 0;
+    const clearing = (ins <= 0 && sup <= 0);   // إفراغ التركيب والتوريد معاً = حذف السعر المعتمد
     const action = clearing ? 'delete' : (hadRate ? 'edit' : 'add');
     if (!hasPerm(req.user, p, 'subprices', action)) {
       return res.status(403).json({ error: 'لا تملك صلاحية ' + action + ' على أسعار الباطن' });
     }
     if (clearing) delete sp.rates[itemId];
-    else sp.rates[itemId] = round2(b.rate);
+    else sp.rates[itemId] = { install: ins, supply: sup };
     sp.updatedBy = req.user.name; sp.updatedAt = now();
     saveSp(p.id, sp);
     const villaFilter = req.query.villa ? String(req.query.villa) : null;

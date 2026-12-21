@@ -376,9 +376,10 @@ const noPerm = () => ({ view: false, add: false, edit: false, delete: false });
 // الافتراضي لكل دور — يطابق تماماً السلوك الفعلي الحالي اليوم؛ لا يتغيّر شيء لأي مستخدم قائم
 // إلا إذا أضافه العميل صراحةً لفريق مشروع وخصّص صلاحياته. القيود التفصيلية الحالية (مَن يعتمد/يعدّل سعر العقد
 // إلخ) مفروضة في أماكنها أصلاً بشكل مستقل ولا تتغيّر — هذا طبقة إضافية فوقها فقط، لا تُخفّف شيئاً قائماً.
-// صلاحية مدير المشروع الخاصة على أسعار الباطن المعتمدة وأصناف/حركات المستودع: يضيف سعراً/صنفاً/حركة
-// جديدة لم تكن موجودة من قبل (إضافة)، لكن لا يُعدّل سعراً أو سعر صنف مثبَّتاً سلفاً ولا يحذف أي حركة —
-// يبقى ذلك بيد الإدارة/المالك فقط.
+// صلاحية مدير المشروع على أصناف/حركات المستودع: يضيف صنفاً/حركة جديدة (إضافة) لكن لا يُعدّل سعر صنف
+// مثبَّتاً سلفاً ولا يحذف — يبقى ذلك بيد الإدارة/المالك فقط.
+// أسعار الباطن المعتمدة: عرض فقط لمدير المشروع افتراضياً — فتثبيت/اعتماد الأسعار بيد المالك (الإدارة/العميل)
+// وحده، مع إمكانية تفويض مدير المشروع لمشاريع محدّدة بمنحه صلاحية add/edit على subprices في فريق المشروع.
 const addOnlyPerm = () => ({ view: true, add: true, edit: false, delete: false });
 const DEFAULT_PERMS = {
   pmo: {
@@ -387,7 +388,7 @@ const DEFAULT_PERMS = {
   },
   pm: {
     items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: fullPerm(), blocked: fullPerm(), archive: viewPerm(),
-    warehouse: addOnlyPerm(), expenses: fullPerm(), matprod: viewPerm(), wir: fullPerm(), subprices: addOnlyPerm(), unitcost: viewPerm(), overhead: noPerm()
+    warehouse: addOnlyPerm(), expenses: fullPerm(), matprod: viewPerm(), wir: fullPerm(), subprices: viewPerm(), unitcost: viewPerm(), overhead: noPerm()
   },
   finance: {
     items: fullPerm(), prod: fullPerm(), invoice: fullPerm(), villas: fullPerm(), subs: viewPerm(), blocked: fullPerm(), archive: viewPerm(),
@@ -432,7 +433,6 @@ function checkSectionPerms(user, stored, data) {
     ['invoice', stored.mustakhlasat, data.mustakhlasat, null],
     ['villas', stored.villas, data.villas, null],
     ['subs', stored.subcontractors, data.subcontractors, null],
-    ['subs', stored.subMustakhlasat, data.subMustakhlasat, null],
     ['subs', stored.subAdvances, data.subAdvances, null],
     ['blocked', stored.blockerLog, data.blockerLog, null]
   ];
@@ -441,6 +441,15 @@ function checkSectionPerms(user, stored, data) {
     if (d.added && !hasPerm(user, stored, page, 'add')) return { page, action: 'add' };
     if (d.edited && !hasPerm(user, stored, page, 'edit')) return { page, action: 'edit' };
     if (d.removed && !hasPerm(user, stored, page, 'delete')) return { page, action: 'delete' };
+  }
+  // مستخلصات مقاولي الباطن (صفحة subs): الماليّة يجوز لها «الصرف» (تسجيل دفعة ورفع إيصال) على مستخلص قائم
+  // دون أن تملك صلاحية تعديل عامة على الصفحة — تُقيَّد تفصيلياً لاحقاً (payments/الحالة فقط). الإضافة/الحذف تبقى حسب الصلاحية.
+  {
+    const d = diffIds(stored.subMustakhlasat, data.subMustakhlasat, null);
+    const financeMayEdit = user.role === 'finance';
+    if (d.added && !hasPerm(user, stored, 'subs', 'add')) return { page: 'subs', action: 'add' };
+    if (d.edited && !financeMayEdit && !hasPerm(user, stored, 'subs', 'edit')) return { page: 'subs', action: 'edit' };
+    if (d.removed && !hasPerm(user, stored, 'subs', 'delete')) return { page: 'subs', action: 'delete' };
   }
   // حقل blocker على بند BOQ يخصّ صفحة العوائق لا صفحة البنود
   {
@@ -509,6 +518,24 @@ const OVERHEAD = require('./overhead')({
   readJSON, writeJSON, fs,
   auth, isAdmin, loadProject, canAccessProject, hasPerm
 });
+
+const REVIEW = require('./review')({
+  app, DATA_DIR, PUBLIC_DIR: path.join(__dirname, 'public'),
+  readJSON, writeJSON, fs,
+  auth, isAdmin, loadProject, canAccessProject, listProjects
+});
+
+// لقطة مراجعة يومية تلقائية (مستقلة عن تذكير الواتساب): تحفظ إنتاجية كل مُنفِّذ مرة كل يوم (رياض)
+// لكشف أي نقل/حذف لاحق للإنتاجية بين المُنفِّذين — دفاع يعمل حتى لو لم يفتح أحد صفحة المراجعة.
+let __lastReviewSnapDay = null;
+setInterval(() => {
+  try {
+    const riyadh = new Date(Date.now() + 3 * 3600 * 1000);
+    const day = riyadh.toISOString().slice(0, 10);
+    if (riyadh.getUTCHours() >= 1 && __lastReviewSnapDay !== day) { __lastReviewSnapDay = day; REVIEW.snapshotAllProjects(); }
+  } catch (e) { /* لا يوقف الخادم */ }
+}, 60 * 60 * 1000);
+try { REVIEW.snapshotAllProjects(); } catch (e) { /* لقطة أولى عند الإقلاع */ }
 
 // ---------- المصادقة ----------
 app.post('/api/auth/login', (req, res) => {
@@ -776,7 +803,9 @@ app.put('/api/projects/:id', auth, (req, res) => {
         if ((Number(it.executedQty) || 0) > 0.01) return res.status(403).json({ error: 'pm_new_item_qty_zero', itemId: it.id });
         continue;
       }
-      const floorQ = Number(st.approvedQty) || 0;
+      // الحدّ الأدنى للمنفَّذ = المعتمد من الاستشاري، لكن لا يتجاوز المنفَّذ المخزَّن أصلاً: بند صار فيه المنفَّذ أقل من المعتمد
+      // (مثلاً بعد حذف يومية معتمد من الإدارة) لا يجوز أن يمنع كل عمليات حفظ المشروع — يبقى ممنوعاً خفض المنفَّذ أكثر.
+      const floorQ = Math.min(Number(st.approvedQty) || 0, Number(st.executedQty) || 0);
       const ex = Number(it.executedQty) || 0;
       if (ex < floorQ - 0.02 || ex > (Number(it.totalQty) || 0) + 0.02) {
         return res.status(403).json({ error: 'executed_out_of_bounds', itemId: it.id });
@@ -836,7 +865,9 @@ app.put('/api/projects/:id', auth, (req, res) => {
       if (Math.abs((Number(s.unitRate) || 0) - (Number(it.unitRate) || 0)) > 0.001) {
         return res.status(403).json({ error: 'تعديل سعر العقد للبند ' + it.id + ' صلاحية الإدارة' });
       }
-      const floorQ = Number(s.approvedQty) || 0;
+      // الحدّ الأدنى للمنفَّذ = المعتمد من الاستشاري، لكن لا يتجاوز المنفَّذ المخزَّن أصلاً: بند صار فيه المنفَّذ أقل من المعتمد
+      // (مثلاً بعد حذف يومية معتمد من الإدارة) لا يجوز أن يمنع كل عمليات حفظ المشروع — يبقى ممنوعاً خفض المنفَّذ أكثر.
+      const floorQ = Math.min(Number(s.approvedQty) || 0, Number(s.executedQty) || 0);
       const ex = Number(it.executedQty) || 0;
       if (ex < floorQ - 0.02 || ex > (Number(it.totalQty) || 0) + 0.02) {
         return res.status(403).json({ error: 'executed_out_of_bounds', itemId: it.id });
@@ -1094,15 +1125,36 @@ app.put('/api/projects/:id', auth, (req, res) => {
       if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status)) return deny('approval_admin_only', { id: m.id });
       if (s && (s.approvedBy || '') !== (m.approvedBy || '')) return deny('approval_admin_only', { id: m.id });
     }
-    // اعتماد/صرف مستخلصات مقاولي الباطن: صاحب الشركة (العميل) أو الأدمن. مدير المشروع/المشاريع يرفع فقط.
+    // اعتماد مستخلصات مقاولي الباطن: صاحب الشركة (العميل) أو الأدمن فقط. مدير المشروع/المشاريع يرفع فقط.
+    // صرف المستخلص (تسجيل الدفعة ورفع إيصال التحويل البنكي): صاحب الشركة أو الأدمن أو الماليّة — كصفحة المصاريف.
     const isOwner = canAdminCompany(req.user, stored.companyId);
+    const isFinance = req.user.role === 'finance';
+    const postApprovalSt = st => st === 'approved' || st === 'paid'; // حالات ما بعد الاعتماد (يجوز الصرف منها)
     const storedSubMus = new Map((stored.subMustakhlasat || []).map(m => [m.id, m]));
     for (const m of (Array.isArray(data.subMustakhlasat) ? data.subMustakhlasat : [])) {
       const s = storedSubMus.get(m.id);
-      if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status) && !isOwner) return deny('subcontractor_approval_owner_only', { id: m.id });
+      const prevStatus = s ? s.status : null;
+      // منح/تغيير الاعتماد أو الرفض: صاحب الشركة أو الأدمن فقط — عدا رجوع الماليّة من «مدفوع» إلى «معتمد» عند حذف دفعة.
+      if (['approved', 'rejected'].includes(m.status) && (!s || s.status !== m.status) && !isOwner
+          && !(isFinance && prevStatus === 'paid' && m.status === 'approved')) return deny('subcontractor_approval_owner_only', { id: m.id });
       if (s && (s.approvedBy || '') !== (m.approvedBy || '') && !isOwner) return deny('subcontractor_approval_owner_only', { id: m.id });
-      // الدفعات (إضافة/تعديل/حذف أي دفعة): صاحب الشركة أو الأدمن فقط
-      if (JSON.stringify(s ? (s.payments || []) : []) !== JSON.stringify(m.payments || []) && !isOwner) return deny('subcontractor_payment_owner_only', { id: m.id });
+      // الدفعات (إضافة/تعديل/حذف سند الدفع ورفع إيصال التحويل): صاحب الشركة أو الأدمن أو الماليّة
+      if (JSON.stringify(s ? (s.payments || []) : []) !== JSON.stringify(m.payments || []) && !isOwner && !isFinance) return deny('subcontractor_payment_owner_only', { id: m.id });
+      // الماليّة تُعدّل الدفعات والحالة المترتبة عليها فقط — لا قيمة الاعتماد/الصافي/الإجمالي ولا بنود المستخلص، ولا تنشئ مستخلصاً جديداً
+      if (isFinance && !isOwner) {
+        if (!s) return deny('subcontractor_finance_payments_only', { id: m.id });
+        const touchedCore = Math.abs((Number(s.approvedAmount) || 0) - (Number(m.approvedAmount) || 0)) > 0.01
+          || Math.abs((Number(s.net) || 0) - (Number(m.net) || 0)) > 0.01
+          || Math.abs((Number(s.gross) || 0) - (Number(m.gross) || 0)) > 0.01
+          || (s.subId || null) !== (m.subId || null);
+        if (touchedCore) return deny('subcontractor_finance_payments_only', { id: m.id });
+        if (s.status !== m.status && !(postApprovalSt(s.status) && postApprovalSt(m.status))) return deny('subcontractor_finance_payments_only', { id: m.id });
+      }
+    }
+    // الماليّة لا تحذف مستخلصاً قائماً
+    if (isFinance && !isOwner) {
+      const incIds = new Set((Array.isArray(data.subMustakhlasat) ? data.subMustakhlasat : []).map(m => m.id));
+      for (const sm of (stored.subMustakhlasat || [])) if (!incIds.has(sm.id)) return deny('subcontractor_finance_payments_only', { id: sm.id });
     }
     // اعتماد عقد مقاول الباطن: صاحب الشركة (العميل) أو الأدمن فقط. مدير المشروع يرفع العقد ويرسله للإدارة.
     // (المقاول القديم بلا حقل حالة يُعتبر معتمداً — توافق رجعي)

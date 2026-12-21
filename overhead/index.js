@@ -28,6 +28,8 @@ module.exports = function initOverhead(ctx) {
   const SP_DIR = path.join(DATA_DIR, 'subprices');
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  // سعر الباطن المعتمد قد يكون رقماً (توافق رجعي) أو { install, supply } — نأخذ الإجمالي.
+  const subTotal = v => { if (v == null) return null; const t = (typeof v === 'object') ? ((Number(v.install) || 0) + (Number(v.supply) || 0)) : Number(v); return t > 0 ? round2(t) : null; };
   function loadExpenses(pid) { const o = readJSON(path.join(EXP_DIR, pid + '.json'), { items: [] }); o.items = o.items || []; return o; }
   function loadWarehouse(pid) { const o = readJSON(path.join(WH_DIR, pid + '.json'), { materials: [], issues: [] }); o.materials = o.materials || []; o.issues = o.issues || []; return o; }
   function loadSubPrices(pid) { const o = readJSON(path.join(SP_DIR, pid + '.json'), { rates: {} }); o.rates = o.rates || {}; return o; }
@@ -46,7 +48,12 @@ module.exports = function initOverhead(ctx) {
   // مساهمة المصروف الفعلية (مرفوض/تراجَع تماماً = صفر، معتمد جزئياً = المعتمد فقط) — نفس منطق وحدة المصاريف
   function approvedCostOf(e) {
     if (e.status === 'rejected' || e.status === 'not_approved') return 0;
-    if (e.status === 'partially_approved') return round2(Number(e.approvedAmount) || 0);
+    if (e.status === 'partially_approved' || e.status === 'approved') {
+      // المعتمد جزئياً شامل الضريبة ← حصته من المبلغ بدون ضريبة (لا تُحتسب الضريبة تكلفة)
+      const t = Number(e.total) > 0 ? Number(e.total) : (Number(e.amount) || 0) + (Number(e.vat) || 0);
+      if (e.approvedAmount === undefined || e.approvedAmount === null) return e.status === 'approved' ? round2(Number(e.amount) || 0) : 0;
+      return t > 0 ? round2((Number(e.amount) || 0) * Math.min(Number(e.approvedAmount) || 0, t) / t) : 0;
+    }
     return round2(Number(e.amount) || 0);
   }
   function inPeriod(dateStr, from, to) {
@@ -129,7 +136,7 @@ module.exports = function initOverhead(ctx) {
     const rows = pre.map(p => {
       const it = p.it;
       const subProduced = subProducedByItem[p.itemId] || 0;
-      const subRate = rates[p.itemId] != null ? round2(rates[p.itemId]) : null;
+      const subRate = subTotal(rates[p.itemId]);
       const subLabor = subRate != null ? round2(subProduced * subRate) : 0;
       const material = round2(materialByItem[p.itemId] || 0);
       const itemOverhead = round2(allocRateRaw * p.value);

@@ -28,8 +28,14 @@ module.exports = function initExpenses(ctx) {
   fs.mkdirSync(EXPENSES_DIR, { recursive: true });
 
   const expenseFile = projectId => path.join(EXPENSES_DIR, String(projectId) + '.json');
-  const loadExpenses = projectId => readJSON(expenseFile(projectId), { version: 0, items: [] });
+  const loadExpenses = projectId => { const d = readJSON(expenseFile(projectId), { version: 0, items: [] }); fixStatuses(d.items); return d; };
   const saveExpenses = (projectId, data) => writeJSON(expenseFile(projectId), data);
+  // أصناف المستودع لهذا المشروع — للتحقّق أن مصروف المواد مربوط بصنف موجود فعلاً في المستودع
+  const WH_DIR = path.join(DATA_DIR, 'warehouse');
+  function warehouseMaterials(pid) {
+    const o = readJSON(path.join(WH_DIR, String(pid) + '.json'), { materials: [] });
+    return Array.isArray(o.materials) ? o.materials : [];
+  }
 
   const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
   const genId = () => 'exp_' + crypto.randomBytes(10).toString('hex');
@@ -55,9 +61,41 @@ module.exports = function initExpenses(ctx) {
   // معتمد كامل أو لم يُراجَع بعد قط = كامل المبلغ (عدم تغيير سلوك المصاريف القديمة التي لا تحمل حالة اعتماد أصلاً — توافق خلفي).
   // ملاحظة: 'not_approved' (نتيجة تراجع كامل عن الاعتماد عبر /approvals/reverse) تختلف عمداً عن 'pending'
   // (لم يُراجَع بعد قط) رغم تشابه عرضهما — الأولى تعني "كان معتمداً ثم أُلغي" فلا تُحتسب تكلفتها بعد الآن.
+  // الاعتماد والدفع والمتبقي كلها بالإجمالي شاملاً الضريبة (ما يُحوَّل فعلاً للمورّد)، بينما التكلفة في الربحية بدون ضريبة.
+  // grossOf: الإجمالي شامل الضريبة. approvedGross: المعتمد شاملاً الضريبة = المبلغ المعتمد المخزَّن (approvedAmount) محدوداً بالإجمالي.
+  // الحالة تُشتق منه: 'approved' فقط إن بلغ المعتمد الإجمالي كاملاً شاملاً الضريبة، وإلا 'partially_approved'
+  // (سجلات قديمة اعتُمد فيها المبلغ بدون الضريبة فقط تصبح جزئية — دون المساس بأي مبلغ مخزَّن).
+  function grossOf(i) {
+    const amt = Number(i.amount) || 0;
+    const t = Number(i.total);
+    return round2(t > 0 && !Number.isNaN(t) ? t : amt + (Number(i.vat) || 0));
+  }
+  function approvedGross(i) {
+    if (i.status !== 'approved' && i.status !== 'partially_approved') return 0;
+    if (i.approvedAmount === undefined || i.approvedAmount === null) return i.status === 'approved' ? grossOf(i) : 0;
+    return round2(Math.min(Number(i.approvedAmount) || 0, grossOf(i)));
+  }
+  // الحالة الصحيحة لمصروف معتمَد (كلياً/جزئياً) بحسب المعتمد مقابل الإجمالي شاملاً الضريبة؛ غير ذلك تبقى حالته
+  function statusFor(i) {
+    if (i.status !== 'approved' && i.status !== 'partially_approved') return i.status;
+    const ag = approvedGross(i);
+    if (ag >= grossOf(i) - 0.01) return 'approved';
+    return ag > 0.01 ? 'partially_approved' : i.status;
+  }
+  // تصحيح حالات السجلات التاريخية (الحالة فقط — لا تُمسّ المبالغ المعتمدة أو المدفوعة): يُعيد عدد المصحَّح
+  function fixStatuses(items) {
+    let n = 0;
+    (items || []).forEach(i => { const st = statusFor(i); if (st !== i.status) { i.status = st; n++; } });
+    return n;
+  }
   function approvedCost(i) {
     if (i.status === 'rejected' || i.status === 'not_approved') return 0;
-    if (i.status === 'partially_approved') return round2(Number(i.approvedAmount) || 0);
+    if (i.status === 'partially_approved' || i.status === 'approved') {
+      // المعتمد شامل الضريبة ← نحوّله لحصته من المبلغ بدون ضريبة حتى لا تُحتسب الضريبة تكلفةً مرتين
+      const g = grossOf(i);
+      const part = g > 0 ? approvedGross(i) / g : 0;
+      return round2((Number(i.amount) || 0) * part);
+    }
     return round2(Number(i.amount) || 0);
   }
   // معرّف ثابت لكل سجل اعتماد: الجديد يُخزَّن له معرّف حقيقي عند الإنشاء، والقديم (قبل هذا التحديث)
@@ -201,6 +239,14 @@ module.exports = function initExpenses(ctx) {
     if (body.boqItemId && !(project.boqItems || []).some(i => i.id === body.boqItemId)) {
       return 'رقم البند غير موجود في جدول الكميات';
     }
+    // مصروف المواد: ربط البند + صنف المستودع + الكمية إلزامي (الصنف يُضاف في المستودع أولاً ثم يُطلب هنا)
+    if (type === 'material') {
+      if (!body.boqItemId) return 'ربط البند بجدول الكميات مطلوب لمصروف المواد';
+      if (!body.warehouseMaterialId) return 'ربط صنف المستودع مطلوب لمصروف المواد — أضِف المادة في المستودع أولاً ثم اطلبها هنا';
+      if (!warehouseMaterials(project.id).some(m => String(m.id) === String(body.warehouseMaterialId)))
+        return 'صنف المستودع المحدَّد غير موجود — أضِف المادة في المستودع أولاً ثم اطلبها هنا';
+      if (!(Number(body.materialQty) > 0)) return 'الكمية مطلوبة لمصروف المواد ويجب أن تكون أكبر من صفر';
+    }
     const vatRate = Number(body.vatRate) || 0;
     if (vatRate < 0 || vatRate > 100) return 'نسبة الضريبة غير صحيحة';
     // التحميل على مقاول باطن: لا بد من مقاول صحيح مسجَّل في هذا المشروع
@@ -240,11 +286,11 @@ module.exports = function initExpenses(ctx) {
   // المصاريف المعتمدة (كلياً أو جزئياً) وبقي منها رصيد لم يُحوَّل بعد — لتنبيه الماليّة فور الاعتماد
   function awaitingPaymentList(items) {
     return (items || [])
-      .filter(e => ['approved', 'partially_approved'].includes(e.status) && round2((e.approvedAmount || 0) - (e.paidAmount || 0)) > 0.01)
+      .filter(e => ['approved', 'partially_approved'].includes(e.status) && round2(approvedGross(e) - (e.paidAmount || 0)) > 0.01)
       .map(e => ({
         id: e.id, description: e.description, type: e.type,
-        approvedAmount: e.approvedAmount, paidAmount: round2(e.paidAmount || 0),
-        remaining: round2((e.approvedAmount || 0) - (e.paidAmount || 0)),
+        approvedAmount: approvedGross(e), paidAmount: round2(e.paidAmount || 0),
+        remaining: round2(approvedGross(e) - (e.paidAmount || 0)),
         approvedBy: e.approvedBy, approvedAt: e.approvedAt
       }))
       .sort((a, b) => (b.approvedAt || '').localeCompare(a.approvedAt || ''));
@@ -399,21 +445,22 @@ module.exports = function initExpenses(ctx) {
     // تخفيض المبلغ الإجمالي إلى ما دون المعتمد الحالي يُعادل التراجع عن اعتماد (يُنقِص المعتمد ضمناً) —
     // نفس صلاحية ↩️ التراجع عن الاعتماد (أدمن النظام فقط)، ونفس مبدأ عدم المساس بالمدفوع صامتاً إطلاقاً
     // ولو كان المعدِّل أدمن النظام نفسه. فحص هذا قبل أي تعديل فعلي حتى لا يُترك أثر جزئي عند الرفض.
-    const curApprovedAmount = exp.approvedAmount || 0, curPaidAmount = exp.paidAmount || 0;
-    if (curApprovedAmount > Number(fields.amount)) {
+    const curApprovedAmount = approvedGross(exp), curPaidAmount = exp.paidAmount || 0;
+    if (curApprovedAmount > Number(fields.total) + 0.01) {
       if (!canRedo(req.user)) {
         return res.status(400).json({ error: 'تخفيض المبلغ إلى ما دون المعتمد الحالي (' + curApprovedAmount + ') صلاحية أدمن النظام فقط — استخدم ↩️ التراجع عن الاعتماد بدل ذلك' });
       }
-      const newApprovedAmount = round2(fields.amount);
+      const newApprovedAmount = round2(fields.total);
       if (newApprovedAmount < curPaidAmount - 0.01) {
         return res.status(400).json({ error: 'لا يمكن تخفيض المبلغ إلى هذا الحد لأن المعتمد الناتج (' + newApprovedAmount + ') يقل عمّا دُفع بالفعل (' + round2(curPaidAmount) + ') — عدّل سجل الدفع أولاً' });
       }
     }
+    const prevApproved = curApprovedAmount, wasApproved = ['approved', 'partially_approved'].includes(exp.status);
     Object.assign(exp, fields, { updatedAt: now() });
-    if ((exp.approvedAmount || 0) > exp.amount) exp.approvedAmount = exp.amount;
+    if (wasApproved) exp.approvedAmount = round2(Math.min(prevApproved, exp.total));
     // نُنزل الاعتماد الكامل إلى جزئي تلقائياً إن أصبح المعتمد أقل من المبلغ الجديد (مثلاً بعد زيادة المبلغ)
     // بدل ترك حالة غير متسقة (معتمد > المبلغ الفعلي) — لا يمسّ هذا المدفوع إطلاقاً (مفحوص أعلاه بالفعل).
-    if (exp.status === 'approved' && (exp.approvedAmount || 0) < exp.amount - 0.01) exp.status = 'partially_approved';
+    exp.status = statusFor(exp); // معتمد كلياً ↔ جزئياً بحسب المعتمد مقابل الإجمالي الجديد (زيادة أو تخفيض)
     store.version = (store.version || 0) + 1;
     saveExpenses(project.id, store);
     res.json({ ok: true, item: exp });
@@ -465,14 +512,15 @@ module.exports = function initExpenses(ctx) {
       if (!canApprove(req.user)) return res.status(403).json({ error: 'اعتماد المصاريف صلاحية العميل أو أدمن النظام' });
       const inc = round2(Number(b.approveNow));
       if (!(inc > 0)) return res.status(400).json({ error: 'مبلغ الاعتماد الآن يجب أن يكون أكبر من صفر' });
-      const newTotal = round2((exp.approvedAmount || 0) + inc);
-      if (newTotal > exp.amount + 0.01) {
-        return res.status(400).json({ error: 'إجمالي المعتمد بعد هذه الدفعة (' + newTotal + ') يتجاوز مبلغ المصروف (' + exp.amount + ') — الحد المتاح للاعتماد الآن ' + round2(Math.max(0, exp.amount - (exp.approvedAmount || 0))) });
+      const grossTotal = grossOf(exp), curApproved = approvedGross(exp);
+      const newTotal = round2(curApproved + inc);
+      if (newTotal > grossTotal + 0.01) {
+        return res.status(400).json({ error: 'إجمالي المعتمد بعد هذه الدفعة (' + newTotal + ') يتجاوز مبلغ المصروف شاملاً الضريبة (' + grossTotal + ') — الحد المتاح للاعتماد الآن ' + round2(Math.max(0, grossTotal - curApproved)) });
       }
       exp.approvals = exp.approvals || [];
       exp.approvals.push({ id: 'appr_' + crypto.randomBytes(6).toString('hex'), amount: inc, by: req.user.name, at: now(), reversed: false });
-      exp.approvedAmount = newTotal;
-      exp.status = exp.approvedAmount >= exp.amount - 0.01 ? 'approved' : 'partially_approved';
+      exp.approvedAmount = Math.min(newTotal, grossTotal); // سماحية التقريب (0.01) لا تُخزَّن فوق الإجمالي
+      exp.status = exp.approvedAmount >= grossTotal - 0.01 ? 'approved' : 'partially_approved';
       exp.approvedBy = req.user.name; exp.approvedAt = now(); exp.rejectReason = '';
     }
 
@@ -482,8 +530,9 @@ module.exports = function initExpenses(ctx) {
       const inc = round2(Number(b.paidNow));
       if (!(inc > 0)) return res.status(400).json({ error: 'مبلغ التحويل الآن يجب أن يكون أكبر من صفر' });
       const newPaid = round2((exp.paidAmount || 0) + inc);
-      if (newPaid > (exp.approvedAmount || 0) + 0.01) {
-        return res.status(400).json({ error: 'إجمالي المحوَّل بعد هذه الدفعة (' + newPaid + ') يتجاوز المعتمد (' + exp.approvedAmount + ') — المتاح للتحويل الآن ' + round2(Math.max(0, (exp.approvedAmount || 0) - (exp.paidAmount || 0))) });
+      const apprNow = approvedGross(exp);
+      if (newPaid > apprNow + 0.01) {
+        return res.status(400).json({ error: 'إجمالي المحوَّل بعد هذه الدفعة (' + newPaid + ') يتجاوز المعتمد (' + apprNow + ') — المتاح للتحويل الآن ' + round2(Math.max(0, apprNow - (exp.paidAmount || 0))) });
       }
       const docs = cleanDocs(b.paymentDocs);
       if (!docs.length) return res.status(400).json({ error: 'إرفاق كشف التحويل البنكي / سند الدفع إلزامي لتسجيل الدفع' });
@@ -514,6 +563,7 @@ module.exports = function initExpenses(ctx) {
     if (['pending', 'rejected', 'not_approved'].includes(exp.status)) {
       return res.status(400).json({ error: 'لا يوجد اعتماد على هذا المصروف للتراجع عنه' });
     }
+    exp.approvedAmount = approvedGross(exp); // نفس تفسير المعتمد شاملاً الضريبة (لا يُحفظ إلا مع نجاح التراجع)
     const b = req.body || {};
     const reason = String(b.reason || '').trim();
     if (!reason) return res.status(400).json({ error: 'سبب التراجع إلزامي' });
@@ -557,7 +607,7 @@ module.exports = function initExpenses(ctx) {
       m.a.reversed = true; m.a.reversedBy = req.user.name; m.a.reversedAt = now(); m.a.reverseReason = reason;
     });
     exp.approvedAmount = newApproved;
-    exp.status = newApproved <= 0.01 ? 'not_approved' : (newApproved >= exp.amount - 0.01 ? 'approved' : 'partially_approved');
+    exp.status = newApproved <= 0.01 ? 'not_approved' : (newApproved >= grossOf(exp) - 0.01 ? 'approved' : 'partially_approved');
     exp.approvalReversals = exp.approvalReversals || [];
     exp.approvalReversals.push({ id: 'rev_' + crypto.randomBytes(6).toString('hex'), approvalIds: matched.map(m => m.aid), amount: sum, by: req.user.name, at: now(), reason });
     exp.updatedAt = now();
@@ -598,6 +648,24 @@ module.exports = function initExpenses(ctx) {
 
   // ---------- صفحة المصاريف الثابتة ----------
   app.get('/expenses', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'expenses.html')));
+
+  // تصحيح لمرة واحدة عند الإقلاع (idempotent): مصاريف مُعلَّمة «معتمد» رغم أن المعتمد أقل من الإجمالي شاملاً الضريبة تصبح
+  // «معتمد جزئياً». الحالة فقط — لا تُعدَّل المبالغ المعتمدة/المدفوعة ولا سجلات الاعتماد والدفع. نسخة احتياطية قبل أول تعديل لكل ملف.
+  try {
+    fs.readdirSync(EXPENSES_DIR).filter(f => /^\d+\.json$/.test(f)).forEach(f => {
+      const file = path.join(EXPENSES_DIR, f);
+      const d = readJSON(file, null);
+      if (!d || !Array.isArray(d.items)) return;
+      const before = d.items.map(i => i.status);
+      const n = fixStatuses(d.items);
+      if (!n) return;
+      const bak = file + '.bak-status-fix';
+      if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
+      writeJSON(file, d);
+      const ids = d.items.filter((i, k) => i.status !== before[k]).map(i => i.id).join(',');
+      console.log('✓ مصاريف: صُحّحت حالة ' + n + ' سجل في ' + f + ' (' + ids + ') — المبالغ لم تُمسّ');
+    });
+  } catch (e) { console.error('تعذّر تصحيح حالات المصاريف:', e.message); }
 
   return { profitability, loadExpenses };
 };

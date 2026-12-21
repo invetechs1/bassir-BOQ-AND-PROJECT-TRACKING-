@@ -99,6 +99,14 @@
         <div class="field"><label for="f-type" data-i18n="النوع">النوع</label><select id="f-type" onchange="renderList()">
           <option value="" data-i18n="الكل">الكل</option><option value="material" data-i18n="مواد">مواد</option><option value="salary" data-i18n="رواتب">رواتب</option><option value="other" data-i18n="نثريات">نثريات</option>
         </select></div>
+        <div class="field"><label for="f-status" data-i18n="الحالة">الحالة</label><select id="f-status" onchange="renderList()">
+          <option value="" data-i18n="كل الحالات">كل الحالات</option>
+          <option value="approved" data-i18n="✅ معتمد كامل">✅ معتمد كامل</option>
+          <option value="partially_approved" data-i18n="🟡 معتمد جزئياً">🟡 معتمد جزئياً</option>
+          <option value="pending" data-i18n="⏳ بانتظار الاعتماد">⏳ بانتظار الاعتماد</option>
+          <option value="not_approved" data-i18n="↩️ غير معتمد">↩️ غير معتمد</option>
+          <option value="rejected" data-i18n="❌ مرفوض">❌ مرفوض</option>
+        </select></div>
         <div class="field" style="flex:1;min-width:200px"><label for="f-search" data-i18n="بحث">بحث</label><input id="f-search" data-i18n-ph="الوصف أو المورّد…" placeholder="الوصف أو المورّد…" oninput="renderList()"></div>
       </div>
       <div style="overflow:auto"><table class="exp-table">
@@ -188,6 +196,7 @@
       <div class="help" data-i18n="اربط فاتورة المواد بصنف المستودع لمطابقة المشتريات بالوارد في حركة المواد.">اربط فاتورة المواد بصنف المستودع لمطابقة المشتريات بالوارد في حركة المواد.</div>
     </div>
   </div>
+  <div class="help" id="e-mat-note" style="display:none;color:var(--amber);margin-top:-4px" data-i18n="لمصروف المواد: اربط البند وصنف المستودع وأدخل الكمية. أضِف المادة في المستودع أولاً ثم اطلبها هنا. وعند الاعتماد الجزئي، الكمية المعتمدة فقط هي التي تظهر كمشتريات في المستودع.">لمصروف المواد: اربط البند وصنف المستودع وأدخل الكمية. أضِف المادة في المستودع أولاً ثم اطلبها هنا. وعند الاعتماد الجزئي، الكمية المعتمدة فقط هي التي تظهر كمشتريات في المستودع.</div>
   <div class="field" id="e-docs-field" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.02)">
     <label style="font-weight:700" data-i18n="📎 مستندات المصروف">📎 مستندات المصروف</label>
     <div class="field" style="margin-top:8px">
@@ -333,6 +342,8 @@ Object.assign(I18N_EN, {
   '📈 الربح':'📈 Margin', '🧾 المحصّل فعلياً':'🧾 Actually collected', 'من مستخلصات العميل':'From client claims',
   '💵 المصاريف والربحية':'💵 Expenses & profitability', '📦 توزيع المواد ومراقبة التكلفة':'📦 Material distribution & cost control',
   'تفصيل التكلفة':'Cost breakdown', 'النوع':'Type', 'الكل':'All', 'مواد':'Materials', 'رواتب':'Salaries', 'نثريات':'Misc',
+  'كل الحالات':'All statuses', '✅ معتمد كامل':'✅ Fully approved', '🟡 معتمد جزئياً':'🟡 Partially approved',
+  '⏳ بانتظار الاعتماد':'⏳ Awaiting approval', '↩️ غير معتمد':'↩️ Not approved', '❌ مرفوض':'❌ Rejected',
   'بحث':'Search', 'الوصف أو المورّد…':'Description or supplier…', 'التاريخ':'Date', 'الوصف':'Description', 'المورّد':'Supplier',
   'المبلغ':'Amount', 'الضريبة':'VAT', 'الإجمالي':'Total', 'مصروف جديد':'New expense', 'النوع *':'Type *',
   'مواد (فاتورة مورّد إلزامية)':'Materials (supplier invoice required)', 'التاريخ * (ميلادي)':'Date * (Gregorian)', 'الوصف *':'Description *',
@@ -341,6 +352,11 @@ Object.assign(I18N_EN, {
   'تاريخ الفاتورة (ميلادي)':'Invoice date (Gregorian)', 'ربط ببند جدول الكميات (اختياري)':'Link to a BOQ item (optional)', '— بلا ربط —':'— No link —',
   'الكمية المغطّاة (اختياري)':'Covered quantity (optional)', 'مثال: م²/كجم':'e.g. sqm/kg',
   '📦 صنف المستودع (اختياري)':'📦 Warehouse item (optional)',
+  'ربط ببند جدول الكميات *':'Link to a BOQ item *', 'الكمية المطلوبة *':'Requested quantity *', '📦 صنف المستودع *':'📦 Warehouse item *',
+  'لمصروف المواد: اربط البند وصنف المستودع وأدخل الكمية. أضِف المادة في المستودع أولاً ثم اطلبها هنا. وعند الاعتماد الجزئي، الكمية المعتمدة فقط هي التي تظهر كمشتريات في المستودع.':'For a material expense: link the BOQ item and the warehouse item, and enter the quantity. Add the material in the Warehouse first, then request it here. On partial approval, only the approved quantity appears as purchased in the Warehouse.',
+  'ربط البند بجدول الكميات مطلوب لمصروف المواد':'Linking a BOQ item is required for a material expense',
+  'ربط صنف المستودع مطلوب لمصروف المواد — أضِف المادة في المستودع أولاً ثم اطلبها هنا':'Linking a warehouse item is required for a material expense — add the material in the Warehouse first, then request it here',
+  'الكمية مطلوبة لمصروف المواد ويجب أن تكون أكبر من صفر':'Quantity is required for a material expense and must be greater than zero',
   'اربط فاتورة المواد بصنف المستودع لمطابقة المشتريات بالوارد في حركة المواد.':'Link the material invoice to a warehouse item to match purchases against receipts in material movement.',
   'مستندات / فواتير':'Documents / invoices', 'إرسال فوري إلى Bassir ERP (إن كان التكامل مفعّلاً)':'Send immediately to Bassir ERP (if integration is enabled)',
   'حفظ المصروف':'Save expense', 'إلغاء':'Cancel', 'تأكيد':'Confirm',
@@ -386,7 +402,7 @@ Object.assign(I18N_EN, {
   'رقم العملية / البنك / آخر 4 أرقام':'Transaction no. / bank / last 4 digits',
   'حفظ الدفع':'Save payment', 'المبلغ المعتمد:':'Approved amount:',
   'لا يمكن أن يتجاوز المبلغ المدفوع المبلغ المعتمد (':'Paid amount cannot exceed the approved amount (',
-  'تم تسجيل الدفع':'Payment recorded', '💰 دُفع':'💰 Paid', 'لم يُدفع بعد':'Not paid yet', 'مرجع:':'Ref:',
+  'تم تسجيل الدفع':'Payment recorded', '💰 دُفع':'💰 Paid', 'لم يُدفع بعد':'Not paid yet', 'بمبلغ':'for', 'المتبقي للدفع:':'Remaining to pay:', 'مدفوع بالكامل':'Fully paid', 'مرجع:':'Ref:',
   '📎 إرفاق كشف التحويل البنكي إلزامي':'📎 Attaching a bank transfer statement is mandatory',
   'لا يمكن تسجيل الدفع قبل اعتماد المصروف':'Payment cannot be recorded before the expense is approved',
   '📦 إجمالي المواد المشتراة':'📦 Total materials purchased', '🧱 على مقاولي الباطن':'🧱 Charged to subcontractors',
@@ -558,7 +574,7 @@ function renderMaterialReport(d){
   }).join('') : ('<tr><td colspan="9" class="muted center">'+T('لا مواد مسجّلة بعد — أدخل «مصروف مواد» واربطه ببند.')+'</td></tr>');
   var maxA=Math.max.apply(null,rep.distribution.map(function(x){return x.amount}).concat([1]));
   document.getElementById('m-dist').innerHTML = rep.distribution.length ? rep.distribution.map(function(x){
-    return '<div style="margin:7px 0"><div class="spread" style="font-size:12.5px"><span>'+(x.key==='own'?'🏢 ':'🧱 ')+esc(x.name)+'</span><strong>'+money(x.amount)+' '+T('ر.س')+' · '+x.pct+'%</strong></div><div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:3px"><div style="height:100%;width:'+(x.amount/maxA*100)+'%;background:'+(x.key==='own'?'var(--accent)':'var(--teal)')+'"></div></div></div>';
+    return '<div style="margin:7px 0"><div class="spread" style="font-size:12.5px"><span>'+(x.key==='own'?esc(T('🏢 ذاتي (على الشركة)')):'🧱 '+esc(x.name))+'</span><strong>'+money(x.amount)+' '+T('ر.س')+' · '+x.pct+'%</strong></div><div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:3px"><div style="height:100%;width:'+(x.amount/maxA*100)+'%;background:'+(x.key==='own'?'var(--accent)':'var(--teal)')+'"></div></div></div>';
   }).join('') : ('<div class="muted">'+T('لا توزيع بعد')+'</div>');
   document.getElementById('m-unassigned').textContent = rep.unassigned>0 ? ('⚠ '+T('مواد غير مربوطة ببند:')+' '+money(rep.unassigned)+' '+T('ر.س')+' '+T('— اربطها بالبنود عند الإدخال لتعرف أين ذهبت.')) : '';
 }
@@ -601,8 +617,10 @@ function truncateWords(s, maxWords){
 function renderList(){
   if(!EXP) return;
   var ft=document.getElementById('f-type').value, q=(document.getElementById('f-search').value||'').toLowerCase();
+  var fsEl=document.getElementById('f-status'), fs=fsEl?fsEl.value:'';
   var items=(EXP.items||[]).filter(function(x){
     if(ft && x.type!==ft) return false;
+    if(fs && (x.status||'pending')!==fs) return false;
     if(q && (x.description||'').toLowerCase().indexOf(q)===-1 && (x.supplier||'').toLowerCase().indexOf(q)===-1) return false;
     return true;
   }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
@@ -640,10 +658,17 @@ function bearerChip(x){
 // يحصر الكسر الرقمي (معتمد/إجمالي) داخل اتجاه ثابت من اليسار لليمين — يمنع خوارزمية Bidi من عكس ترتيب الرقمين
 // بصرياً عند تضمينهما في جملة عربية (نفس الترتيب المنطقي يظهر دوماً: المعتمد أولاً ثم الإجمالي، كما في الإنجليزية)
 function ltrNum(s){ return '⁦'+s+'⁩'; }
+// الاعتماد والدفع بالإجمالي شاملاً الضريبة (نفس منطق الخادم grossOf/approvedGross في expenses/index.js)
+function grossOf(x){ var t=Number(x.total); return round2(t>0 ? t : (Number(x.amount)||0)+(Number(x.vat)||0)); }
+function apprGross(x){
+  if(x.status!=='approved' && x.status!=='partially_approved') return 0;
+  if(x.approvedAmount===undefined || x.approvedAmount===null) return x.status==='approved' ? grossOf(x) : 0;
+  return round2(Math.min(Number(x.approvedAmount)||0, grossOf(x)));
+}
 function statusChip(x){
   var st=x.status||'pending';
   if(st==='approved') return '<span class="status-chip status-approved">✅ '+T('معتمد')+'</span>';
-  if(st==='partially_approved') return '<span class="status-chip status-partially_approved" title="'+T('المعتمد:')+' '+ltrNum(money(x.approvedAmount)+' / '+money(x.amount))+' '+T('ر.س')+'">🟡 '+T('معتمد جزئياً')+' ('+ltrNum(money(x.approvedAmount)+'/'+money(x.amount))+')</span>';
+  if(st==='partially_approved') return '<span class="status-chip status-partially_approved" title="'+T('المعتمد:')+' '+ltrNum(money(apprGross(x))+' / '+money(grossOf(x)))+' '+T('ر.س')+'">🟡 '+T('معتمد جزئياً')+' ('+ltrNum(money(apprGross(x))+'/'+money(grossOf(x)))+')</span>';
   if(st==='rejected') return '<span class="status-chip status-rejected"'+(x.rejectReason?' title="'+esc(x.rejectReason)+'"':'')+'>❌ '+T('مرفوض')+'</span>';
   if(st==='not_approved') return '<span class="status-chip status-rejected" title="'+T('تم التراجع عن اعتماده بالكامل')+'">↩️ '+T('غير معتمد')+'</span>';
   return '<span class="status-chip status-pending">⏳ '+T('بانتظار الاعتماد')+'</span>';
@@ -651,7 +676,7 @@ function statusChip(x){
 // الرصيد المعتمد غير المُغطَّى بأي سجل فردي متتبَّع (اعتمادات سابقة على تفعيل تتبّع السجلات الفردية)
 function legacyBalanceOf(x){
   var tracked=round2((x.approvals||[]).filter(function(a){return !a.reversed}).reduce(function(s,a){return s+(Number(a.amount)||0)},0));
-  return round2((x.approvedAmount||0)-tracked);
+  return round2(apprGross(x)-tracked);
 }
 // أهو مصروف فيه ما يمكن التراجع عنه؟ (سجل فردي لم يُتراجَع عنه، أو رصيد قديم غير مُفصَّل) — زر ↩️ التراجع يظهر لهذا فقط
 function hasReversibleApprovals(x){
@@ -770,6 +795,13 @@ function onBearerChange(){
 function onTypeChange(){
   var t=document.getElementById('e-type').value;
   document.getElementById('e-sal-row').style.display = t==='salary' ? 'flex' : 'none';
+  // مصروف المواد: ربط البند + صنف المستودع + الكمية إلزامي (توضيح مرئي في العناوين)
+  var mat = t==='material';
+  var setLbl=function(forId, reqKey, optKey){ var l=document.querySelector('label[for="'+forId+'"]'); if(l) l.textContent = T(mat?reqKey:optKey); };
+  setLbl('e-boq','ربط ببند جدول الكميات *','ربط ببند جدول الكميات (اختياري)');
+  setLbl('e-matqty','الكمية المطلوبة *','الكمية المغطّاة (اختياري)');
+  setLbl('e-whmat','📦 صنف المستودع *','📦 صنف المستودع (اختياري)');
+  var mn=document.getElementById('e-mat-note'); if(mn) mn.style.display = mat?'block':'none';
 }
 function updateTotalPreview(){
   var amount=Number(document.getElementById('e-amount').value)||0, vatRate=Number(document.getElementById('e-vat').value)||0;
@@ -827,6 +859,11 @@ function saveExpense(){
   if(!body.description) return showExpErr(T('الوصف مطلوب'));
   if(!body.date) return showExpErr(T('التاريخ مطلوب'));
   if(!(body.amount>0)) return showExpErr(T('المبلغ مطلوب ويجب أن يكون أكبر من صفر'));
+  if(body.type==='material'){
+    if(!body.boqItemId) return showExpErr(T('ربط البند بجدول الكميات مطلوب لمصروف المواد'));
+    if(!body.warehouseMaterialId) return showExpErr(T('ربط صنف المستودع مطلوب لمصروف المواد — أضِف المادة في المستودع أولاً ثم اطلبها هنا'));
+    if(!(body.materialQty>0)) return showExpErr(T('الكمية مطلوبة لمصروف المواد ويجب أن تكون أكبر من صفر'));
+  }
   if(body.bearer==='sub' && !body.subId) return showExpErr(T('اختر مقاول باطن صحيحاً للتحميل عليه'));
   var btn=document.getElementById('e-save'); btn.disabled=true; btn.innerHTML='<span class="spin"></span> '+T('جارٍ…');
   var req = id ? api('PUT','/api/projects/'+CUR.id+'/expenses/'+id,body) : api('POST','/api/projects/'+CUR.id+'/expenses',body);
@@ -856,7 +893,8 @@ function paymentLine(x){
     var tip=[]; if(x.paidAt) tip.push(x.paidAt); if(x.paymentRef) tip.push(T('مرجع:')+' '+x.paymentRef);
     var docs=x.paymentDocs||[];
     var proof=docs.length?(' <a href="'+esc(docs[0].url)+'" target="_blank" style="color:var(--accent)">'+(isImageUrl(docs[0].url)?'🖼':'📄')+'</a>'):'';
-    return '<div style="font-size:11px;color:var(--green);margin-top:3px" title="'+esc(tip.join(' · '))+'">'+T('💰 دُفع')+' '+money(x.paidAmount)+proof+'</div>';
+    var rem=round2(Math.max(0,grossOf(x)-x.paidAmount));
+    return '<div style="font-size:11px;color:var(--green);margin-top:3px" title="'+esc(tip.join(' · '))+'">'+T('💰 دُفع')+' '+money(x.paidAmount)+proof+(rem>0.01?' <span style="color:var(--text3)">· '+T('المتبقي للدفع:')+' '+money(rem)+'</span>':' ✅ '+T('مدفوع بالكامل'))+'</div>';
   }
   return '<div style="font-size:11px;color:var(--text3);margin-top:3px">'+T('لم يُدفع بعد')+'</div>';
 }
@@ -871,11 +909,12 @@ function openReviewModal(id){
   REVIEW_PAY_DOCS=[];
   document.getElementById('review-err').classList.add('hide');
   document.getElementById('review-appr-err').textContent='';
-  var appr=isApprover(), total=Number(REVIEW.amount||0);
-  var remApprove=round2(Math.max(0,total-(REVIEW.approvedAmount||0)));
-  var remPay=round2(Math.max(0,(REVIEW.approvedAmount||0)-(REVIEW.paidAmount||0)));
+  var appr=isApprover(), total=grossOf(REVIEW), apprCur=apprGross(REVIEW);
+  var remApprove=round2(Math.max(0,total-apprCur));
+  var remPay=round2(Math.max(0,apprCur-(REVIEW.paidAmount||0)));
   document.getElementById('review-title').textContent = appr ? T('اعتماد المصروف وتسجيل الدفع') : T('تسجيل الدفع ورفع سند الدفع');
-  document.getElementById('review-summary').innerHTML = '<strong>'+esc(REVIEW.description||typeLabel(REVIEW.type))+'</strong> · '+T('الإجمالي:')+' <strong>'+money(total)+' '+T('ر.س')+'</strong>'+
+  document.getElementById('review-summary').innerHTML = '<strong>'+esc(REVIEW.description||typeLabel(REVIEW.type))+'</strong> · '+T('الإجمالي شامل الضريبة:')+' <strong>'+money(total)+' '+T('ر.س')+'</strong>'+
+    '<div style="margin-top:6px">'+T('غير المعتمد بعد:')+' <strong>'+money(remApprove)+' '+T('ر.س')+'</strong> · '+T('المتبقي للدفع:')+' <strong>'+money(round2(Math.max(0,total-(REVIEW.paidAmount||0))))+' '+T('ر.س')+'</strong></div>'+
     '<div style="margin-top:6px">'+T('المستندات:')+' '+(allDocsOf(REVIEW).length?allDocsOf(REVIEW).map(function(d){return '<a href="'+esc(d.url)+'" target="_blank" style="color:var(--accent);margin-inline-end:6px">'+(isImageUrl(d.url)?'🖼':'📄')+' '+esc(d.label)+'</a>'}).join(''):('<span class="muted">'+T('لا مرفقات بعد')+'</span>'))+'</div>';
   var apprSec=document.getElementById('review-appr-section'), apprRO=document.getElementById('review-appr-readonly');
   if(appr){
@@ -887,7 +926,7 @@ function openReviewModal(id){
     apprSec.classList.add('hide'); apprRO.classList.remove('hide');
     apprRO.innerHTML = (['pending','not_approved'].includes(REVIEW.status))
       ? ('⏳ <strong>'+T('بانتظار اعتماد المالك')+'</strong> — '+T('لا يمكن تسجيل الدفع قبل الاعتماد.'))
-      : ((REVIEW.status==='partially_approved' ? ('✅ '+T('معتمد جزئياً:')+' <strong>'+money(REVIEW.approvedAmount)+' '+T('ر.س')+'</strong>') : ('✅ '+T('معتمد كلياً:')+' <strong>'+money(REVIEW.approvedAmount)+' '+T('ر.س')+'</strong>')) + (REVIEW.approvedBy?(' · '+T('اعتمده:')+' '+esc(REVIEW.approvedBy)):''));
+      : ((REVIEW.status==='partially_approved' ? ('✅ '+T('معتمد جزئياً:')+' <strong>'+money(apprCur)+' '+T('ر.س')+'</strong>') : ('✅ '+T('معتمد كلياً:')+' <strong>'+money(apprCur)+' '+T('ر.س')+'</strong>')) + (REVIEW.approvedBy?(' · '+T('اعتمده:')+' '+esc(REVIEW.approvedBy)):''));
   }
   document.getElementById('review-paid-amount').value = remPay>0.01 ? remPay : '';
   document.getElementById('review-paid-amount').max = remPay;
@@ -901,16 +940,16 @@ function openReviewModal(id){
 function reviewApprChanged(){
   if(!REVIEW) return;
   var v=Number(document.getElementById('review-appr-amount').value)||0;
-  var remApprove=round2(Math.max(0,(REVIEW.amount||0)-(REVIEW.approvedAmount||0)));
+  var remApprove=round2(Math.max(0,grossOf(REVIEW)-apprGross(REVIEW)));
   var err=document.getElementById('review-appr-err');
   err.textContent = v>remApprove+0.01 ? (T('الحد المتاح للاعتماد الآن:')+' '+money(remApprove)) : '';
-  document.getElementById('review-appr-preview').textContent = v>0 ? (T('إجمالي المعتمد بعد الحفظ:')+' '+money(round2((REVIEW.approvedAmount||0)+v))+' '+T('من')+' '+money(REVIEW.amount)) : '';
+  document.getElementById('review-appr-preview').textContent = v>0 ? (T('إجمالي المعتمد بعد الحفظ:')+' '+money(round2(apprGross(REVIEW)+v))+' '+T('من')+' '+money(grossOf(REVIEW))) : '';
   setReviewPayEnabled(isApprover() ? true : (REVIEW.status!=='pending'));
 }
 function reviewPayChanged(){
   if(!REVIEW) return;
   var v=Number(document.getElementById('review-paid-amount').value)||0;
-  var apprAfter = isApprover() ? round2((REVIEW.approvedAmount||0)+(Number(document.getElementById('review-appr-amount').value)||0)) : (REVIEW.approvedAmount||0);
+  var apprAfter = isApprover() ? round2(apprGross(REVIEW)+(Number(document.getElementById('review-appr-amount').value)||0)) : apprGross(REVIEW);
   var remPay=round2(Math.max(0,apprAfter-(REVIEW.paidAmount||0)));
   document.getElementById('review-pay-preview').textContent = v>0 ? (T('إجمالي المحوَّل بعد الحفظ:')+' '+money(round2((REVIEW.paidAmount||0)+v))+' '+T('من المعتمد')+' '+money(apprAfter)) : (T('المتاح للتحويل الآن:')+' '+money(remPay));
 }
@@ -968,12 +1007,12 @@ function openRedoModal(id){
   document.getElementById('redo-err').classList.add('hide');
   document.getElementById('redo-reason').value='';
   document.getElementById('redo-select-all').checked=false;
-  var remaining=round2(Math.max(0,(REDO.amount||0)-(REDO.approvedAmount||0)));
+  var remaining=round2(Math.max(0,grossOf(REDO)-apprGross(REDO)));
   document.getElementById('redo-summary').innerHTML =
     '<strong>'+esc(REDO.description||typeLabel(REDO.type))+'</strong>'+
     '<div style="margin-top:6px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px">'+
-      '<span>'+T('الإجمالي:')+' <strong>'+money2(REDO.amount)+'</strong></span>'+
-      '<span>'+T('المعتمد حالياً:')+' <strong>'+money2(REDO.approvedAmount)+'</strong></span>'+
+      '<span>'+T('الإجمالي شامل الضريبة:')+' <strong>'+money2(grossOf(REDO))+'</strong></span>'+
+      '<span>'+T('المعتمد حالياً:')+' <strong>'+money2(apprGross(REDO))+'</strong></span>'+
       '<span>'+T('غير المعتمد بعد:')+' <strong>'+money2(remaining)+'</strong></span>'+
       '<span>'+T('المدفوع:')+' <strong>'+money2(REDO.paidAmount||0)+'</strong></span>'+
     '</div>'+
@@ -1037,9 +1076,9 @@ function redoSelectedSum(selectedIds){
 function redoRenderPreview(){
   var selectedIds=Object.keys(REDO_SELECTED).filter(function(k){return REDO_SELECTED[k]});
   var sum=redoSelectedSum(selectedIds);
-  var newApproved=round2(Math.max(0,(REDO.approvedAmount||0)-sum));
-  var newStatus = newApproved<=0.01 ? 'not_approved' : (newApproved>=REDO.amount-0.01 ? 'approved' : 'partially_approved');
-  var fakeForChip={status:newStatus, approvedAmount:newApproved, amount:REDO.amount};
+  var newApproved=round2(Math.max(0,apprGross(REDO)-sum));
+  var newStatus = newApproved<=0.01 ? 'not_approved' : (newApproved>=grossOf(REDO)-0.01 ? 'approved' : 'partially_approved');
+  var fakeForChip={status:newStatus, approvedAmount:newApproved, amount:REDO.amount, vat:REDO.vat, total:grossOf(REDO)};
   var el=document.getElementById('redo-preview');
   if(!selectedIds.length){ el.innerHTML=T('اختر سجل اعتماد واحداً على الأقل لمعاينة الأثر.'); return; }
   el.innerHTML = T('إجمالي المختار للتراجع عنه:')+' <strong>'+money2(sum)+'</strong>'+
@@ -1071,7 +1110,7 @@ function renderAwaitingBanner(aw){
   if(!EXP.canPay || !aw || aw.count<=0){ el.innerHTML=''; return; }
   el.innerHTML='<div class="note note-ok" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
     '<span>🔔 '+T('لديك')+' <strong>'+aw.count+'</strong> '+T('مصروف معتمد بانتظار التحويل — الإجمالي')+' <strong>'+money(aw.total)+' '+T('ر.س')+'</strong></span>'+
-    '<button class="btn btn-primary btn-sm" onclick="document.getElementById(\'f-type\').value=\'\';document.getElementById(\'f-search\').value=\'\';renderList()">'+T('عرض المصاريف بانتظار التحويل')+'</button></div>';
+    '<button class="btn btn-primary btn-sm" onclick="document.getElementById(\'f-type\').value=\'\';document.getElementById(\'f-search\').value=\'\';document.getElementById(\'f-status\').value=\'\';renderList()">'+T('عرض المصاريف بانتظار التحويل')+'</button></div>';
 }
 function pollAwaitingPayment(){
   if(!CUR || !EXP || !EXP.canPay) return;
@@ -1080,7 +1119,7 @@ function pollAwaitingPayment(){
     var items=r.d.items||[];
     if(items.length>AWAITING_LAST_COUNT && AWAITING_LAST_COUNT>=0 && items[0]){
       var latest=items[0];
-      toast('🔔 '+T('اعتمد')+' '+esc(latest.approvedBy||'')+' '+T('مصروف')+' «'+esc(latest.description||'')+'» بمبلغ '+money(latest.remaining)+' — '+T('جاهز للتحويل'));
+      toast('🔔 '+T('اعتمد')+' '+esc(latest.approvedBy||'')+' '+T('مصروف')+' «'+esc(latest.description||'')+'» '+T('بمبلغ')+' '+money(latest.remaining)+' — '+T('جاهز للتحويل'));
     }
     AWAITING_LAST_COUNT=items.length;
     renderAwaitingBanner({count:items.length, total:round2(items.reduce(function(s,x){return s+x.remaining},0))});

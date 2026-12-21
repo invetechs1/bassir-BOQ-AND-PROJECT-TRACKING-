@@ -41,6 +41,7 @@
     subprices: { c: '#e3b341', d: 'أسعار مقاولي الباطن المعتمدة', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
     unitcost:  { c: '#f0883e', d: 'تكلفة الوحدة لكل منفّذ', i: I('<path d="M12 3v18M5 21h14M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>') },
     overhead:  { c: '#f85149', d: 'توزيع المصاريف غير المباشرة', i: I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>') },
+    review:    { c: '#e3b341', d: 'مطابقة كل منفّذ وربحية المشروع', i: I('<path d="M9 11l2 2 4-4"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8"/><circle cx="18" cy="6" r="3"/>') },
     team:      { c: '#58a6ff', d: 'أعضاء المشروع وصلاحياتهم', i: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>') }
   };
   var UI_EN = {
@@ -50,7 +51,7 @@
     'وحدات النظام': 'System modules', 'اختر وحدة للبدء': 'Choose a module to get started',
     'جميع مشاريعك وحالتها': 'All your projects and their status', 'مؤشرات الأداء والملخص العام': 'KPIs and overall summary',
     'جدولة الأعمال والمتابعة': 'Work scheduling and follow-up', 'بنود الكميات والتسعير': 'BOQ items and pricing',
-    'إعداد المستخلصات ومراجعتها': 'Prepare and review claims', 'العوائق والمشاكل المفتوحة': 'Open blockers and issues',
+    'إعداد المستخلصات ومراجعتها': 'Prepare and review claims', 'مطابقة كل منفّذ وربحية المشروع': 'Per-performer reconciliation and project profitability', 'العوائق والمشاكل المفتوحة': 'Open blockers and issues',
     'تقدّم الوحدات وإنجازها': 'Unit progress and completion', 'اليوميات ونسب الإنتاج': 'Daily logs and production rates',
     'أسعار البنود والعروض': 'Item prices and offers', 'عقود ومستخلصات الباطن': 'Subcontractor contracts and claims',
     'الصور والمستندات والمرفقات': 'Photos, documents and attachments', 'مصاريف المشروع والربحية': 'Project expenses and profitability',

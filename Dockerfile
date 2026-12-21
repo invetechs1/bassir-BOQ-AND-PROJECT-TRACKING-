@@ -14,6 +14,7 @@ COPY wir ./wir
 COPY subprices ./subprices
 COPY unitcost ./unitcost
 COPY overhead ./overhead
+COPY review ./review
 COPY public ./public
 COPY seed-pricedb.json ./
 COPY seed-files ./seed-files

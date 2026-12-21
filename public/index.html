@@ -367,6 +367,7 @@
   <div class="nav-tab" data-tab="subprices" onclick="switchTab('subprices')" title="أسعار مقاولي الباطن المعتمدة" data-i18n-title="أسعار مقاولي الباطن المعتمدة"><span data-i18n="📑 أسعار الباطن">📑 أسعار الباطن</span></div>
   <div class="nav-tab" data-tab="unitcost" onclick="switchTab('unitcost')" title="تكلفة الوحدة لكل منفّذ" data-i18n-title="تكلفة الوحدة لكل منفّذ"><span data-i18n="⚖️ تكلفة الوحدة">⚖️ تكلفة الوحدة</span></div>
   <div class="nav-tab" data-tab="overhead" onclick="switchTab('overhead')" title="توزيع المصاريف غير المباشرة" data-i18n-title="توزيع المصاريف غير المباشرة"><span data-i18n="🧮 التكاليف العامة">🧮 التكاليف العامة</span></div>
+  <div class="nav-tab" id="nav-review" data-tab="review" onclick="switchTab('review')" style="display:none" title="المراجعة والتدقيق — مطابقة كل منفّذ وربحية المشروع" data-i18n-title="المراجعة والتدقيق — مطابقة كل منفّذ وربحية المشروع"><span data-i18n="🧾 المراجعة والتدقيق">🧾 المراجعة والتدقيق</span></div>
   <div class="nav-tab" id="nav-team" data-tab="team" onclick="switchTab('team')" style="display:none" title="فريق المشروع وصلاحياته" data-i18n-title="فريق المشروع وصلاحياته"><span data-i18n="👥 الفريق والصلاحيات">👥 الفريق والصلاحيات</span></div>
 </div>
 
@@ -786,6 +787,11 @@
   <!-- ===================== توزيع المصاريف غير المباشرة (مضمّنة داخل النظام) ===================== -->
   <div class="tab-panel" id="tab-overhead">
     <iframe id="overhead-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
+  </div>
+
+  <!-- ===================== المراجعة والتدقيق (مضمّنة داخل النظام) ===================== -->
+  <div class="tab-panel" id="tab-review">
+    <iframe id="review-iframe" style="width:100%;min-height:calc(100vh - 170px);border:0;border-radius:10px;background:transparent" src="about:blank"></iframe>
   </div>
 
   <!-- ===================== فريق المشروع وصلاحياته ===================== -->
@@ -1286,6 +1292,13 @@
     <div class="modal-title"><span id="sub-edit-title" data-i18n="مقاول باطن">مقاول باطن</span><span class="modal-close" onclick="closeModal('sub-edit-modal')">✕</span></div>
     <div class="f-grid">
       <div class="f-field"><label data-i18n="اسم مقاول الباطن *">اسم مقاول الباطن *</label><input type="text" id="sub-name" placeholder="مؤسسة ..." data-i18n-ph="مؤسسة ..."></div>
+      <div class="f-field"><label data-i18n="نوع تعاقد المقاول">نوع تعاقد المقاول</label>
+        <select id="sub-supply-mode">
+          <option value="labor" data-i18n="مصنعية فقط (تركيب)">مصنعية فقط (تركيب)</option>
+          <option value="supply_install" data-i18n="توريد وتركيب (مع مواد)">توريد وتركيب (مع مواد)</option>
+        </select>
+        <div class="hint" data-i18n="للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).">للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).</div>
+      </div>
       <div class="f-field"><label data-i18n="جوال / تواصل">جوال / تواصل</label><input type="text" id="sub-phone" placeholder="05xxxxxxxx" dir="ltr" style="text-align:left"></div>
       <div class="f-field"><label data-i18n="نسبة حجز الجودة الافتراضية %">نسبة حجز الجودة الافتراضية %</label><input type="number" id="sub-ret" min="0" max="100" step="0.5" value="10"></div>
       <div class="f-field"><label data-i18n="قيمة العقد الأصلية (ر.س) (اختياري)">قيمة العقد الأصلية (ر.س) (اختياري)</label><input type="number" id="sub-contract-value" min="0" step="0.01" placeholder="0"></div>
@@ -1595,6 +1608,8 @@ Object.assign(I18N_EN, {
   '📊 المواد والإنتاجية':'📊 Materials vs Productivity',
   '🔍 التحقّق الآلي':'🔍 Auto verification', '📑 أسعار الباطن':'📑 Sub prices', '⚖️ تكلفة الوحدة':'⚖️ Unit cost',
   '🧮 التكاليف العامة':'🧮 Overhead',
+  '🧾 المراجعة والتدقيق':'🧾 Review & Audit',
+  'المراجعة والتدقيق — مطابقة كل منفّذ وربحية المشروع':'Review & Audit — per-performer reconciliation and project profitability',
   '📷 ملفات التقارير اليومية':'📷 Daily report files',
   '🕵 مستندات اعتمادات الاستشاري':'🕵 Consultant approval documents',
   '💰 مرفقات المستخلصات':'💰 Claim attachments',
@@ -2858,6 +2873,9 @@ let tmEditingUserId = null; // null = إضافة عضو جديد، رقم = تع
 function updateTeamNavVisibility(){
   const navTeam = $('nav-team');
   if (navTeam) navTeam.style.display = isManagerial() ? '' : 'none';
+  // المراجعة والتدقيق: صلاحية الإدارة/المالك/مدير المشاريع فقط (يطابق فحص الدور في الخادم)
+  const navReview = $('nav-review');
+  if (navReview) navReview.style.display = ['admin','client','pmo'].includes(state.me.role) ? '' : 'none';
 }
 
 // تحميل وعرض قائمة الفريق الكاملة — يُستدعى فقط عند فتح التبويب أو بعد حفظ/حذف عضو
@@ -3282,7 +3300,7 @@ function switchTab(id){
   if (EMBEDDED_TAB_PATHS[id]) refreshEmbeddedIframe(id);
 }
 
-const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', standards: '/standards', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead' };
+const EMBEDDED_TAB_PATHS = { expenses: '/expenses', warehouse: '/warehouse', matprod: '/matprod', standards: '/standards', wir: '/wir', subprices: '/subprices', unitcost: '/unitcost', overhead: '/overhead', review: '/review' };
 function refreshEmbeddedIframe(id){
   if (!state || !state.currentProjectId) return;
   const ifr = $(id + '-iframe');
@@ -6233,6 +6251,8 @@ function applyLogDelete(id, deletePhotos){
     const it = getItem(l.itemId);
     const base = it ? qtyBase(it) : null;
     if (base) base.executedQty = Math.max(0, Math.round((base.executedQty - l.appliedQty) * 100) / 100);
+    // المعتمد من الاستشاري لا يتجاوز المنفَّذ أبداً (كما في اعتماد تعديل الكمية) — وإلا يرفض الخادم كل حفظ لاحق من مدير المشروع
+    if (base && (base.approvedQty||0) > base.executedQty) base.approvedQty = base.executedQty;
     if (l.villaNo) {
       if (base && base.qtyPerVilla > 0 && proj().villaProgress[base.id]) {
         const cur = villaPct(base.id, l.villaNo);
@@ -6305,6 +6325,7 @@ function applyLogEdit(id, newQty, newNote, newSubId){
     const applied = Math.min(newQty, Math.max(0, base.totalQty - base.executedQty));
     base.executedQty = Math.round((base.executedQty + applied) * 100) / 100;
     l.appliedQty = applied;
+    if ((base.approvedQty||0) > base.executedQty) base.approvedQty = base.executedQty;
     if (l.villaNo && base.qtyPerVilla > 0) {
       if (!proj().villaProgress[base.id]) proj().villaProgress[base.id] = {};
       const cur = villaPct(base.id, l.villaNo);
@@ -6589,6 +6610,8 @@ function numberToWordsAr(amount){
 // اعتماد مستخلصات مقاولي الباطن وصرف دفعاتها وتعديلها: صاحب الشركة (العميل) أو أدمن النظام فقط.
 // مدير المشروع (pm) ومدير المشاريع (pmo) يرفعون المستخلص فقط ولا يصرفون.
 const canApproveSubMus = () => isAdmin() || (!!state.me && state.me.role === 'client');
+// صرف المستخلص ورفع إيصال التحويل: المالك/الأدمن + الماليّة (كصفحة المصاريف) — الماليّة تصرف ولا تعتمد
+const canPaySubMus = () => canApproveSubMus() || (!!state.me && state.me.role === 'finance');
 const SUBMUS_STATUS = {
   submitted:{label:'⏳ بانتظار الاعتماد', color:'amber'},
   rejected:{label:'↩ مرفوض', color:'red'},
@@ -6637,9 +6660,12 @@ function renderSubs(){
     const contractLink = (s.contractDocs||[]).length
       ? '<a href="' + esc(s.contractDocs[0].url) + '" target="_blank" style="color:var(--blue)">📄 ' + T('عقد المقاول') + ((s.contractDocs.length>1)?(' ×'+s.contractDocs.length):'') + ' ↗</a>'
       : (s.status==='pending' ? '<span style="color:var(--red)">⚠ ' + T('لا عقد مرفق') + '</span>' : '<span style="color:var(--text3)">—</span>');
+    const modeBadge = s.supplyMode==='supply_install'
+      ? '<span class="pill" style="background:var(--blue-dim);color:var(--blue);font-size:10px" title="' + T('يورّد المواد + يركّب') + '">🚚 ' + T('توريد وتركيب') + '</span>'
+      : '<span class="pill" style="background:var(--bg4,#21262d);color:var(--text2);font-size:10px" title="' + T('الشركة تورّد المواد — تركيب فقط') + '">🔧 ' + T('مصنعية فقط') + '</span>';
     return '<div class="card" style="cursor:default">' +
       '<div class="sc-header"><div class="sc-icon" style="background:var(--blue-dim,rgba(88,166,255,0.15))">🧱</div>' +
-      '<div><div style="font-weight:700">' + esc(s.name) + (stBadge?' ' + stBadge:'') + '</div>' +
+      '<div><div style="font-weight:700">' + esc(s.name) + (stBadge?' ' + stBadge:'') + ' ' + modeBadge + '</div>' +
       '<div style="font-size:11px;color:var(--text2)">' + (s.phone?esc(s.phone)+' · ':'') + (s.items||[]).length + ' ' + T('بند') + ' · ' + T('حجز') + ' ' + (s.retentionRate!=null?s.retentionRate:10) + '%</div></div></div>' +
       '<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:12px">' +
       '<div class="sc-item"><span class="sc-item-name">📄 ' + T('العقد') + '</span><span style="font-size:11px">' + contractLink + '</span></div>' +
@@ -6679,10 +6705,9 @@ function renderSubMusTable(){
     const payable = subMusPayable(m); const paid = subPaid(m); const nAtt = (m.docs||[]).length;
     const partial = m.approvedAmount != null && m.approvedAmount < round2(m.net) - 0.01;
     let btns = '<button class="mini-btn" onclick="viewSubMus(' + m.id + ')">📄 ' + T('عرض') + '</button> ';
-    if (canApproveSubMus()) {
-      if (m.status === 'submitted') btns += '<button class="mini-btn green" onclick="openSubApprove(' + m.id + ')">✅ ' + T('اعتماد') + '</button> <button class="mini-btn red" onclick="rejectSubMus(' + m.id + ')">↩ ' + T('رفض') + '</button> ';
-      if (['approved','paid'].includes(m.status)) btns += '<button class="mini-btn green" onclick="openSubPay(' + m.id + ')">💵 ' + T('اعتماد صرف') + '</button> ';
-    }
+    if (canApproveSubMus() && m.status === 'submitted') btns += '<button class="mini-btn green" onclick="openSubApprove(' + m.id + ')">✅ ' + T('اعتماد') + '</button> <button class="mini-btn red" onclick="rejectSubMus(' + m.id + ')">↩ ' + T('رفض') + '</button> ';
+    // زر الصرف ورفع إيصال التحويل: يظهر للمالك/الأدمن وللماليّة على المستخلصات المعتمدة
+    if (canPaySubMus() && ['approved','paid'].includes(m.status)) btns += '<button class="mini-btn green" onclick="openSubPay(' + m.id + ')">💵 ' + T('صرف ورفع الإيصال') + '</button> ';
     const canDel = isManagerial() || ['submitted','rejected'].includes(m.status);
     return '<tr>' +
       '<td><span class="item-no">' + esc(m.no) + '</span>' + (nAtt?'<br><span class="pill blue" style="font-size:9px">📎 ' + nAtt + '</span>':'') + '</td>' +
@@ -6694,7 +6719,7 @@ function renderSubMusTable(){
       '<td class="amount claimable">' + fmtN(m.net) + (partial?('<br><span class="pill amber" style="font-size:9px" data-tip="'+T('اعتماد جزئي')+'">✓ ' + fmtN(m.approvedAmount) + '</span>'):'') + '</td>' +
       '<td class="amount muted">' + (m.prevPaid?fmtN(m.prevPaid):'—') + '</td>' +
       '<td class="amount" style="color:' + (paid>=payable-1?'var(--green-bright)':paid>0?'var(--amber)':'var(--text3)') + '">' + (paid>0?fmtN(paid):'—') +
-        (paid>0 && canApproveSubMus() ? ' <span onclick="quickEditSubPaid(' + m.id + ')" title="' + T('تعديل المبلغ المدفوع') + '" style="cursor:pointer;color:var(--text3);font-size:12px">✎</span>' : '') +
+        (paid>0 && canPaySubMus() ? ' <span onclick="quickEditSubPaid(' + m.id + ')" title="' + T('تعديل المبلغ المدفوع') + '" style="cursor:pointer;color:var(--text3);font-size:12px">✎</span>' : '') +
         ((m.payments||[]).length ? '<div style="font-size:9.5px;color:var(--text3);font-weight:400;margin-top:3px;line-height:1.5;font-family:var(--font);text-align:right">' + (m.payments||[]).map(p=>'📅 ' + esc(p.date) + ': ' + fmtN(p.amount)).join('<br>') + '</div>' : '') + '</td>' +
       '<td><span class="pill ' + st.color + '"' + (m.status==='rejected'&&m.rejectReason?' data-tip="'+esc(m.rejectReason)+'"':'') + '>' + T(st.label) + '</span></td>' +
       '<td style="white-space:nowrap">' + btns + (canDel?'<button class="mini-btn red" onclick="deleteSubMus(' + m.id + ')">🗑</button>':'') + '</td>' +
@@ -6731,6 +6756,7 @@ function openSubEdit(id){
   subContractPending = [];
   $('sub-edit-title').textContent = s ? T('تعديل مقاول باطن') : T('إضافة مقاول باطن');
   $('sub-name').value = s ? s.name : '';
+  $('sub-supply-mode').value = s ? (s.supplyMode==='supply_install' ? 'supply_install' : 'labor') : 'labor';
   $('sub-phone').value = s ? (s.phone||'') : '';
   $('sub-ret').value = s ? (s.retentionRate!=null?s.retentionRate:10) : 10;
   $('sub-contract-value').value = s ? (s.originalValue||0) : '';
@@ -6771,7 +6797,9 @@ async function subAddItemRate(){
   let rates;
   try { rates = await subApprovedRates; }
   catch(e) { alert(T('تعذر جلب الأسعار المعتمدة:') + ' ' + e.message); loadSubApprovedRates(); return; }
-  const rate = Number(rates[itemId]);
+  // السعر المعتمد قد يكون رقماً (توافق رجعي) أو { install, supply } — نأخذ الإجمالي (تركيب + توريد).
+  const _rv = rates[itemId];
+  const rate = (_rv && typeof _rv === 'object') ? (Number(_rv.install||0) + Number(_rv.supply||0)) : Number(_rv);
   if (!rate || rate <= 0) { alert(T('لا يوجد سعر معتمد لهذا البند — ثبّت سعره أولاً من صفحة «أسعار الباطن».')); return; }
   if (subDraftItems.some(r => r.itemId === itemId)) { alert(T('البند مضاف مسبقاً')); return; }
   // سعر مقاول الباطن لا يتجاوز سعر العقد (لا تُدفع للمقاول أكثر مما يُطالَب به العميل)
@@ -6798,6 +6826,7 @@ async function saveSub(){
     catch(e){ alert(T('تعذر رفع العقد:') + ' ' + e.message); return; }
   }
   const data = { name, phone:$('sub-phone').value.trim(), retentionRate:clamp($('sub-ret').value,0,100),
+    supplyMode:($('sub-supply-mode').value==='supply_install'?'supply_install':'labor'),
     originalValue:Number($('sub-contract-value').value)||0, variations:Number($('sub-contract-variations').value)||0,
     advanceRecoveryRate:clamp($('sub-adv-recovery-rate').value,0,100), note:$('sub-note').value.trim(), items:subDraftItems, contractDocs };
   if (editingSubId) {
@@ -6826,6 +6855,11 @@ function deleteSub(id){
   save(); renderAll();
 }
 Object.assign(I18N_EN, {
+  'نوع تعاقد المقاول':'Subcontractor contract type',
+  'مصنعية فقط (تركيب)':'Labor only (install)', 'توريد وتركيب (مع مواد)':'Supply & install (with materials)',
+  'للعلم فقط — تحدَّد الأسعار فعلياً في صفحة «أسعار الباطن» (تركيب + توريد لكل بند).':'For reference only — actual rates are set on the "Sub Prices" page (install + supply per item).',
+  'توريد وتركيب':'Supply & install', 'مصنعية فقط':'Labor only',
+  'يورّد المواد + يركّب':'Supplies materials + installs', 'الشركة تورّد المواد — تركيب فقط':'Company supplies materials — install only',
   '⛔ سعر مقاول الباطن (':'⛔ Subcontractor rate (',
   ') لا يمكن أن يتجاوز سعر العقد للبند (':') cannot exceed the item\'s contract rate (',
   '⚠️ تنبيه: سعر مقاول الباطن (':'⚠️ Note: subcontractor rate (',
@@ -6871,6 +6905,8 @@ Object.assign(I18N_EN, {
   'بعد الحجز والخصومات':'After retention and deductions',
   '↩ مرفوض':'↩ Rejected',
   'اعتماد صرف':'Approve disbursement',
+  'صرف ورفع الإيصال':'Pay & upload receipt',
+  'صرف المستخلص صلاحية المالك/الأدمن أو الماليّة':'Disbursing a claim is restricted to the owner/admin or finance',
   'لا توجد مستخلصات مقاولي باطن بعد':'No subcontractor claims yet',
   'تعديل مقاول باطن':'Edit subcontractor',
   'إضافة مقاول باطن':'Add subcontractor',
@@ -7291,6 +7327,49 @@ async function doBuildSubMus(){
 
 // ---- عرض/اعتماد/صرف مستخلص مقاول الباطن ----
 const SUBMUS_TYPE_LABEL = { interim: 'دوري (Interim)', final: 'ختامي (Final)', advance: 'دفعة مقدمة (Advance)' };
+// المستخلصات السابقة لهذا المقاول (غير المرفوضة) قبل المستخلص الحالي — مرتّبة بالتاريخ ثم الرقم
+function subPrevClaimsOf(subId, m){
+  var all = (proj().subMustakhlasat||[]).filter(function(x){ return x.subId===subId && x.status!=='rejected'; });
+  all.sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')) || String(a.no||'').localeCompare(String(b.no||'')); });
+  if (m){ var i = all.findIndex(function(x){ return x.id===m.id; }); if (i>=0) return all.slice(0,i); }
+  return all;
+}
+// نموذج تراكمي: تفصيل كميات وقيم المستخلصات السابقة لكل بند حسب كل مستخلص (بدل مجموع مبهم)
+function subPrevBreakdownHtml(m){
+  var prev = subPrevClaimsOf(m.subId, m);
+  var cell = 'padding:5px;border:1px solid var(--border);text-align:center;font-family:var(--mono)';
+  var th = 'padding:6px;border:1px solid var(--border);color:var(--amber);text-align:center';
+  if (!prev.length) return '<div style="margin:12px 0;font-size:12px;color:var(--text3)">ℹ️ ' + T('لا مستخلصات سابقة لهذا المقاول — هذا هو المستخلص الأول.') + '</div>';
+  var order = [], seen = {}, meta = {};
+  function take(l){ if(!seen[l.itemId]){ seen[l.itemId]=1; order.push(l.itemId); } if(!meta[l.itemId]) meta[l.itemId]={desc:l.desc,unit:l.unit}; }
+  (m.lines||[]).forEach(take); prev.forEach(function(pm){ (pm.lines||[]).forEach(take); });
+  var qtyBy = {}; order.forEach(function(id){ qtyBy[id] = {}; });
+  prev.forEach(function(pm){ (pm.lines||[]).forEach(function(l){ qtyBy[l.itemId][pm.id] = round2((qtyBy[l.itemId][pm.id]||0) + (Number(l.currQty)||0)); }); });
+  var curQ = {}; (m.lines||[]).forEach(function(l){ curQ[l.itemId] = round2((curQ[l.itemId]||0) + (Number(l.currQty)||0)); });
+  var prevGross = function(pm){ return pm.gross!=null ? pm.gross : (pm.lines||[]).reduce(function(s,l){ return s+(Number(l.amount)||0); },0); };
+  var summ = '<div style="font-size:13px;font-weight:700;margin:14px 0 6px">' + T('خصم كميات وقيم المستخلصات السابقة') + '</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px"><thead><tr style="background:var(--bg3)">' +
+    [T('المستخلص'),T('التاريخ'),T('قيمة الأعمال (ر.س)')].map(function(h){ return '<th style="'+th+'">'+h+'</th>'; }).join('') + '</tr></thead><tbody>' +
+    prev.map(function(pm){ return '<tr><td style="'+cell+';color:var(--amber)">'+esc(pm.no||'')+'</td><td style="'+cell+'">'+dualDate(pm.date)+'</td><td style="'+cell+'">'+fmtN(prevGross(pm))+'</td></tr>'; }).join('') +
+    '<tr style="background:var(--bg2);font-weight:700"><td colspan="2" style="'+cell+';text-align:start">'+T('إجمالي الأعمال السابقة (تُخصم)')+'</td><td style="'+cell+'">'+fmtN(prev.reduce(function(s,pm){ return s+prevGross(pm); },0))+'</td></tr>' +
+    '</tbody></table>';
+  var head = '<tr style="background:var(--bg3)"><th style="'+th+';text-align:start">'+T('البند')+'</th><th style="'+th+'">'+T('الوحدة')+'</th>' +
+    prev.map(function(pm){ return '<th style="'+th+'" title="'+esc(dualDate(pm.date))+'">'+esc(pm.no||'')+'</th>'; }).join('') +
+    '<th style="'+th+'">'+T('إجمالي السابق')+'</th><th style="'+th+';color:var(--green-bright)">'+T('هذا المستخلص')+'</th><th style="'+th+'">'+T('التراكمي')+'</th></tr>';
+  var body = order.map(function(id){
+    var mt = meta[id]||{}; var prevSum = round2(prev.reduce(function(s,pm){ return s+(qtyBy[id][pm.id]||0); },0));
+    var cur = curQ[id]||0; var cum = round2(prevSum+cur);
+    return '<tr><td style="'+cell+';text-align:start"><span style="color:var(--amber)">'+esc(id)+'</span> '+esc((mt.desc||'').substring(0,26))+'</td>' +
+      '<td style="'+cell+'">'+esc(mt.unit||'')+'</td>' +
+      prev.map(function(pm){ var q = qtyBy[id][pm.id]||0; return '<td style="'+cell+(q?'':';color:var(--text3)')+'">'+(q?fmtQ(q):'—')+'</td>'; }).join('') +
+      '<td style="'+cell+';color:var(--text2)">'+fmtQ(prevSum)+'</td>' +
+      '<td style="'+cell+';font-weight:700;color:var(--green-bright)">'+(cur?fmtQ(cur):'—')+'</td>' +
+      '<td style="'+cell+';font-weight:700">'+fmtQ(cum)+'</td></tr>';
+  }).join('');
+  return summ +
+    '<div style="font-size:12px;color:var(--text2);margin:2px 0 4px">' + T('تفصيل الكميات السابقة لكل بند حسب المستخلص (بدل مجموع مبهم):') + '</div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">' + head + '<tbody>' + body + '</tbody></table></div>';
+}
 function subMusDocHtml(m){
   const sub = getSub(m.subId); const p = proj().info; const contract = m.contract || {};
   const sumRow = (label, val, color, strong) =>
@@ -7362,6 +7441,7 @@ function subMusDocHtml(m){
       .map(h=>'<th style="padding:6px;border:1px solid var(--border);color:var(--amber);text-align:center">' + h + '</th>').join('') +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<div style="font-size:10px;color:var(--text3);margin:4px 0 10px">* ' + T('سقف الاستشاري (تراكمي) = إجمالي ما اعتمده الاستشاري تنفيذاً لهذا البند حتى الآن (سقف أعلى، مستقل عن المطالبات). الكمية المطالَب بها (تراكمياً) = ما طالب به المقاول فعلياً عبر كل مستخلصاته حتى هذا المستخلص.') + '</div>' +
+    subPrevBreakdownHtml(m) +
     (additions.materialsOnSite || additions.extraWorks ?
       '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px">' +
       '<tr><td colspan="2" style="padding:5px;border:1px solid var(--border);font-weight:700">' + T('الإضافات') + '</td></tr>' +
@@ -7445,7 +7525,7 @@ function rejectSubMus(id){
 }
 let subPayId = null, subPayEditId = null, subpayPendingFiles = [], subpayExistingDocs = [];
 function openSubPay(id){
-  if (!canApproveSubMus()) { alert(T('اعتماد الصرف صلاحية مالك الشركة أو أدمن النظام فقط')); return; }
+  if (!canPaySubMus()) { alert(T('صرف المستخلص صلاحية المالك/الأدمن أو الماليّة')); return; }
   const m = (proj().subMustakhlasat||[]).find(x=>x.id===id); if (!m) return;
   m.payments = m.payments || [];
   subPayId = id;
@@ -7526,7 +7606,7 @@ function subPayRecomputeStatus(m){
 // يعمل فقط حين تكون هناك دفعة واحدة؛ لو هناك عدة دفعات تُفتح نافذة الصرف الكاملة لتعديل كل دفعة بعينها.
 let subpaidQuickMusId = null;
 function quickEditSubPaid(musId){
-  if (!canApproveSubMus()) { alert(T('اعتماد الصرف صلاحية مالك الشركة أو أدمن النظام فقط')); return; }
+  if (!canPaySubMus()) { alert(T('صرف المستخلص صلاحية المالك/الأدمن أو الماليّة')); return; }
   const m = (proj().subMustakhlasat||[]).find(x=>x.id===musId); if (!m) return;
   const pays = m.payments||[];
   if (!pays.length) return;
@@ -7610,6 +7690,11 @@ Object.assign(I18N_EN, {
   'المرفقات والتسوية:':'Attachments and settlement:',
   'لا مرفقات':'No attachments',
   'مستخلص مقاول باطن':'Subcontractor claim',
+  'لا مستخلصات سابقة لهذا المقاول — هذا هو المستخلص الأول.':'No previous claims for this subcontractor — this is the first claim.',
+  'خصم كميات وقيم المستخلصات السابقة':'Deduction — previous claims (quantities & values)',
+  'قيمة الأعمال (ر.س)':'Work value (SAR)', 'إجمالي الأعمال السابقة (تُخصم)':'Total previous work (deducted)',
+  'إجمالي السابق':'Previous total', 'التراكمي':'Cumulative',
+  'تفصيل الكميات السابقة لكل بند حسب المستخلص (بدل مجموع مبهم):':'Previous quantities per item, broken down by each claim (instead of one lump):',
   'المقاول:':'Subcontractor:',
   'أعدّه:':'Prepared by:',
   'سبق صرفه تراكمياً':'Previously disbursed (cumulative)',

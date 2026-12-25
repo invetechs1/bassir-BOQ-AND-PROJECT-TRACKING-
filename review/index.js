@@ -79,14 +79,50 @@ module.exports = function initReview(ctx) {
 
     const exec = executedByRecip(project);
 
-    // المعتمد من الاستشاري (WIR status=approved) لكل مُنفِّذ لكل بند
-    const appr = {}; // recipKey -> itemId -> qty
+    // المعتمد من الاستشاري لكل مُنفِّذ لكل بند — المصدر الحقيقي هو اعتماد الاستشاري (الإيرات/الاستلامات)
+    // المسجّل على بنود جدول الكميات: boqItems[].approvals (موسومة بمقاول + تاريخ + ملف AR) و approvedQty،
+    // وليس وحدة WIR المنفصلة (التي قد لا تُستخدم). نطابق منطق subEligibleQty في الخادم تماماً،
+    // ونأخذ الأكبر بين هذا المصدر واستلامات WIR (إن استُخدمت) لتفادي الازدواج.
+    const appliedLogs = (project.workLogs || []).filter(l => l.applied);
+    const subExecQ = (subId, iid) => r2(appliedLogs.filter(l => l.subId === subId && l.itemId === iid).reduce((s, l) => s + (Number(l.appliedQty) || 0), 0));
+    const approvedOfItem = it => it ? Math.min(Number(it.executedQty) || 0, it.approvedQty !== undefined ? (Number(it.approvedQty) || 0) : (Number(it.executedQty) || 0)) : 0;
+    const totalSubExecQ = iid => r2((project.subcontractors || []).reduce((s, sub) => s + subExecQ(sub.id, iid), 0));
+    const activeApprovalsOf = it => {
+      let remaining = approvedOfItem(it); const aps = it.approvals || []; const active = [];
+      for (let i = aps.length - 1; i >= 0 && remaining > 0.001; i--) {
+        const use = Math.min(Number(aps[i].qty) || 0, remaining);
+        if (use > 0.001) active.push({ subId: aps[i].subId, qty: use });
+        remaining -= use;
+      }
+      return active;
+    };
+    const subEligibleQ = (subId, iid) => {
+      const it = itemById.get(iid); if (!it) return 0;
+      const ex = subExecQ(subId, iid);
+      const aps = it.approvals || [];
+      if (aps.some(a => a.subId != null)) return r2(Math.min(r2(activeApprovalsOf(it).filter(a => a.subId === subId).reduce((s, a) => s + a.qty, 0)), ex));
+      const tot = totalSubExecQ(iid);
+      if (tot <= 0 || ex <= 0) return 0;
+      return r2(ex * Math.min(1, approvedOfItem(it) / tot));
+    };
+    const apprBoq = {}; // recipKey -> itemId -> qty (من جدول الكميات)
+    boq.forEach(it => {
+      const iid = it.id; let subSum = 0;
+      (project.subcontractors || []).forEach(sub => {
+        const e = subEligibleQ(sub.id, iid);
+        if (e > 0.0001) { const k = 'sub:' + sub.id; (apprBoq[k] = apprBoq[k] || {}); apprBoq[k][iid] = r3(e); subSum = r2(subSum + e); }
+      });
+      const ownAppr = r2(Math.max(0, approvedOfItem(it) - subSum)); // باقي المعتمد يُنسب للعمالة الذاتية
+      if (ownAppr > 0.0001) { (apprBoq['own'] = apprBoq['own'] || {}); apprBoq['own'][iid] = r3(ownAppr); }
+    });
+    const apprWir = {}; // recipKey -> itemId -> qty (وحدة WIR المنفصلة، مصدر احتياطي)
     (wir.acceptances || []).forEach(a => {
       if ((a.status || 'approved') !== 'approved') return;
       const k = recipKey(a.bearer, a.subId || null);
-      (appr[k] = appr[k] || {});
-      appr[k][a.itemId] = r3((appr[k][a.itemId] || 0) + (Number(a.qty) || 0));
+      (apprWir[k] = apprWir[k] || {}); apprWir[k][a.itemId] = r3((apprWir[k][a.itemId] || 0) + (Number(a.qty) || 0));
     });
+    const appr = {}; // الأكبر بين المصدرين (لا ازدواج، ويغطّي كلا سير العمل)
+    [apprBoq, apprWir].forEach(src => Object.keys(src).forEach(k => { (appr[k] = appr[k] || {}); Object.keys(src[k]).forEach(iid => { appr[k][iid] = r3(Math.max(appr[k][iid] || 0, src[k][iid])); }); }));
 
     // المطالَب به (مستخلصات الباطن) لكل مقاول لكل بند + قيمة وإجمالي المدفوع
     const claimQty = {};  // 'sub:id' -> itemId -> qty
@@ -289,8 +325,9 @@ module.exports = function initReview(ctx) {
     const spendTotal = r2(spend.material + spend.salary + spend.other + spend.sub);
 
     // --- الإنتاج خلال الشهر ---
-    // معتمد من الاستشاري = استلامات WIR المعتمدة بتاريخ الشهر × السعر
+    // معتمد من الاستشاري = اعتمادات (إيرات) بنود جدول الكميات بتاريخ الشهر × السعر + استلامات WIR بتاريخ الشهر.
     let approvedProd = 0;
+    boq.forEach(it => (it.approvals || []).forEach(a => { if (inMonth(a.date)) approvedProd = r2(approvedProd + (Number(a.qty) || 0) * rateOf(it.id)); }));
     (wir.acceptances || []).forEach(a => { if ((a.status || 'approved') === 'approved' && inMonth(a.date)) approvedProd = r2(approvedProd + (Number(a.qty) || 0) * rateOf(a.itemId)); });
     // منفّذ ميدانياً (اليوميات المطبّقة بتاريخ الشهر) × السعر
     let executedProd = 0;
@@ -316,6 +353,7 @@ module.exports = function initReview(ctx) {
     (expItems || []).forEach(e => { const d = e.type === 'salary' ? (e.month || e.date) : e.date; if (monthOf(d)) months.add(monthOf(d)); });
     (project.subMustakhlasat || []).forEach(m => { if (monthOf(m.date)) months.add(monthOf(m.date)); });
     (project.workLogs || []).forEach(l => { if (l.applied && monthOf(l.date)) months.add(monthOf(l.date)); });
+    boq.forEach(it => (it.approvals || []).forEach(a => { if (monthOf(a.date)) months.add(monthOf(a.date)); }));
     (wir.acceptances || []).forEach(a => { if (monthOf(a.date)) months.add(monthOf(a.date)); });
     // تراكمي المشروع (كل المدة)
     const approvedWork = r2(boq.reduce((s, it) => { const aq = it.approvedQty != null ? Number(it.approvedQty) || 0 : Number(it.executedQty) || 0; return s + aq * (Number(it.unitRate) || 0); }, 0));

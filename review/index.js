@@ -142,7 +142,9 @@ module.exports = function initReview(ctx) {
       paidVal[k] = r2((paidVal[k] || 0) + (Number(a.amount) || 0));
     });
 
-    const keys = new Set([...Object.keys(exec), ...Object.keys(appr), ...Object.keys(claimQty)]);
+    // كل مُنفِّذ له تنفيذ أو اعتماد أو مطالبة أو دفعة يظهر — نضمّ مفاتيح claimVal/paidVal كي لا يسقط
+    // مقاول دُفعت له فعلاً أو طالب بمستخلص بلا بنود مطابقة (كان يُسقَط مع إجمالي «المدفوع فعلاً»).
+    const keys = new Set([...Object.keys(exec), ...Object.keys(appr), ...Object.keys(claimQty), ...Object.keys(claimVal), ...Object.keys(paidVal)]);
     const recipients = [];
     const findings = [];
 
